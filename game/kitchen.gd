@@ -13,7 +13,7 @@ const MINT := Color("bfe3d4")
 const CARROT := Color("ff8b2e")
 const CARROT_CORE := Color("ffb45c")
 const LEAF := Color("6dbb55")
-const SKIN := Color("f7c39d")
+const SKIN := Color("f5b596")
 const STEEL := Color("dfe8ee")
 const DARK := Color("4a5560")
 
@@ -24,8 +24,8 @@ func _ready() -> void:
 	_light()
 	_camera()
 	_room()
-	_stove(Vector3(-1.25, 0, -1.75))
-	_bowl(Vector3(1.3, 0, -1.6))
+	_stove(Vector3(-1.08, 0, -1.75))
+	_bowl(Vector3(1.16, 0, -1.6))
 	_board()
 	_carrot()
 	_knife_and_right_hand()
@@ -43,7 +43,7 @@ func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("fff0d6")
-	sun.light_energy = 0.78
+	sun.light_energy = 0.7
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.0
 	sun.shadow_opacity = 0.75
@@ -56,8 +56,8 @@ func _light() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("ffe9cc")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("ffe3cf")
-	environment.ambient_light_energy = 0.42
+	environment.ambient_light_color = Color("ffe6e0")
+	environment.ambient_light_energy = 0.4
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
 	world.environment = environment
@@ -82,8 +82,8 @@ func _room() -> void:
 			var x := (column - 4) * 0.82 + (0.41 if row % 2 else 0.0)
 			var tile := Shapes.rounded_box(Vector3(0.76, 0.42, 0.12), 0.05, tiles[(row * 5 + column * 3) % 4 / 3])
 			_put(tile, Vector3(x, 0.28 + row * 0.48, -2.92))
-	_shelf(Vector3(-1.2, 1.95, -2.7))
-	_window(Vector3(1.15, 2.8, -2.95))
+	_shelf(Vector3(-1.02, 1.95, -2.7))
+	_window(Vector3(1.05, 2.8, -2.95))
 
 
 func _shelf(at: Vector3) -> void:
@@ -102,7 +102,7 @@ func _window(at: Vector3) -> void:
 	_put(Shapes.rounded_box(Vector3(1.6, 1.7, 0.06), 0.02, sky), at)
 	var hill := Shapes.paint(Color("8ccb7e"))
 	hill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_put(Shapes.ball(0.75, hill, Vector3(1.0, 0.6, 0.02)), at + Vector3(0, -0.62, 0.04))
+	_put(Shapes.ball(0.75, hill, Vector3(1.0, 0.45, 0.02)), at + Vector3(0, -0.5, 0.04))
 	var frame := Shapes.paint(Color("ffffff"), 0.5)
 	for side in [-1.0, 1.0]:
 		_put(Shapes.rounded_box(Vector3(0.14, 1.9, 0.2), 0.05, frame), at + Vector3(side * 0.82, 0, 0.08))

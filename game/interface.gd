@@ -125,7 +125,7 @@ func _make_vignette() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var shader := Shader.new()
-	shader.code = "shader_type canvas_item;\nvoid fragment() { vec2 p = UV * 2.0 - 1.0; float d = dot(p * vec2(0.80, 0.86), p * vec2(0.80, 0.86)); COLOR = vec4(0.06, 0.02, 0.01, smoothstep(0.42, 1.45, d) * 0.72); }"
+	shader.code = "shader_type canvas_item;\nvoid fragment() { vec2 p = UV * 2.0 - 1.0; float d = dot(p * vec2(0.80, 0.86), p * vec2(0.80, 0.86)); COLOR = vec4(0.06, 0.02, 0.01, smoothstep(0.45, 1.6, d) * (UV.y < 0.5 ? mix(0.35, 0.68, UV.y * 2.0) : 0.68)); }"
 	var paint := ShaderMaterial.new()
 	paint.shader = shader
 	shade.material = paint
@@ -201,7 +201,7 @@ func start(order: Array) -> void:
 	_boil.visible = false
 	_book_button.visible = true
 	_offer("", Signal())
-	say("Айда варить борщ!")
+	say("Сварим борщ!")
 
 
 func _label(words: String, size: int, tone: Color) -> Label:

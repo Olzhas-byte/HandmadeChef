@@ -120,7 +120,7 @@ func _distance(p: Vector3) -> float:
 		var finger := 1e6
 		for bone in bones:
 			finger = _blend(finger, _bone(p, bone), 0.035)
-		result = _blend(result, _blend(hand, finger, 0.085), 0.032)
+		result = _blend(result, _blend(hand, finger, 0.085), 0.045)
 	return result
 
 
@@ -171,12 +171,12 @@ func _skin() -> ArrayMesh:
 				if hits == 0:
 					continue
 				var p := box.position + (Vector3(x, y, z) + sum / hits) * CELL
-				var e := 0.012
+				var e := 0.02
 				var out := Vector3.ZERO
 				for k in 3:
 					out[k] = _distance(p + axis[k] * e) - _distance(p - axis[k] * e)
 				out = out.normalized()
-				p -= out * _distance(p)
+				p -= out * _distance(p) * 0.5
 				ids[cell] = spots.size()
 				spots.append(p)
 				outs.append(out)

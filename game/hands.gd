@@ -25,7 +25,7 @@ var _arms := []
 
 func _ready() -> void:
 	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"))
-	var nail := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"gloss": 0.25})
+	var nail := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"gloss": 0.25, "shine": 0.45})
 	for side in [[left, preload("res://game/models/left_hand.res"), LEFT_ARM, Vector3(-2.6, 1.0, 5.4)], [right, preload("res://game/models/right_hand.res"), RIGHT_ARM, Vector3(3.3, 1.1, 5.9)]]:
 		add_child(side[0])
 		var hand := MeshInstance3D.new()
@@ -69,11 +69,11 @@ func _arm() -> Node3D:
 	var folds := func(z: float, angle: float, much: float) -> float:
 		return much * (sin(z * 9.0 + sin(angle + 0.6) * 2.2) * 0.5 + sin(z * 15.0 - sin(angle * 2.0) * 1.4 + 1.0) * 0.3 + sin(angle * 3.0 + z * 4.0) * 0.35)
 	arm.add_child(Shapes.tube(0.05, 4.2, func(z: float, angle: float) -> float:
-		return 0.36 + z * 0.07 + folds.call(z, angle, 0.034 * smoothstep(0.3, 1.0, z)), cloth, 90, 56))
+		return 0.36 + z * 0.07 + folds.call(z, angle, 0.055 * smoothstep(0.25, 0.7, z)), cloth, 90, 56))
 	# Turned-up cuff: a thick rolled edge, open towards the hand.
 	arm.add_child(Shapes.tube(-0.20, 0.32, func(z: float, angle: float) -> float:
 		var t := (z + 0.20) / 0.52
-		return 0.33 + 0.085 * sqrt(clampf(1.0 - pow(t * 2.0 - 1.0, 6.0), 0.0, 1.0)) + folds.call(z, angle, 0.010) + 0.012 * t, cloth, 24, 56))
+		return 0.33 + 0.085 * sqrt(clampf(1.0 - pow(t * 2.0 - 1.0, 6.0), 0.0, 1.0)) + folds.call(z, angle, 0.016) + 0.012 * t, cloth, 24, 56))
 	arm.add_child(Shapes.tube(-0.22, -0.14, func(z: float, _angle: float) -> float:
 		return lerpf(0.27, 0.35, smoothstep(-0.22, -0.17, z)), Shapes.shaded(preload("res://game/shaders/cloth.gdshader"), {"tone": Color("a59c9c")}), 6, 40))
 	return arm

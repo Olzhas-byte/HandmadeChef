@@ -2,6 +2,9 @@ extends SceneTree
 ## Quick checks without a window: godot --headless --path . --script res://tools/test.gd
 
 const Shapes := preload("res://game/shapes.gd")
+const Solid := preload("res://game/solid.gd")
+const Produce := preload("res://game/produce.gd")
+const Taste := preload("res://game/taste.gd")
 
 var failures := 0
 
@@ -15,12 +18,10 @@ func _initialize() -> void:
 	var barrel := PackedVector2Array([Vector2(0, -1), Vector2(1, -0.5), Vector2(1, 0.5), Vector2(0, 1)])
 	expect(faces_outwards(Shapes.lathe(barrel, paint).mesh), "lathe faces outwards")
 
-	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
-	root.add_child(kitchen)
-	await process_frame
-	expect(kitchen.get_child_count() > 40, "the kitchen is built")
-	expect(root.get_camera_3d() != null, "the cook can see")
-	kitchen.free()
+	for kind in Produce.KINDS:
+		check_cuts(kind)
+	check_taste()
+	await check_cooking()
 
 	print("FAILED: %d" % failures if failures else "All checks passed")
 	quit(1 if failures else 0)
@@ -41,6 +42,128 @@ func faces_outwards(mesh: Mesh) -> bool:
 		if front.length() > 1e-6 and front.dot(a + points[index[t + 1]] + points[index[t + 2]]) <= 0.0:
 			return false
 	return true
+
+
+## Whatever way the knife goes, nothing is lost, both parts are closed and face outwards.
+func check_cuts(kind: String) -> void:
+	var whole: Solid = Produce.whole(kind)
+	var length: float = Produce.LENGTH[kind]
+	var middle := Vector3(length / 2, 0, 0)
+	expect(whole.volume() > 0.1 and closed(whole), "%s is a closed solid" % kind)
+	var ok := true
+	for normal: Vector3 in [Vector3(1, 0, 0), Vector3(1, 0, 0.6), Vector3(0, 0, 1), Vector3(0.3, 0.2, 1)]:
+		var parts: Array = whole.split(Plane(normal.normalized(), middle))
+		ok = ok and closed(parts[0]) and closed(parts[1])
+		ok = ok and absf(parts[0].volume() + parts[1].volume() - whole.volume()) < whole.volume() * 0.002
+		# Cut what has been cut already, straight through the first cut face.
+		var again: Array = parts[1].split(Plane(Vector3(0.2, 0, 1).normalized(), middle))
+		ok = ok and closed(again[0]) and closed(again[1])
+		ok = ok and absf(again[0].volume() + again[1].volume() - parts[1].volume()) < whole.volume() * 0.002
+	expect(ok, "%s: pieces are closed and nothing is lost" % kind)
+	var missed: Array = whole.split(Plane(Vector3.RIGHT, Vector3(length + 1, 0, 0)))
+	expect(missed[0].is_empty() and not missed[1].is_empty(), "%s: a miss cuts nothing" % kind)
+
+
+## In a closed surface the areas, taken with their directions, add up to nothing.
+func closed(solid: Solid) -> bool:
+	var sum := Vector3.ZERO
+	var area := 0.0
+	for p in solid.points:
+		for t in range(0, p.size(), 3):
+			var one := (p[t + 2] - p[t]).cross(p[t + 1] - p[t])
+			sum += one
+			area += one.length()
+	return sum.length() < area * 0.001 and solid.volume() > 0.0
+
+
+func check_taste() -> void:
+	expect(Taste.speed(0.8, 0.1) > Taste.speed(0.8, 0.4) * 2, "thin pieces cook much faster than thick ones")
+	expect(Taste.speed(0.1, 0.2) == 0.0, "nothing cooks without fire")
+	var even := []
+	var wild := []
+	for i in 8:
+		even.append(FakePiece.new(0.2, 1.0))
+		wild.append(FakePiece.new(0.05 if i % 2 else 0.7, 2.2 if i % 2 else 0.3))
+	expect(Taste.judge(even, 0).stars == 3, "even, well cooked soup gets three stars")
+	expect(Taste.judge(wild, 0).stars == 1, "raw lumps with mush get one star")
+	expect(Taste.judge(even, 0).words != "" and Taste.judge([], 0).stars == 1, "the guest always has something to say")
+
+
+class FakePiece:
+	var done: float
+	var _thick: float
+
+	func _init(thick_: float, done_: float) -> void:
+		_thick = thick_
+		done = done_
+
+	func thick() -> float:
+		return _thick
+
+
+## Plays with a pretend finger: the cut must be where the finger went, and the same pieces must reach the pot.
+func check_cooking() -> void:
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	expect(root.get_camera_3d() != null, "the cook can see")
+	expect(cooking.pieces.size() == 1 and cooking.held != null, "one whole carrot is on the board")
+	await create_timer(3.2).timeout
+	expect(cooking.phase == cooking.Phase.CUT, "the carrot comes closer by itself")
+	expect(cooking._guide.visible, "a thin line shows where to cut")
+
+	var tip: float = cooking._reach(cooking.held).y
+	await swipe(cooking, Vector3(tip - 0.5, 0.52, 1.2), Vector3(tip - 0.5, 0.52, -0.4))
+	expect(cooking.pieces.size() == 2, "a swipe across makes two pieces, got %d" % cooking.pieces.size())
+	var end: float = cooking._reach(cooking.held).y
+	expect(absf(end - (tip - 0.5)) < 0.03, "the cut is where the finger went, off by %.3f" % (end - tip + 0.5))
+	await swipe(cooking, Vector3(end - 0.45, 0.52, 1.0), Vector3(end - 0.15, 0.52, -0.2))
+	expect(cooking.pieces.size() == 3, "a slanted swipe cuts too, got %d" % cooking.pieces.size())
+	var slope := Vector3.ZERO
+	var p: PackedVector3Array = cooking.held.solid.normals[Solid.FLESH]
+	if p.size():
+		slope = p[0]
+	expect(absf(slope.z) > 0.12, "a slanted swipe leaves a slanted face, got %s" % slope)
+	await swipe(cooking, Vector3(-1.0, 0.3, 1.45), Vector3(1.0, 0.3, 1.5))
+	expect(cooking.pieces.size() == 3, "a swipe beside the carrot cuts nothing")
+
+	var sizes := []
+	for piece in cooking.pieces:
+		sizes.append(piece.solid.volume())
+	cooking.send_to_pot()
+	await create_timer(2.4).timeout
+	var arrived := []
+	var inside := true
+	for piece in cooking.in_pot:
+		arrived.append(piece.solid.volume())
+		var flat := Vector2(piece.global_position.x - 0.75, piece.global_position.z + 1.95)
+		inside = inside and flat.length() < 1.14 and absf(piece.global_position.y - 1.17) < 0.4
+	sizes.sort()
+	arrived.sort()
+	expect(sizes == arrived, "exactly the pieces that were cut are in the pot")
+	expect(inside, "they float inside the pot")
+	kitchen.free()
+
+
+func swipe(cooking: Node3D, from: Vector3, to: Vector3) -> void:
+	var a: Vector2 = cooking.camera.unproject_position(from)
+	var b: Vector2 = cooking.camera.unproject_position(to)
+	touch(a, true)
+	for i in range(1, 7):
+		var event := InputEventScreenDrag.new()
+		event.position = a.lerp(b, i / 6.0)
+		root.push_input(event, true)
+		await process_frame
+	touch(b, false)
+	await create_timer(0.5).timeout
+
+
+func touch(at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = at
+	event.pressed = down
+	root.push_input(event, true)
 
 
 func expect(ok: bool, what: String) -> void:

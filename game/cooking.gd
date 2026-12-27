@@ -65,6 +65,7 @@ var _fresh := {}
 var _trail := PackedVector3Array()
 var _camera_tween: Tween
 var _sour := 0
+var _waited := 0.0
 var _random := RandomNumberGenerator.new()
 
 
@@ -82,7 +83,7 @@ func _ready() -> void:
 	_trace = Ribbon.new(Color(1.0, 0.93, 0.70, 0.85))
 	add_child(_trace)
 	_fence_board()
-	soup = _fill(Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z), Kitchen.POT_RADIUS, 0.62)
+	soup = _fill(Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z), Kitchen.POT_RADIUS)
 	soup_paint = soup.material_override
 	_make_steam()
 	_make_spoon()
@@ -454,6 +455,7 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		piece.shrink(size)
 		piece.flying = false
 		piece.soup_level = to.y
+		piece.vessel = Vector3(to.x, to.z, spread + 0.34)
 		piece.collision_layer = 1
 		piece.collision_mask = 1
 		piece.linear_damp = 1.4
@@ -541,8 +543,22 @@ func _shown(what: String) -> float:
 
 
 func _boil(delta: float) -> void:
+	# A strong fire raises foam; stirring lets it sink.
+	stirred = move_toward(stirred, 0.0, delta * 0.5)
+	foam = clampf(foam + delta * (0.16 * smoothstep(0.62, 1.0, heat) - 0.10 * (1.0 - smoothstep(0.5, 0.7, heat)) - stirred * 0.30), 0.0, 1.0)
+	if foam >= 1.0:
+		spills += 1
+		foam = 0.35
+		heat *= 0.6
+		ui.say("Ой, убежало! Убавь огонь и помешай", 4.0)
+		Input.vibrate_handheld(120)
+	# Cooking is slow, ten looks a second are plenty.
+	_waited += delta
+	if _waited < 0.1:
+		return
 	for piece in in_pot:
-		piece.done += delta * Taste.speed(heat, piece.thick())
+		piece.done += _waited * Taste.speed(heat, piece.thick())
+	_waited = 0.0
 	for kind in ORDER:
 		var sum := 0.0
 		var count := 0
@@ -553,15 +569,6 @@ func _boil(delta: float) -> void:
 		if count:
 			for paint in Produce.paints(kind):
 				paint.set_shader_parameter("cooked", clampf(sum / count, 0.0, 1.0))
-	# A strong fire raises foam; stirring lets it sink.
-	stirred = move_toward(stirred, 0.0, delta * 0.5)
-	foam = clampf(foam + delta * (0.16 * smoothstep(0.62, 1.0, heat) - 0.10 * (1.0 - smoothstep(0.5, 0.7, heat)) - stirred * 0.30), 0.0, 1.0)
-	if foam >= 1.0:
-		spills += 1
-		foam = 0.35
-		heat *= 0.6
-		ui.say("Ой, убежало! Убавь огонь и помешай")
-		Input.vibrate_handheld(120)
 	ui.show_pot(in_pot, foam)
 
 
@@ -638,13 +645,13 @@ func _make_bowl() -> void:
 	add_child(bowl)
 	bowl.add_child(Shapes.blob(Vector2(2.6, 2.6), 0.7, 0.35))
 	bowl.get_child(0).position = Vector3(0.05, 0.004, 0.05)
-	var china := Shapes.paint(Color("f1ebe0"), 0.10)
+	var china := Shapes.paint(Color("d6cdc0"), 0.10)
 	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.48, 0), Vector2(0.54, 0.06), Vector2(0.84, 0.24), Vector2(1.03, 0.58), Vector2(1.06, 0.62), Vector2(1.03, 0.645),
 		Vector2(0.985, 0.60), Vector2(0.80, 0.27), Vector2(0.4, 0.10), Vector2(0, 0.09)]
 	bowl.add_child(Shapes.lathe(Shapes.smooth(outline), china, 80))
 	var line: Array[Vector2] = [Vector2(1.048, 0.632), Vector2(1.035, 0.652), Vector2(1.015, 0.645)]
 	bowl.add_child(Shapes.lathe(PackedVector2Array(line), Shapes.paint(Color("b4322a"), 0.2), 80))
-	var broth := _fill(bowl.position + Vector3(0, 0.47, 0), 0.945, 0.34, bowl)
+	var broth := _fill(bowl.position + Vector3(0, 0.47, 0), 0.945, bowl)
 	broth.material_override.set_shader_parameter("beet", _redness())
 
 
@@ -657,7 +664,7 @@ func _garnish(at: Vector2) -> void:
 		return
 	_sour += 1
 	if _sour == 1:
-		var cream := Shapes.paint(Color("fffaf0"), 0.35)
+		var cream := Shapes.paint(Color("e6dfd2"), 0.35)
 		var outline: Array[Vector2] = [Vector2(0.30, -0.06), Vector2(0.29, 0.02), Vector2(0.2, 0.09), Vector2(0.12, 0.10), Vector2(0.10, 0.14), Vector2(0.05, 0.18), Vector2(0, 0.20)]
 		var dollop := Shapes.lathe(Shapes.smooth(outline), cream, 40)
 		dollop.position = Vector3(flat.x, _top_at(flat) + 0.01, flat.y)
@@ -741,19 +748,13 @@ func _fence_board() -> void:
 	add_child(board)
 
 
-## A round pool of broth with walls and a floor that hold the pieces.
-func _fill(at: Vector3, radius: float, depth: float, parent: Node = self) -> MeshInstance3D:
+## A round surface of broth. What keeps the pieces up and inside is in piece.gd.
+func _fill(at: Vector3, radius: float, parent: Node = self) -> MeshInstance3D:
 	var surface := Shapes.lathe(PackedVector2Array([Vector2(radius, 0), Vector2(radius * 0.5, 0), Vector2(0, 0)]),
 		Shapes.shaded(preload("res://game/shaders/soup.gdshader"), {"radius": radius}), 64)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(surface)
 	surface.global_position = at
-	var vessel := StaticBody3D.new()
-	_wall(vessel, Vector3(0, -depth - 0.5, 0), Vector3(radius * 2.4, 1, radius * 2.4))
-	for i in 24:
-		var angle := TAU * i / 24
-		_wall(vessel, Vector3(cos(angle) * (radius + 0.08), 0.6, sin(angle) * (radius + 0.08)), Vector3(0.2, 3.2, radius * 0.3), -angle)
-	surface.add_child(vessel)
 	return surface
 
 

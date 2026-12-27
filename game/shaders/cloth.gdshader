@@ -1,6 +1,6 @@
 shader_type spatial;
 // White cook's jacket: a fine weave and light that sinks in.
-uniform vec3 tone : source_color = vec3(0.90, 0.87, 0.86);
+uniform vec3 tone : source_color = vec3(0.60, 0.56, 0.57);
 
 void fragment() {
 	vec2 w = UV * vec2(900.0, 700.0);

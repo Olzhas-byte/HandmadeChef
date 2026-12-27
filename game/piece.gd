@@ -21,6 +21,9 @@ var _thick := -1.0
 var flying := false
 ## Height of the soup around the piece, or -INF on the board.
 var soup_level := -INF
+## Middle and radius of the pot or bowl, as x, z, r.
+var vessel := Vector3.ZERO
+var _reach := 0.0
 var _probes: PackedVector3Array
 
 
@@ -49,7 +52,7 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 	physics_material_override = rough
 	linear_damp = 0.6
 	angular_damp = 2.2
-	_probes = solid.hull(centre, 10)
+	_probes = solid.hull(centre, 8)
 
 
 ## Everything shrinks a little on the way to the pot, all sides alike, so that a whole recipe fits in.
@@ -59,9 +62,13 @@ func shrink(to: float) -> void:
 	body.scale = Vector3.ONE * size
 	body.position = -centre * size
 	var small := PackedVector3Array()
-	for p in corners:
+	for p in solid.hull(centre, 18):
 		small.append(p * size)
 	hull.points = small
+	_reach = 0.0
+	for p in small:
+		_reach = maxf(_reach, p.length())
+	_reach *= 0.85
 	for i in _probes.size():
 		_probes[i] *= change
 	mass *= pow(change, 3)
@@ -102,16 +109,31 @@ func thick() -> float:
 	return _thick
 
 
-## Floats by itself: every probe under the surface is pushed up, so thin slices lie flat
-## and heavy lumps sit deeper.
+## Floats by itself: every probe under the surface is pushed up, so thin slices lie flat and heavy
+## lumps sit deeper. The round side of the pot is a formula as well: real walls cost a phone too much.
 func _physics_process(_delta: float) -> void:
 	if soup_level == -INF or flying:
 		return
-	var share := mass * 9.8 * 1.7 / _probes.size()
+	var count := _probes.size()
+	var share := mass * 9.8 * 1.7 / count
+	var up := 0.0
+	var turn := Vector3.ZERO
+	var speed := linear_velocity
+	var turning := angular_velocity
+	var frame := global_basis
+	var depth_here := soup_level - global_position.y
 	for probe in _probes:
-		var arm := global_basis * probe
-		var depth := soup_level - (global_position.y + arm.y)
+		var arm := frame * probe
+		var depth := depth_here - arm.y
 		if depth > 0.0:
-			var speed := linear_velocity + angular_velocity.cross(arm)
-			var push := share * clampf(depth / 0.09, 0.0, 1.0)
-			apply_force(Vector3(-speed.x * 1.2, -speed.y * 5.0, -speed.z * 1.2) * mass / _probes.size() + Vector3.UP * push, arm)
+			var push := share * minf(depth / 0.09, 1.0) - (speed.y + turning.cross(arm).y) * 5.0 * mass / count
+			up += push
+			turn += arm.cross(Vector3(0, push, 0))
+	var force := Vector3(-speed.x * 1.2 * mass, up, -speed.z * 1.2 * mass)
+	var out := Vector3(global_position.x - vessel.x, 0, global_position.z - vessel.y)
+	var over := out.length() + _reach - vessel.z
+	if over > 0.0:
+		out = out.normalized()
+		force -= out * mass * (over * 160.0 + maxf(speed.dot(out), 0.0) * 14.0)
+	apply_central_force(force)
+	apply_torque(turn)

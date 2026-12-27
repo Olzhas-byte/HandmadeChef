@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Своими руками</title>
+<meta name="claude:search" content="A cosy 3D cooking game seen through the cook's eyes. The player cuts vegetables with a finger, drops the very same pieces into a pot, stirs and boils borscht and serves it to a guest. Red pot, wooden board, warm evening kitchen. In Russian: своими руками, борщ, готовка.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d0f09;color:#fff3df;font:17px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.sheet{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#6b2f14,#1d0f09 70%)}
+.sheet[hidden]{display:none}
+h1{margin:0;font-size:38px;line-height:1.05}
+p{margin:0;max-width:34em}
+.bar{width:min(320px,70vw);height:14px;border-radius:7px;background:#0006;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#ffc53d;border-radius:7px}
+button{min-height:48px;padding:0 24px;border-radius:24px;border:3px solid #ffc53d;background:#2a1a10;color:inherit;font:inherit;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div class="sheet" id="wait"><h1>Своими руками</h1><p id="words">Разогреваем плиту…</p><div class="bar"><i id="bar"></i></div></div>
+<div class="sheet" id="turn" hidden><h1>Поверни телефон</h1><p>Игра сделана для горизонтального экрана. Если экран не поворачивается, выключи блокировку поворота или открой ссылку в Safari.</p><button id="anyway">Играть так</button></div>
+<script src="game.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let anyway = false;
+  const look = () => { $("turn").hidden = anyway || innerWidth >= innerHeight; };
+  addEventListener("resize", look);
+  $("anyway").addEventListener("click", () => { anyway = true; look(); });
+  look();
+  const size = { "game.wasm": GAME_WASM_BYTES, "game.pck": GAME_PCK_BYTES };
+  const engine = new Engine({ canvas: $("canvas"), executable: "game", args: [], canvasResizePolicy: 2, focusCanvas: true, fileSizes: size, experimentalVK: false });
+  const total = size["game.wasm"] + size["game.pck"];
+  engine.startGame({ onProgress: now => { $("bar").style.width = Math.min(100, now / total * 100) + "%"; } })
+    .then(() => { $("wait").hidden = true; })
+    .catch(error => { $("words").textContent = "Не получилось запустить игру: " + (error && error.message || error); });
+}
+</script>
+</body>
+</html>

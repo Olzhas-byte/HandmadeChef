@@ -143,22 +143,6 @@ static func _instance(tool: SurfaceTool, material: Material) -> MeshInstance3D:
 	return node
 
 
-## A flat pointed leaf from `a` to `b`, slightly cupped.
-static func leaf(a: Vector3, b: Vector3, width: float, material: Material) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 10
-	mesh.rings = 6
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = material
-	var along := b - a
-	var side := along.cross(Vector3.UP if absf(along.normalized().y) < 0.95 else Vector3.RIGHT).normalized()
-	node.transform = Transform3D(Basis(side * width * 2.0, side.cross(along).normalized() * width * 0.35, along), (a + b) / 2.0)
-	return node
-
-
 ## A smooth round tube through the given points: pot handles, stems. Sizes may differ from point to point.
 static func rope(through: Array[Vector3], radius: float, material: Material, end_radius := -1.0) -> MeshInstance3D:
 	var path := PackedVector3Array()

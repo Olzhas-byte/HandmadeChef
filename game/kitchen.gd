@@ -49,7 +49,7 @@ func _light() -> void:
 	lamp.shadow_blur = 2.2
 	lamp.shadow_opacity = 0.88
 	lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	lamp.directional_shadow_max_distance = 13.0
+	lamp.directional_shadow_max_distance = 12.0
 	add_child(lamp)
 	lamp.look_at_from_position(Vector3(-2.7, 6.0, -0.35), Vector3.ZERO)
 	# A little light from the cook's side, or hands would be black against it.
@@ -98,7 +98,7 @@ func _room() -> void:
 	picture.material_override = Shapes.shaded(preload("res://game/shaders/room.gdshader"), {"picture": preload("res://game/textures/room.webp")})
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(picture, Vector3(0.6, -2.35, -7.6))
-	var steel := Shapes.shaded(Steel, {"tone": Color("8f8b88"), "rough": 0.42, "brushing": 0.5})
+	var steel := Shapes.shaded(Steel, {"tone": Color("8f8b88"), "rough": 0.31, "brushing": 0.55})
 	_put(Shapes.stack([[9.0, 3.2, 0.1, -0.5], [9.0, 3.2, 0.1, -0.05], [8.96, 3.16, 0.1, -0.01], [8.92, 3.12, 0.1, 0.0]], steel), Vector3(0, 0, -0.35))
 	_put(Shapes.stack([[9.0, 0.09, 0.03, 0.0], [9.0, 0.09, 0.03, 0.2], [8.97, 0.06, 0.03, 0.23]], steel), Vector3(0, 0, -3.42))
 
@@ -143,7 +143,7 @@ func _stove() -> void:
 	_put(shine, at + Vector3(0, 0.3, 0.9))
 
 	# The pot is wide so that the cook can see what floats in it.
-	var enamel := Shapes.paint(Color("8f1710"), 0.10)
+	var enamel := Shapes.paint(Color("7a120c"), 0.10)
 	enamel.clearcoat_enabled = true
 	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.98, 0), Vector2(1.13, 0.10), Vector2(1.19, 0.4), Vector2(1.20, 0.90), Vector2(1.205, 0.95)]
 	_put(Shapes.lathe(Shapes.smooth(body), enamel, 96), POT_AT)
@@ -161,7 +161,7 @@ func _stove() -> void:
 
 func _board() -> void:
 	_put(Shapes.blob(Vector2(BOARD_SIZE.x + 0.7, BOARD_SIZE.z + 0.7), 0.85, 0.8), BOARD_AT + Vector3(0.07, 0.008, 0.05))
-	var wood := Shapes.shaded(Wood, {"light_tone": Color("cf9458"), "dark_tone": Color("9a5c2f"), "plank": 0.47, "gloss": 0.42})
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("bd8048"), "dark_tone": Color("85491f"), "plank": 0.47, "gloss": 0.42})
 	var w := BOARD_SIZE.x / 2
 	var d := BOARD_SIZE.z / 2
 	var h := BOARD_SIZE.y
@@ -204,8 +204,8 @@ static func greens(seed_value: int) -> Node3D:
 	var leaf := SphereMesh.new()
 	leaf.radius = 0.5
 	leaf.height = 1.0
-	leaf.radial_segments = 6
-	leaf.rings = 3
+	leaf.radial_segments = 8
+	leaf.rings = 5
 	var places: Array[Transform3D] = []
 	for i in 7:
 		var way := Vector3(-1.0, random.randf_range(-0.05, 0.75), random.randf_range(-0.8, 0.8))
@@ -218,7 +218,7 @@ static func greens(seed_value: int) -> Node3D:
 			var out := Vector3(random.randf_range(-1.0, 0.2), random.randf_range(-0.4, 0.8), 1.0 if k % 2 else -1.0).normalized()
 			var size := random.randf_range(0.10, 0.17) * (1.25 - t * 0.5)
 			var side := out.cross(Vector3.UP).normalized()
-			places.append(Transform3D(Basis(side * size * 0.55, side.cross(out) * size * 0.16, out * size), at + out * size * 0.5))
+			places.append(Transform3D(Basis(side * size * 0.55, out.cross(side) * size * 0.16, out * size), at + out * size * 0.5))
 	var paint := Shapes.paint(Color.WHITE, 0.55)
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
@@ -300,7 +300,7 @@ func _herb(at: Vector3) -> void:
 			var out := Vector3(random.randf_range(-1, 1), random.randf_range(-0.3, 0.8), random.randf_range(-1, 1)).normalized()
 			var size := random.randf_range(0.13, 0.22)
 			var side := out.cross(Vector3.UP).normalized()
-			places.append(Transform3D(Basis(side * size * 0.75, side.cross(out) * size * 0.14, out * size), head.lerp(foot, random.randf() * 0.45) + out * size * 0.5))
+			places.append(Transform3D(Basis(side * size * 0.75, out.cross(side) * size * 0.14, out * size), head.lerp(foot, random.randf() * 0.45) + out * size * 0.5))
 	var paint := Shapes.paint(Color.WHITE, 0.5)
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
@@ -313,7 +313,7 @@ func _right_side() -> void:
 	# Soup plates and beets.
 	var plates := Vector3(4.75, 0, -2.1)
 	_put(Shapes.blob(Vector2(2.4, 2.3), 0.7, 0.4), plates + Vector3(0.05, 0.006, 0.05))
-	var china := Shapes.paint(Color("ece5da"), 0.12)
+	var china := Shapes.paint(Color("b9b0a3"), 0.12)
 	for i in 5:
 		var plate: Array[Vector2] = [Vector2(0, 0), Vector2(0.5, 0), Vector2(0.62, 0.05), Vector2(0.92, 0.13), Vector2(0.925, 0.155), Vector2(0.62, 0.09), Vector2(0, 0.05)]
 		_put(Shapes.lathe(Shapes.smooth(plate), china, 64), plates + Vector3(0.012 * (i % 3), i * 0.09, 0.01 * (i % 2)))

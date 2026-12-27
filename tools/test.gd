@@ -86,6 +86,8 @@ func check_taste() -> void:
 		wild.append(FakePiece.new(0.05 if i % 2 else 0.7, 2.2 if i % 2 else 0.3))
 	expect(Taste.judge(even, 0).stars == 3, "even, well cooked soup gets three stars")
 	expect(Taste.judge(wild, 0).stars == 1, "raw lumps with mush get one star")
+	expect(Taste.judge(even, 0, true, "small").stars == 3 and Taste.judge(even, 0, true, "big").stars == 2, "a guest who wanted big pieces notices small ones")
+	expect(Taste.judge(wild, 0, false, "even").stars < 3, "a guest who wanted even pieces notices uneven ones")
 	expect(Taste.judge(even, 0).words != "" and Taste.judge([], 0).stars == 1, "the guest always has something to say")
 
 
@@ -109,7 +111,8 @@ func check_cooking() -> void:
 	var cooking: Node3D = kitchen.cooking
 	expect(root.get_camera_3d() != null, "the cook can see")
 	expect(cooking.pieces.size() == 1 and cooking.held != null, "one whole carrot is on the board")
-	await create_timer(3.2).timeout
+	cooking.start("borscht")
+	await create_timer(1.4).timeout
 	expect(cooking.phase == cooking.Phase.CUT, "the carrot comes closer by itself")
 	expect(cooking._guide.visible, "a thin line shows where to cut")
 
@@ -143,6 +146,17 @@ func check_cooking() -> void:
 	arrived.sort()
 	expect(sizes == arrived, "exactly the pieces that were cut are in the pot")
 	expect(inside, "they float inside the pot")
+	for i in 90:
+		var angle := i * 0.35
+		var at := Vector2(cos(angle), sin(angle)) * 0.8
+		cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + at.x * 0.6, 1.17, -1.95 + at.y * 0.6)), cooking.camera.unproject_position(Vector3(0.75 + at.x, 1.17, -1.95 + at.y)))
+		await physics_frame
+	var farthest := 0.0
+	for piece in cooking.in_pot:
+		for point in piece.hull.points:
+			var spot: Vector3 = piece.global_transform * point
+			farthest = maxf(farthest, Vector2(spot.x - 0.75, spot.z + 1.95).length())
+	expect(farthest < 1.19, "hard stirring keeps every corner inside the pot, got %.2f" % farthest)
 	kitchen.free()
 
 

@@ -23,6 +23,8 @@ var flying := false
 var soup_level := -INF
 ## Middle and radius of the pot or bowl, as x, z, r.
 var vessel := Vector3.ZERO
+## Walls that lean outwards: height and radius of the foot, height of the rim. Zero for a straight pot.
+var basin := Vector3.ZERO
 var _reach := 0.0
 var _probes: PackedVector3Array
 
@@ -68,7 +70,7 @@ func shrink(to: float) -> void:
 	_reach = 0.0
 	for p in small:
 		_reach = maxf(_reach, p.length())
-	_reach *= 0.85
+	_reach *= 0.97
 	for i in _probes.size():
 		_probes[i] *= change
 	mass *= pow(change, 3)
@@ -131,9 +133,24 @@ func _physics_process(_delta: float) -> void:
 			turn += arm.cross(Vector3(0, push, 0))
 	var force := Vector3(-speed.x * 1.2 * mass, up, -speed.z * 1.2 * mass)
 	var out := Vector3(global_position.x - vessel.x, 0, global_position.z - vessel.y)
-	var over := out.length() + _reach - vessel.z
+	var away := out.length()
+	out = out / away if away > 0.001 else Vector3.RIGHT
+	# How far the piece really sticks out towards the wall, the way it lies now.
+	var edge := 0.0
+	for probe in _probes:
+		edge = maxf(edge, out.dot(frame * probe))
+	var wall := vessel.z
+	if basin != Vector3.ZERO:
+		var rise := clampf((global_position.y - _reach * 0.4 - basin.x) / (basin.z - basin.x), 0.0, 1.0)
+		wall = lerpf(basin.y, vessel.z, sqrt(rise))
+	var over := away + edge * 1.06 - wall
 	if over > 0.0:
-		out = out.normalized()
-		force -= out * mass * (over * 160.0 + maxf(speed.dot(out), 0.0) * 14.0)
+		var outwards := speed.dot(out)
+		if outwards > 0.0:
+			linear_velocity = speed - out * outwards
+		force -= out * mass * minf(over, 0.3) * 130.0
+		# A push from the spoon or from the neighbours never gets a piece through the wall.
+		if over > 0.02:
+			global_position -= out * minf(over - 0.02, 0.06)
 	apply_central_force(force)
 	apply_torque(turn)

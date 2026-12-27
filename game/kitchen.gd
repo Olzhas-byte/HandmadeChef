@@ -17,6 +17,9 @@ const SOUP_LEVEL := 1.17
 
 var cooking: Node3D
 var flames: Array[ShaderMaterial] = []
+## The pot with its fire, and the wooden bowl that takes its place for a salad.
+var pot := Node3D.new()
+var wooden := Node3D.new()
 
 
 func _ready() -> void:
@@ -120,6 +123,8 @@ func _stove() -> void:
 				_put(Shapes.rounded_box(Vector3(0.09, 0.3, 0.09), 0.02, iron), spot + Vector3(side * 0.9, 0.2, end * 1.0))
 		var cap: Array[Vector2] = [Vector2(0.44, 0), Vector2(0.44, 0.1), Vector2(0.36, 0.14), Vector2(0.30, 0.19), Vector2(0, 0.2)]
 		_put(Shapes.lathe(Shapes.smooth(cap), iron), spot + Vector3(0, 0.07, 0))
+	add_child(pot)
+	_wooden_bowl()
 	# Gas under the pot.
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
@@ -135,28 +140,38 @@ func _stove() -> void:
 		flame.material_override = gas
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flame.rotation = Vector3(sin(angle) * 0.75, 0, -cos(angle) * 0.75)
-		_put(flame, at + Vector3(cos(angle) * 0.98, 0.31, sin(angle) * 0.98))
+		_put(flame, at + Vector3(cos(angle) * 0.98, 0.31, sin(angle) * 0.98), Vector3.ZERO, pot)
 	var shine := OmniLight3D.new()
 	shine.light_color = Color("4f86ff")
 	shine.light_energy = 1.1
 	shine.omni_range = 1.7
-	_put(shine, at + Vector3(0, 0.3, 0.9))
+	_put(shine, at + Vector3(0, 0.3, 0.9), Vector3.ZERO, pot)
 
 	# The pot is wide so that the cook can see what floats in it.
 	var enamel := Shapes.paint(Color("7a120c"), 0.10)
 	enamel.clearcoat_enabled = true
 	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.98, 0), Vector2(1.13, 0.10), Vector2(1.19, 0.4), Vector2(1.20, 0.90), Vector2(1.205, 0.95)]
-	_put(Shapes.lathe(Shapes.smooth(body), enamel, 96), POT_AT)
+	_put(Shapes.lathe(Shapes.smooth(body), enamel, 96), POT_AT, Vector3.ZERO, pot)
 	var rim := Shapes.shaded(Steel, {"tone": Color("d8d2cc"), "rough": 0.16, "brushing": 0.2})
 	var edge: Array[Vector2] = [Vector2(1.205, 0.93), Vector2(1.235, 0.95), Vector2(1.24, 0.985), Vector2(1.21, 1.01), Vector2(1.16, 1.0), Vector2(1.145, 0.96)]
-	_put(Shapes.lathe(Shapes.smooth(edge), rim, 96), POT_AT)
+	_put(Shapes.lathe(Shapes.smooth(edge), rim, 96), POT_AT, Vector3.ZERO, pot)
 	var lining: Array[Vector2] = [Vector2(1.148, 0.97), Vector2(1.142, 0.8), Vector2(1.14, 0.4)]
-	_put(Shapes.lathe(Shapes.smooth(lining), Shapes.paint(Color("e2cdb0"), 0.18), 96), POT_AT)
+	_put(Shapes.lathe(Shapes.smooth(lining), Shapes.paint(Color("e2cdb0"), 0.18), 96), POT_AT, Vector3.ZERO, pot)
 	for side in [-1.0, 1.0]:
 		var bend: Array[Vector3] = [Vector3(1.15, 0.74, -0.42), Vector3(1.42, 0.80, -0.36), Vector3(1.56, 0.83, 0), Vector3(1.42, 0.80, 0.36), Vector3(1.15, 0.74, 0.42)]
 		for i in bend.size():
 			bend[i] = bend[i] * Vector3(side, 1, 1) + POT_AT
-		_put(Shapes.rope(bend, 0.08, enamel))
+		_put(Shapes.rope(bend, 0.08, enamel), Vector3.ZERO, Vector3.ZERO, pot)
+
+
+func _wooden_bowl() -> void:
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("a8693a"), "dark_tone": Color("6b3a1b"), "gloss": 0.35})
+	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.62, 0), Vector2(0.70, 0.08), Vector2(1.08, 0.38), Vector2(1.27, 0.80), Vector2(1.28, 0.90), Vector2(1.22, 0.93),
+		Vector2(1.16, 0.86), Vector2(1.02, 0.55), Vector2(0.6, 0.36), Vector2(0, 0.33)]
+	wooden.add_child(Shapes.lathe(Shapes.smooth(outline), wood, 96))
+	wooden.position = POT_AT
+	wooden.visible = false
+	add_child(wooden)
 
 
 func _board() -> void:

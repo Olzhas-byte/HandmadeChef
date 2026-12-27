@@ -25,9 +25,30 @@ void fragment() {
 		edge_tint = vec3(0.5, 0.02, 0.10) * 0.12;
 	} else if (kind == 2) { // peeled potato with the marks of a peeler
 		float strips = noise(vec2(angle * 2.6, rest.x * 0.8));
-		colour = mix(vec3(0.82, 0.60, 0.22), vec3(0.90, 0.72, 0.34), strips) * (0.95 + fine * 0.08);
+		colour = mix(vec3(0.80, 0.62, 0.34), vec3(0.88, 0.73, 0.46), strips) * (0.95 + fine * 0.08);
 		rough = 0.40;
 		edge_tint = vec3(0.9, 0.7, 0.3) * 0.06;
+	} else if (kind == 4) { // tomato: tight shiny skin, greenish round the stalk
+		colour = mix(vec3(0.72, 0.030, 0.008), vec3(0.80, 0.060, 0.012), mottled);
+		colour = mix(colour, vec3(0.55, 0.30, 0.03), smoothstep(0.13, 0.0, rest.x) * 0.8);
+		rough = 0.14;
+		edge_tint = vec3(1.0, 0.15, 0.03) * 0.08;
+	} else if (kind == 5) { // cucumber: dark, with pale streaks from the tip and small bumps
+		float streaks = smoothstep(0.55, 0.9, noise(vec2(angle * 5.0, rest.x * 1.2))) * smoothstep(0.2, 1.0, rest.x / span);
+		float bumps = smoothstep(0.78, 0.92, noise(vec2(rest.x * 16.0, angle * 7.0)));
+		colour = mix(vec3(0.035, 0.125, 0.018), vec3(0.075, 0.20, 0.030), mottled);
+		colour = mix(colour, vec3(0.30, 0.42, 0.10), streaks * 0.6 + bumps * 0.25);
+		rough = 0.30;
+		edge_tint = vec3(0.3, 0.6, 0.1) * 0.06;
+	} else if (kind == 6) { // cabbage: a waxy leaf, pale veins fanning out from the stalk
+		float along = rest.x / span;
+		float main_vein = pow(abs(cos(angle * 2.5 + (mottled - 0.5) * 0.35)), 60.0 - along * 30.0);
+		float side_vein = pow(abs(sin(angle * 9.0 + sin(along * 7.0) * 1.6 + mottled)), 22.0) * smoothstep(0.1, 0.4, along);
+		colour = mix(vec3(0.33, 0.50, 0.12), vec3(0.47, 0.62, 0.21), mottled);
+		colour = mix(colour, vec3(0.72, 0.78, 0.46), main_vein * 0.85 + side_vein * 0.35);
+		colour = mix(colour, vec3(0.80, 0.82, 0.58), smoothstep(0.24, 0.0, along));
+		rough = 0.44 - main_vein * 0.08;
+		edge_tint = vec3(0.6, 0.8, 0.3) * 0.08;
 	} else { // peeled onion: pearly, with veins from end to end
 		float veins = pow(abs(sin(angle * 15.0 + mottled * 0.8)), 14.0);
 		colour = mix(vec3(0.86, 0.80, 0.62), vec3(0.62, 0.66, 0.36), veins * 0.45);

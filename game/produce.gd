@@ -4,8 +4,8 @@ extends RefCounted
 
 const Solid := preload("res://game/solid.gd")
 
-const KINDS := ["carrot", "beet", "potato", "onion"]
-const LENGTH := {"carrot": 2.5, "beet": 1.24, "potato": 1.62, "onion": 1.06}
+const KINDS := ["carrot", "beet", "potato", "onion", "tomato", "cucumber", "cabbage"]
+const LENGTH := {"carrot": 2.5, "beet": 1.24, "potato": 1.62, "onion": 1.06, "tomato": 0.96, "cucumber": 2.35, "cabbage": 1.18}
 const SEGMENTS := 40
 
 static var _paints := {}
@@ -23,6 +23,13 @@ static func radius(kind: String, x: float) -> float:
 			return _egg(x / length, 0.60, 0.02)
 		"potato":
 			return _egg(x / length, 0.52, 0.05)
+		"tomato":
+			return _egg(x / length, 0.54, 0.04)
+		"cabbage":
+			return _egg(x / length, 0.60, 0.03)
+		"cucumber":
+			var from_end := clampf(1.0 - minf(x, length - x) / 0.42, 0.0, 1.0)
+			return 0.285 * sqrt(1.0 - from_end * from_end)
 		_:
 			return _egg(x / length, 0.52, -0.06)
 

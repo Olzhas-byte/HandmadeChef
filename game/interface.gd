@@ -6,18 +6,29 @@ signal into_pot
 signal done_boiling
 signal give
 signal again
+signal chosen(id: String)
 signal fire_changed(value: float)
 
 const Book := preload("res://game/book.gd")
 const Marks := preload("res://game/marks.gd")
 const Taste := preload("res://game/taste.gd")
+const Guests := preload("res://game/guests.gd")
+const Sound := preload("res://game/sound.gd")
 
-const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук"}
+const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста"}
+const PRIVACY := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/privacy.md"
+const SUPPORT := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/support.md"
 const GLASS := Color(0.09, 0.065, 0.05, 0.80)
 const LINE := Color(1.0, 0.86, 0.66, 0.24)
 const GOLD := Color("ffc53d")
 const INK := Color("3b2415")
 const CREAM := Color("fff3df")
+const PAPER := Color("f3dfb8")
+const FAINT := Color("7d5a3a")
+const RED := Color("b3261c")
+
+## Set by cooking.gd.
+var sound: Sound
 
 var _font: Font = preload("res://game/fonts/Nunito-ExtraBold.ttf")
 var _area := Control.new()
@@ -31,6 +42,8 @@ var _boil := Control.new()
 var _slider := VSlider.new()
 var _scale: Control
 var _sheet: Control
+var _menu: HBoxContainer
+var _boiled := true
 var _pending := Signal()
 var _hint_tween: Tween
 
@@ -84,6 +97,9 @@ func _arrange() -> void:
 	_slider.size = Vector2(96, safe.size.y - 330)
 	_scale.position = Vector2((safe.size.x - 760) / 2, safe.size.y - 118)
 	_scale.size = Vector2(760, 112)
+	if _menu:
+		_menu.reset_size()
+		_menu.position = Vector2((safe.size.x - _menu.size.x) / 2, safe.size.y - _menu.size.y - 10)
 	if _sheet:
 		_sheet.position = -_area.position
 		_sheet.size = full
@@ -109,6 +125,7 @@ func _glass(radius := 26, border := LINE, fill := GLASS, width := 2) -> StyleBox
 
 func _style_button(button: Button, main: bool) -> void:
 	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func() -> void: sound.play(Sound.TAP, -6.0))
 	button.add_theme_font_size_override("font_size", 36 if main else 28)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := _glass(36 if main else 28, GOLD if main else LINE, GLASS, 4 if main else 2)
@@ -164,24 +181,68 @@ func _offer(words: String, then: Signal) -> void:
 
 # --- The order ----------------------------------------------------------------------------------
 
-func start(order: Array) -> void:
+## "What shall we cook?" over the quiet kitchen. Every dish is somebody's order on a slip of paper.
+func ask(recipes: Array, orders: Dictionary) -> void:
 	_close_sheet()
+	_note.visible = false
+	_boil.visible = false
+	_book_button.visible = true
+	_offer("", Signal())
+	say("Чей заказ возьмём?")
+	_menu = HBoxContainer.new()
+	_menu.add_theme_constant_override("separation", 28)
+	for recipe in recipes:
+		_menu.add_child(_slip(recipe, orders[recipe.id]))
+	_area.add_child(_menu)
+	_arrange()
+
+
+func _slip(recipe: Dictionary, order: Dictionary) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, _glass(8, Color(0.55, 0.38, 0.2, 0.35), PAPER if state != "pressed" else PAPER.darkened(0.12), 1))
+	button.custom_minimum_size = Vector2(350, 176)
+	button.pressed.connect(func() -> void: chosen.emit(recipe.id))
+	var y := 14
+	for line in [[recipe.name, 42, INK], [order.guest, 27, FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 27, RED]]:
+		var words := _label(line[0], line[1], line[2])
+		words.position = Vector2(0, y)
+		words.size = Vector2(350, 40)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_child(words)
+		y += 60 if y == 14 else 40
+	var pin := Marks.new()
+	pin.kind = Marks.PIN
+	pin.position = Vector2(161, -14)
+	pin.size = Vector2(28, 28)
+	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(pin)
+	return button
+
+
+func start(recipe: Dictionary, guest: Dictionary) -> void:
+	var order: Array = recipe.order
+	_close_sheet()
+	if _menu:
+		_menu.queue_free()
+		_menu = null
 	for child in _note.get_children():
 		child.queue_free()
 	_rows.clear()
 	var paper := Panel.new()
-	var look := _glass(6, Color(0.55, 0.38, 0.2, 0.35), Color("f3dfb8"), 1)
+	var look := _glass(6, Color(0.55, 0.38, 0.2, 0.35), PAPER, 1)
 	paper.add_theme_stylebox_override("panel", look)
-	paper.size = Vector2(300, 100 + 42 * (order.size() + 2))
+	paper.size = Vector2(330, 178 + 42 * (order.size() + 2))
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.rotation_degrees = -1.6
 	_note.scale = Vector2.ONE * 0.84
 	_note.add_child(paper)
-	var title := _label("Борщ", 42, INK)
+	var title := _label(recipe.name, 42 if recipe.name.length() < 8 else 34, INK)
 	title.position = Vector2(26, 14)
 	paper.add_child(title)
 	var y := 76
-	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + ["Сварить", "Подать"]:
+	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + ["Сварить" if recipe.boil else "Перемешать", "Подать"]:
 		var row := Marks.new()
 		row.kind = Marks.BOX
 		row.position = Vector2(26, y)
@@ -192,16 +253,20 @@ func start(order: Array) -> void:
 		paper.add_child(label)
 		_rows.append(row)
 		y += 42
+	for line in [[guest.guest + ":", FAINT], ["«%s»" % Guests.WISHES[guest.wish].slip, RED]]:
+		var words := _label(line[0], 26, line[1])
+		words.position = Vector2(26, y + 8)
+		paper.add_child(words)
+		y += 34
 	var pin := Marks.new()
 	pin.kind = Marks.PIN
-	pin.position = Vector2(140, -12)
+	pin.position = Vector2(150, -12)
 	pin.size = Vector2(28, 28)
 	paper.add_child(pin)
 	_note.visible = true
 	_boil.visible = false
 	_book_button.visible = true
-	_offer("", Signal())
-	say("Сварим борщ!")
+	_boiled = recipe.boil
 
 
 func _label(words: String, size: int, tone: Color) -> Label:
@@ -232,7 +297,7 @@ func show_cutting(step: int, first: bool) -> void:
 func cut_done(_pieces: int) -> void:
 	say("")
 	if not _action.visible:
-		_offer("В кастрюлю", into_pot)
+		_offer("В кастрюлю" if _boiled else "В миску", into_pot)
 
 
 func show_dropping() -> void:
@@ -282,6 +347,12 @@ func show_boiling(fire: float) -> void:
 	say("Мешай пальцем по кругу и следи за огнём", 6.0)
 
 
+func show_mixing() -> void:
+	_tick(_rows.size() - 2)
+	_offer("Готово", done_boiling)
+	say("Перемешай пальцем по кругу", 6.0)
+
+
 func show_pot(pieces: Array, foam: float) -> void:
 	var dots := []
 	for piece in pieces:
@@ -298,7 +369,7 @@ func show_serving() -> void:
 	_tick(_rows.size() - 1)
 	_boil.visible = false
 	_offer("", Signal())
-	say("Коснись супа — положи сметану")
+	say("Коснись тарелки — положи сметану")
 
 
 func garnished(times: int) -> void:
@@ -309,21 +380,26 @@ func garnished(times: int) -> void:
 		say("")
 
 
-func show_praise(opinion: Dictionary, photo: Image) -> void:
+func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
 	_tick(_rows.size())
 	_offer("", Signal())
 	say("")
 	_note.visible = false
 	_book_button.visible = false
-	var number := Book.add(photo, opinion.stars)
+	var before := Taste.rank(Book.stars())
+	var number := Book.add(photo, opinion.stars, recipe.name)
+	var now := Taste.rank(Book.stars())
 	var sheet := _open_sheet()
-	var card := _polaroid(photo, "Борщ №%d" % number, opinion.stars, 440)
+	var card := _polaroid(photo, "%s №%d" % [recipe.name, number], opinion.stars, 440)
 	card.rotation_degrees = -3
 	sheet.add_child(card)
 	var side := Vector2(card.size.x + 70, 40)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _glass(30))
-	var words := _label("%s:\n«%s»" % [opinion.guest, opinion.words], 36, CREAM)
+	var speech := "%s:\n«%s»" % [opinion.guest, opinion.words]
+	if now != before:
+		speech += "\n\nНовое звание: %s!" % now
+	var words := _label(speech, 36, CREAM)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(560, 0)
 	panel.add_child(words)
@@ -384,11 +460,11 @@ func _polaroid(photo: Image, words: String, stars: int, side: int) -> Panel:
 	return card
 
 
-func _open_sheet() -> Control:
+func _open_sheet(dark := 0.62) -> Control:
 	_close_sheet()
 	_sheet = Control.new()
 	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.02, 0.01, 0.62)
+	shade.color = Color(0.05, 0.02, 0.01, dark)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_sheet.add_child(shade)
 	_area.add_child(_sheet)
@@ -407,7 +483,10 @@ func _open_book(finished := false) -> void:
 	var sheet := _open_sheet()
 	var full := get_viewport().get_visible_rect().size
 	var title := _label("Мои блюда", 46, CREAM)
-	title.position = _area.position + Vector2(8, 14)
+	title.position = _area.position + Vector2(8, 2)
+	var rank := _label("%s · звёзд: %d" % [Taste.rank(Book.stars()), Book.stars()], 28, GOLD)
+	rank.position = _area.position + Vector2(10, 62)
+	sheet.add_child(rank)
 	sheet.add_child(title)
 	var back := Button.new()
 	_style_button(back, true)
@@ -421,6 +500,14 @@ func _open_book(finished := false) -> void:
 	sheet.add_child(back)
 	back.reset_size()
 	back.position = Vector2(full.x - _area.position.x - back.size.x, _area.position.y)
+	var about := Button.new()
+	_style_button(about, false)
+	about.text = "Настройки"
+	about.custom_minimum_size = Vector2(220, 96)
+	about.pressed.connect(_open_about.bind(finished))
+	sheet.add_child(about)
+	about.reset_size()
+	about.position = back.position - Vector2(about.size.x + 24, 0)
 	var scroll := ScrollContainer.new()
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.position = Vector2(_area.position.x, 150)
@@ -436,7 +523,7 @@ func _open_book(finished := false) -> void:
 		sheet.add_child(empty)
 	for i in dishes.size():
 		var photo := Book.photo(dishes[i])
-		var card := _polaroid(photo, "Борщ №%d" % (i + 1), int(dishes[i].stars), 360)
+		var card := _polaroid(photo, "%s №%d" % [dishes[i].get("dish", "Блюдо"), int(dishes[i].get("number", i + 1))], int(dishes[i].stars), 360)
 		var holder := Control.new()
 		holder.custom_minimum_size = card.size + Vector2(20, 30)
 		holder.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -444,3 +531,59 @@ func _open_book(finished := false) -> void:
 		card.rotation_degrees = [-1.5, 1.2, -0.6][i % 3]
 		holder.add_child(card)
 		line.add_child(holder)
+
+
+## Sound, privacy in plain words, help, and the licences that must be shown.
+func _open_about(finished: bool) -> void:
+	var sheet := _open_sheet(0.88)
+	var full := get_viewport().get_visible_rect().size
+	var back := Button.new()
+	_style_button(back, true)
+	back.text = "Назад"
+	back.custom_minimum_size = Vector2(220, 96)
+	back.pressed.connect(func() -> void: _open_book(finished))
+	sheet.add_child(back)
+	back.reset_size()
+	back.position = Vector2(full.x - _area.position.x - back.size.x, _area.position.y)
+	var title := _label("Настройки", 46, CREAM)
+	title.position = _area.position + Vector2(8, 14)
+	sheet.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.position = Vector2(_area.position.x + 8, 140)
+	scroll.size = Vector2(full.x - _area.position.x * 2 - 16, full.y - 170)
+	sheet.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 22)
+	scroll.add_child(column)
+	for part in [["Игра ничего о тебе не собирает и никуда не отправляет. Снимки блюд лежат только на этом устройстве и исчезнут вместе с игрой.", 30],
+			["Шрифт Nunito, авторы The Nunito Project, лицензия SIL Open Font License 1.1.", 26],
+			["Движок Godot Engine:\n" + Engine.get_license_text(), 20]]:
+		var words := _label(part[0], part[1], CREAM)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_child(words)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	for i in 2:
+		var button := Button.new()
+		_style_button(button, false)
+		button.custom_minimum_size = Vector2(360, 92)
+		var write := func() -> void: button.text = [["Звук выключен", "Звук включён"], ["Вибрация выключена", "Вибрация включена"]][i][int([sound.sound_on, sound.buzz_on][i])]
+		write.call()
+		button.pressed.connect(func() -> void:
+			sound.choose(sound.sound_on != (i == 0), sound.buzz_on != (i == 1))
+			write.call())
+		row.add_child(button)
+	column.add_child(row)
+	column.move_child(row, 0)
+	for link in [["Политика конфиденциальности", PRIVACY], ["Помощь и вопросы", SUPPORT]]:
+		var button := Button.new()
+		_style_button(button, false)
+		button.text = link[0]
+		button.custom_minimum_size = Vector2(0, 92)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		button.pressed.connect(func() -> void: OS.shell_open(link[1]))
+		column.add_child(button)
+		column.move_child(button, 2)

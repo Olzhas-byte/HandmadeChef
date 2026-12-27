@@ -3,6 +3,7 @@
 # Usage: scripts/shot.sh build/shot.png              the kitchen
 #        scripts/shot.sh build/shot.png play         a whole dish, a picture of every step
 #        scripts/shot.sh build/shot.png play carrot  only the first vegetable
+#        scripts/shot.sh build/shot.png play salad   another dish
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"

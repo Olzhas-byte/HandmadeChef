@@ -23,9 +23,48 @@ void fragment() {
 		rough = 0.18;
 	} else if (kind == 2) {
 		float ring = exp(-pow((radius + wave - 0.86) * 26.0, 2.0));
-		colour = mix(vec3(0.90, 0.74, 0.36), vec3(0.93, 0.80, 0.46), grit);
-		colour = mix(colour, vec3(0.80, 0.58, 0.20), ring * 0.35);
+		colour = mix(vec3(0.88, 0.77, 0.53), vec3(0.93, 0.84, 0.62), grit);
+		colour = mix(colour, vec3(0.82, 0.66, 0.36), ring * 0.35);
 		rough = 0.38;
+	} else if (kind == 4) { // tomato: walls, and between them chambers with jelly and seeds
+		float part = angle / TAU * 5.0 + sin(angle * 2.0) * 0.06;
+		float side = abs(fract(part) - 0.5);
+		float chamber = smoothstep(0.40, 0.34, side) * smoothstep(0.20, 0.27, radius) * smoothstep(0.80, 0.73, radius);
+		colour = mix(vec3(0.80, 0.085, 0.030), vec3(0.86, 0.15, 0.060), rays);
+		colour = mix(colour, vec3(0.88, 0.34, 0.16), smoothstep(0.26, 0.10, radius) * 0.6);
+		colour = mix(colour, vec3(0.62, 0.105, 0.012), chamber);
+		vec2 grid = vec2(part * 5.0, radius * 8.0);
+		vec2 spot = fract(grid) - 0.5 + (vec2(hash(dot(floor(grid), vec2(1.0, 17.0))), hash(dot(floor(grid), vec2(7.0, 3.0)))) - 0.5) * 0.4;
+		float seed = smoothstep(0.30, 0.20, length(spot * vec2(1.0, 0.75)));
+		colour = mix(colour, vec3(0.90, 0.62, 0.24), seed * chamber * 0.9);
+		colour = mix(colour, vec3(0.70, 0.030, 0.008), smoothstep(0.93, 0.98, radius));
+		rough = mix(0.26, 0.10, chamber);
+	} else if (kind == 5) { // cucumber: pale and wet, three rows of seeds round the middle
+		float part = angle / TAU * 3.0;
+		float heart = smoothstep(0.62, 0.52, radius + sin(angle * 3.0) * 0.05);
+		colour = mix(vec3(0.60, 0.74, 0.34), vec3(0.68, 0.80, 0.44), rays);
+		colour = mix(colour, vec3(0.74, 0.82, 0.52), heart * 0.8);
+		vec2 grid = vec2(part * 5.0, radius * 5.0);
+		vec2 spot = fract(grid) - 0.5;
+		float seed = smoothstep(0.36, 0.24, length(spot * vec2(1.35, 0.8))) * smoothstep(0.14, 0.2, radius) * smoothstep(0.60, 0.54, radius) * smoothstep(0.46, 0.38, abs(fract(part) - 0.5));
+		colour = mix(colour, vec3(0.88, 0.86, 0.60), seed * 0.85);
+		colour = mix(colour, vec3(0.42, 0.60, 0.18), smoothstep(0.80, 0.94, radius) * 0.7);
+		colour = mix(colour, vec3(0.05, 0.15, 0.02), smoothstep(0.94, 0.98, radius));
+		rough = 0.16;
+	} else if (kind == 6) { // cabbage: tight wavy leaves round a white stalk
+		float along = rest.x / span;
+		float bend = noise(vec2(angle * 3.0, radius * 2.5)) * 1.5 + noise(vec2(angle * 7.0 + 4.0, radius * 6.0)) * 0.6;
+		float layer = radius * 7.5 + bend;
+		float leaf = fract(layer);
+		float gap = smoothstep(0.10, 0.02, leaf) + smoothstep(0.90, 0.98, leaf);
+		float rib = smoothstep(0.75, 0.95, noise(vec2(angle * 5.0 + floor(layer) * 3.7, floor(layer) * 9.0)));
+		colour = mix(vec3(0.86, 0.87, 0.62), vec3(0.66, 0.77, 0.38), smoothstep(0.2, 0.95, radius + hash(floor(layer)) * 0.2));
+		colour = mix(colour, vec3(0.88, 0.90, 0.70), rib * 0.6);
+		colour = mix(colour, vec3(0.42, 0.53, 0.18), gap * 0.6);
+		float stalk = smoothstep(0.30, 0.20, radius + along * 0.32 + wave);
+		colour = mix(colour, vec3(0.90, 0.90, 0.74), stalk);
+		colour = mix(colour, vec3(0.38, 0.55, 0.15), smoothstep(0.93, 0.98, radius));
+		rough = 0.30;
 	} else {
 		float layer = radius * 6.0 + wave * 1.5;
 		float line = exp(-pow((fract(layer) - 0.5) * 7.5, 2.0));

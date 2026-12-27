@@ -1,10 +1,12 @@
 extends SceneTree
 ## Draws the kitchen and saves a picture. Run it through scripts/shot.sh.
 ## Second argument "play" plays a whole dish with a pretend finger and saves a picture of every step.
+## Third argument: a dish (borscht, soup, salad), or a vegetable to stop after.
+## Fourth argument: only the pictures whose names hold one of these words, like "knife,bowl". Faster.
 
 var target := "build/shot.png"
 var cooking: Node3D
-var clock := 0.0
+var only: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -19,6 +21,8 @@ func _initialize() -> void:
 	await pause(0.5)
 	await save("")
 	if args.size() > 1 and args[1] == "play":
+		if args.size() > 3:
+			only = args[3].split(",")
 		await _play(args[2] if args.size() > 2 else "all")
 	quit()
 
@@ -30,6 +34,8 @@ func pause(seconds: float) -> void:
 ## Only the frames around a picture are drawn: without a graphics card drawing is the slow part.
 ## This needs --fixed-fps in scripts/shot.sh and would not suit GPU particles.
 func save(part: String) -> void:
+	if part != "" and only.size() and not Array(only).any(func(word: String) -> bool: return word in part):
+		return
 	RenderingServer.render_loop_enabled = true
 	for i in 4:
 		await process_frame
@@ -66,20 +72,28 @@ func swipe(from: Vector3, to: Vector3, photo := "") -> void:
 
 ## Uneven on purpose: thick, thin and slanted, to see that the pieces are what the finger made.
 func _play(until: String) -> void:
-	await pause(3.0)
+	var dish := "borscht"
+	for recipe in cooking.Recipes.ALL:
+		if recipe.id == until:
+			dish = until
+	cooking.start(dish)
+	await pause(1.5)
 	await save("_1_guide")
 	var cuts := {
 		"carrot": [[0.92, 0.0], [0.70, 0.0], [0.36, 0.16], [0.18, 0.0], [-0.06, -0.12], [-0.42, 0.0]],
 		"beet": [[0.40, 0.0], [0.20, 0.05], [0.0, 0.0], [-0.2, -0.05]],
 		"potato": [[0.55, 0.0], [0.30, 0.0], [0.05, 0.1], [-0.25, 0.0]],
 		"onion": [[0.32, 0.0], [0.12, 0.0], [-0.1, 0.0]],
+		"cabbage": [[0.40, 0.0], [0.22, 0.0], [0.04, 0.05], [-0.14, 0.0], [-0.3, 0.0]],
+		"tomato": [[0.30, 0.0], [0.14, 0.0], [-0.02, 0.0], [-0.18, 0.05]],
+		"cucumber": [[0.92, 0.0], [0.74, 0.0], [0.60, 0.05], [0.44, 0.0], [0.26, 0.0], [0.05, 0.12], [-0.15, 0.0], [-0.4, 0.0], [-0.6, 0.0]],
 	}
-	for kind in cooking.ORDER:
+	for kind in cooking.recipe.order:
 		var first := true
 		for line in cuts[kind]:
 			await swipe(Vector3(line[0] - line[1], 0.55, 1.25), Vector3(line[0] + line[1], 0.55, -0.35), "_2_knife_" + kind if first else "")
 			first = false
-		if kind != "carrot":
+		if kind not in ["carrot", "cucumber"]:
 			for z in [0.62, 0.20]:
 				await swipe(Vector3(2.6, 0.4, z), Vector3(-0.7, 0.4, z + 0.05))
 		await pause(0.8)
@@ -107,7 +121,7 @@ func _play(until: String) -> void:
 		await pause(0.1)
 	await save("_6_boil")
 	for i in 60:
-		if cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
+		if not cooking.recipe.boil or cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
 			break
 		await pause(0.5)
 	touch(Vector2.ZERO, false)
@@ -123,6 +137,14 @@ func _play(until: String) -> void:
 	await save("_8_bowl")
 	RenderingServer.render_loop_enabled = true
 	cooking.praise()
-	await pause(0.2)
+	for i in 6:
+		await process_frame
+	RenderingServer.render_loop_enabled = false
 	await pause(1.2)
+	var opinion: Dictionary = cooking.Taste.judge(cooking.in_bowl + cooking.in_pot, cooking.spills, cooking.recipe.boil, cooking.guest.wish)
+	print(cooking.guest, " ", opinion)
 	await save("_9_praise")
+	cooking.ui._open_book(true)
+	await save("_10_book")
+	cooking.ui._open_about(true)
+	await save("_11_about")

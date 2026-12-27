@@ -10,8 +10,8 @@ func _initialize() -> void:
 	await process_frame
 	var cooking: Node3D = kitchen.cooking
 	var started := Time.get_ticks_usec()
-	cooking._begin_cutting()
-	for kind in cooking.ORDER:
+	cooking.start("borscht")
+	for kind in cooking.recipe.order:
 		if cooking.held == null:
 			cooking._lay(kind)
 		for x in [0.9, 0.6, 0.45, 0.3, 0.15, 0.0, -0.15, -0.3]:

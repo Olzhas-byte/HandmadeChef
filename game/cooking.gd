@@ -12,11 +12,16 @@ const Ribbon := preload("res://game/ribbon.gd")
 const Interface := preload("res://game/interface.gd")
 const Kitchen := preload("res://game/kitchen.gd")
 const Taste := preload("res://game/taste.gd")
+const Recipes := preload("res://game/recipes.gd")
+const Guests := preload("res://game/guests.gd")
+const Book := preload("res://game/book.gd")
+const Sound := preload("res://game/sound.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE }
 
-const ORDER := ["carrot", "beet", "potato", "onion"]
 const BOARD_TOP := 0.22
+## Salad lies lower in its bowl than soup stands in the pot.
+const SALAD_LEVEL := 0.98
 ## Where the camera stands and what it looks at, and how wide it sees.
 const VIEWS := {
 	"room": [Vector3(0.45, 4.35, 4.95), Vector3(0.45, 0.35, -0.75), 46.0],
@@ -29,6 +34,8 @@ const BOWL_SIZE := 0.46
 const MOST_PIECES := 70
 
 var phase := Phase.LOOK
+var recipe: Dictionary = Recipes.ALL[0]
+var guest := {"guest": "", "wish": "any"}
 var step := 0
 var pieces: Array[Piece] = []
 var held: Piece
@@ -39,6 +46,8 @@ var cuts := 0
 var camera := Camera3D.new()
 var hands := Hands.new()
 var ui: Interface
+var sound := Sound.new()
+var _orders := {}
 var world := Node3D.new()
 var soup: MeshInstance3D
 var soup_paint: ShaderMaterial
@@ -56,6 +65,7 @@ var _guide: Ribbon
 var _trace: Ribbon
 var _greens: Node3D
 var _steam: Array[ShaderMaterial] = []
+var _puffs: Array[MeshInstance3D] = []
 var _drops := PackedVector3Array()
 var _next_drop := 0
 var _finger := -1
@@ -89,23 +99,66 @@ func _ready() -> void:
 	_make_spoon()
 	for i in 8:
 		_drops.append(Vector3(0, 0, -1))
+	add_child(sound)
 	ui = Interface.new()
+	ui.sound = sound
 	add_child(ui)
 	ui.into_pot.connect(send_to_pot)
 	ui.done_boiling.connect(serve)
 	ui.give.connect(praise)
 	ui.again.connect(restart)
+	ui.chosen.connect(start)
 	ui.fire_changed.connect(func(value: float) -> void: fire = value)
 	restart()
 
 
+## Clears the kitchen and asks what to cook. A carrot lies ready so that the board is not empty.
 func restart() -> void:
+	_clear()
+	recipe = Recipes.ALL[0]
+	phase = Phase.LOOK
+	hands.visible = true
+	_set_vessel()
+	_see("room", 0.8)
+	_lay("carrot")
+	_orders.clear()
+	var made := Book.dishes().size()
+	for i in Recipes.ALL.size():
+		_orders[Recipes.ALL[i].id] = Guests.order(made, i)
+	ui.ask(Recipes.ALL, _orders)
+
+
+## Starts a dish. The vegetable comes closer by itself: it is time to cut.
+func start(id: String) -> void:
+	if phase != Phase.LOOK:
+		return
+	recipe = Recipes.find(id)
+	_set_vessel()
+	if recipe.order[0] != "carrot":
+		_clear()
+		_lay(recipe.order[0])
+	guest = _orders[id]
+	sound.play(Sound.ORDER, -4.0)
+	ui.start(recipe, guest)
+	_begin_cutting()
+
+
+func _set_vessel() -> void:
+	get_parent().pot.visible = recipe.boil
+	get_parent().wooden.visible = not recipe.boil
+	soup.visible = recipe.boil
+	for steam in _puffs:
+		steam.visible = recipe.boil
+
+
+func _clear() -> void:
 	for piece in pieces + in_pot + in_bowl:
 		piece.queue_free()
 	pieces.clear()
 	in_pot.clear()
 	in_bowl.clear()
 	held = null
+	_greens = null
 	if bowl:
 		bowl.queue_free()
 		bowl = null
@@ -116,19 +169,9 @@ func restart() -> void:
 	spills = 0
 	stirred = 0.0
 	_sour = 0
-	soup.scale = Vector3.ONE
-	for kind in ORDER:
+	for kind in Produce.KINDS:
 		for paint in Produce.paints(kind):
 			paint.set_shader_parameter("cooked", 0.0)
-	phase = Phase.LOOK
-	hands.visible = true
-	_see("room", 0.0 if not is_inside_tree() else 0.8)
-	_lay(ORDER[0])
-	ui.start(ORDER)
-	# The vegetable comes closer by itself as soon as it is time to cut.
-	await get_tree().create_timer(1.6).timeout
-	if phase == Phase.LOOK:
-		_begin_cutting()
 
 
 func _begin_cutting() -> void:
@@ -141,7 +184,7 @@ func _begin_cutting() -> void:
 ## Puts a whole vegetable on the board, under the left hand.
 func _lay(kind: String) -> void:
 	var length: float = Produce.LENGTH[kind]
-	var left := -1.22 if kind == "carrot" else 0.05 - length / 2.0
+	var left := -1.22 if length > 2.0 else 0.05 - length / 2.0
 	var place := Transform3D(Basis.IDENTITY, Vector3(left, BOARD_TOP + Produce.widest(kind) - 0.005, 0.42))
 	held = _piece(kind, Produce.whole(kind), place, true)
 	if kind == "carrot":
@@ -206,8 +249,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _touch(at: Vector2) -> void:
 	match phase:
-		Phase.LOOK:
-			_begin_cutting()
 		Phase.CUT:
 			_started.clear()
 			_fresh.clear()
@@ -339,7 +380,8 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	piece.queue_free()
 	cuts += 1
 	_knock(from.lerp(to, 0.5))
-	Input.vibrate_handheld(18)
+	sound.play(Sound.CHOP, -3.0)
+	sound.buzz(18)
 	ui.cut_done(pieces.size())
 	cut_made.emit()
 	return true
@@ -363,7 +405,7 @@ func _suggest() -> void:
 	var ends := _reach(held)
 	var length: float = Produce.LENGTH[kind]
 	var start := held.place().origin.x
-	var x := ends.y - (0.34 if kind == "carrot" else length / 5.0)
+	var x := ends.y - (0.34 if length > 2.0 else length / 5.0)
 	var hold := clampf(x - 0.74, start - 0.42, 0.4)
 	hands.left_goal = Vector3(hold, 0, held.place().origin.z)
 	hands.left_goal.y = BOARD_TOP + Produce.widest(kind) + Produce.radius(kind, clampf(hold + 0.2 - start, 0.12, length * 0.8)) - 0.34
@@ -411,17 +453,22 @@ func send_to_pot() -> void:
 	going.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.x > b.position.x)
 	var wait := 0.25
 	for piece: Piece in going:
-		_throw(piece, wait, Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z), Kitchen.POT_RADIUS - 0.34, in_pot)
+		_throw(piece, wait, Vector3(Kitchen.POT_AT.x, _level(), Kitchen.POT_AT.z), Kitchen.POT_RADIUS - 0.34, in_pot)
 		wait += minf(0.11, 1.6 / going.size())
 	await get_tree().create_timer(wait + 2.3).timeout
 	if phase != Phase.DROP:
 		return
 	step += 1
-	if step < ORDER.size():
-		_lay(ORDER[step])
+	if step < recipe.order.size():
+		_lay(recipe.order[step])
 		_begin_cutting()
 	else:
 		_begin_boiling()
+
+
+## How high the pieces lie in the pot or in the salad bowl.
+func _level() -> float:
+	return Kitchen.SOUP_LEVEL if recipe.boil else SALAD_LEVEL
 
 
 ## One piece flies in an arc and falls into the soup.
@@ -455,7 +502,14 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		piece.shrink(size)
 		piece.flying = false
 		piece.soup_level = to.y
-		piece.vessel = Vector3(to.x, to.z, spread + 0.34)
+		if into == in_bowl:
+			piece.vessel = Vector3(to.x, to.z, 0.985)
+			piece.basin = Vector3(BOARD_TOP + 0.08, 0.66, BOARD_TOP + 0.60)
+		else:
+			piece.vessel = Vector3(to.x, to.z, Kitchen.POT_RADIUS)
+			if not recipe.boil:
+				piece.vessel.z = 1.2
+				piece.basin = Vector3(to.y - 0.22, 0.6, to.y + 0.35)
 		piece.collision_layer = 1
 		piece.collision_mask = 1
 		piece.linear_damp = 1.4
@@ -464,10 +518,14 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		piece.linear_velocity = Vector3(0, -2.2, 0)
 		piece.angular_velocity = spin * 2.0)
 	tween.tween_interval(0.10)
-	tween.tween_callback(_splash.bind(goal, to))
+	if recipe.boil:
+		tween.tween_callback(_splash.bind(goal, to))
+	else:
+		tween.tween_callback(func() -> void: sound.play(Sound.THUD, -8.0))
 
 
 func _splash(at: Vector3, middle: Vector3) -> void:
+	sound.play(Sound.PLOP, -8.0)
 	if middle.y == Kitchen.SOUP_LEVEL:
 		_drops[_next_drop] = Vector3(at.x - middle.x, at.z - middle.z, 0.0)
 		_next_drop = (_next_drop + 1) % 8
@@ -514,7 +572,10 @@ func _begin_boiling() -> void:
 	phase = Phase.BOIL
 	_see("pot", 0.6)
 	hands.visible = false
-	ui.show_boiling(fire)
+	if recipe.boil:
+		ui.show_boiling(fire)
+	else:
+		ui.show_mixing()
 
 
 func _process(delta: float) -> void:
@@ -525,12 +586,13 @@ func _process(delta: float) -> void:
 				_drops[i].z = -1.0
 	soup_paint.set_shader_parameter("drops", _drops)
 	soup_paint.set_shader_parameter("beet", move_toward(_shown("beet"), _redness(), delta * 0.35))
-	var burning := fire if phase == Phase.BOIL else (0.45 if phase != Phase.SERVE and phase != Phase.PRAISE else 0.0)
+	var burning := 0.0 if not recipe.boil else fire if phase == Phase.BOIL else (0.45 if phase != Phase.SERVE and phase != Phase.PRAISE else 0.0)
 	heat = move_toward(heat, burning, delta * 0.16)
-	if phase == Phase.BOIL:
+	if phase == Phase.BOIL and recipe.boil:
 		_boil(delta)
 	soup_paint.set_shader_parameter("boil", smoothstep(0.35, 0.9, heat))
 	soup_paint.set_shader_parameter("foam", foam)
+	sound.stove(burning, smoothstep(0.35, 0.9, heat))
 	for gas in get_parent().flames:
 		gas.set_shader_parameter("power", burning)
 	for steam in _steam:
@@ -551,7 +613,8 @@ func _boil(delta: float) -> void:
 		foam = 0.35
 		heat *= 0.6
 		ui.say("Ой, убежало! Убавь огонь и помешай", 4.0)
-		Input.vibrate_handheld(120)
+		sound.play(Sound.SPILL)
+		sound.buzz(120)
 	# Cooking is slow, ten looks a second are plenty.
 	_waited += delta
 	if _waited < 0.1:
@@ -559,7 +622,7 @@ func _boil(delta: float) -> void:
 	for piece in in_pot:
 		piece.done += _waited * Taste.speed(heat, piece.thick())
 	_waited = 0.0
-	for kind in ORDER:
+	for kind in recipe.order:
 		var sum := 0.0
 		var count := 0
 		for piece in in_pot:
@@ -591,9 +654,9 @@ func _make_spoon() -> void:
 
 ## The spoon follows the finger, pushes real pieces and drags the soup round with it.
 func _stir(from: Vector2, to: Vector2) -> void:
-	var middle := Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z)
-	var at := _under(to, Kitchen.SOUP_LEVEL) - middle
-	var before := _under(from, Kitchen.SOUP_LEVEL) - middle
+	var middle := Vector3(Kitchen.POT_AT.x, _level(), Kitchen.POT_AT.z)
+	var at := _under(to, _level()) - middle
+	var before := _under(from, _level()) - middle
 	at.y = 0.0
 	at = at.limit_length(Kitchen.POT_RADIUS - 0.22)
 	spoon.visible = true
@@ -606,7 +669,7 @@ func _stir(from: Vector2, to: Vector2) -> void:
 	stirred = minf(stirred + way.length() * 0.35, 1.0)
 	for piece in in_pot:
 		var near := 1.0 - clampf((piece.position - spoon.position).length() / 0.9, 0.0, 1.0)
-		piece.apply_central_impulse(way * piece.mass * (2.0 + near * 9.0))
+		piece.apply_central_impulse(way * piece.mass * (1.2 + near * 5.0))
 	if _random.randf() < way.length() * 2.0:
 		_drops[_next_drop] = Vector3(at.x, at.z, 0.0)
 		_next_drop = (_next_drop + 1) % 8
@@ -627,15 +690,15 @@ func serve() -> void:
 	var pool := in_pot.duplicate()
 	pool.shuffle()
 	pool.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.y > b.position.y)
-	var room := 0.26
+	var room := 0.34 if recipe.boil else 0.62
 	var wait := 0.7
 	for piece: Piece in pool:
 		var size := piece.solid.volume() * pow(BOWL_SIZE, 3)
-		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 22:
+		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 34:
 			continue
 		room -= size
 		in_pot.erase(piece)
-		_throw(piece, wait, Vector3(0.45, BOARD_TOP + 0.47, 0.5), 0.5, in_bowl)
+		_throw(piece, wait, Vector3(0.45, BOARD_TOP + (0.47 if recipe.boil else 0.34), 0.5), 0.62, in_bowl)
 		wait += 0.07
 
 
@@ -651,6 +714,8 @@ func _make_bowl() -> void:
 	bowl.add_child(Shapes.lathe(Shapes.smooth(outline), china, 80))
 	var line: Array[Vector2] = [Vector2(1.048, 0.632), Vector2(1.035, 0.652), Vector2(1.015, 0.645)]
 	bowl.add_child(Shapes.lathe(PackedVector2Array(line), Shapes.paint(Color("b4322a"), 0.2), 80))
+	if not recipe.boil:
+		return
 	var broth := _fill(bowl.position + Vector3(0, 0.47, 0), 0.945, bowl)
 	broth.material_override.set_shader_parameter("beet", _redness())
 
@@ -663,11 +728,18 @@ func _garnish(at: Vector2) -> void:
 	if flat.length() > 0.8:
 		return
 	_sour += 1
+	if _sour <= 14:
+		sound.play(Sound.CREAM if _sour == 1 else Sound.SPRINKLE, -4.0)
 	if _sour == 1:
-		var cream := Shapes.paint(Color("e6dfd2"), 0.35)
-		var outline: Array[Vector2] = [Vector2(0.30, -0.06), Vector2(0.29, 0.02), Vector2(0.2, 0.09), Vector2(0.12, 0.10), Vector2(0.10, 0.14), Vector2(0.05, 0.18), Vector2(0, 0.20)]
-		var dollop := Shapes.lathe(Shapes.smooth(outline), cream, 40)
-		dollop.position = Vector3(flat.x, _top_at(flat) + 0.01, flat.y)
+		var cream := Shapes.paint(Color("e6dfd2"), 0.32)
+		var dollop := Node3D.new()
+		for lump in [[0.0, 0.0, 0.0, 0.20, 0.55], [0.12, 0.0, 0.07, 0.13, 0.6], [-0.11, 0.0, 0.08, 0.14, 0.5], [-0.05, 0.0, -0.13, 0.13, 0.6], [0.09, 0.01, -0.09, 0.12, 0.6], [0.02, 0.09, 0.0, 0.11, 0.8]]:
+			var part := Shapes.ball(lump[3], cream, Vector3(1, lump[4], 1))
+			part.position = Vector3(lump[0], lump[1], lump[2])
+			dollop.add_child(part)
+		var curl: Array[Vector3] = [Vector3(0.05, 0.13, 0.03), Vector3(-0.03, 0.17, 0.05), Vector3(-0.05, 0.20, -0.02), Vector3(0.02, 0.235, -0.04)]
+		dollop.add_child(Shapes.rope(curl, 0.055, cream, 0.006))
+		dollop.position = Vector3(flat.x, _top_at(flat) + 0.02, flat.y)
 		dollop.scale = Vector3.ONE * 0.1
 		bowl.add_child(dollop)
 		create_tween().tween_property(dollop, "scale", Vector3(1.1, 1, 0.95), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -700,14 +772,15 @@ func _top_at(flat: Vector2) -> float:
 	var from := bowl.position + Vector3(flat.x, 1.4, flat.y)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.3)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return maxf(0.475, hit.position.y - bowl.position.y if hit else 0.0)
+	return maxf(0.475 if recipe.boil else 0.2, hit.position.y - bowl.position.y if hit else 0.0)
 
 
 func praise() -> void:
 	if phase != Phase.SERVE:
 		return
 	phase = Phase.PRAISE
-	var opinion := Taste.judge(in_bowl + in_pot, spills)
+	var opinion := Taste.judge(in_bowl + in_pot, spills, recipe.boil, guest.wish)
+	opinion["guest"] = guest.guest
 	ui.visible = false
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -719,7 +792,8 @@ func praise() -> void:
 		var left := clampi(int(middle.x * photo.get_width() - side / 2.0), 0, photo.get_width() - side)
 		photo = photo.get_region(Rect2i(left, 0, side, side))
 		photo.resize(512, 512, Image.INTERPOLATE_LANCZOS)
-	ui.show_praise(opinion, photo)
+	sound.play(Sound.PRAISE, -3.0)
+	ui.show_praise(opinion, photo, recipe)
 
 
 # --- Things that stand still --------------------------------------------------------------------
@@ -771,3 +845,4 @@ func _make_steam() -> void:
 		puff.rotation_degrees.x = -28
 		add_child(puff)
 		_steam.append(paint)
+		_puffs.append(puff)

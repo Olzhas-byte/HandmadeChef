@@ -52,3 +52,5 @@ jobs:
           test -n "$app"
           du -sh "$app"
           plutil -p "$app/Info.plist" | grep -E "BundleIdentifier|MinimumOS|DTSDKName"
+          find "$app" -name 'PrivacyInfo.xcprivacy' -maxdepth 3 -print -exec plutil -p {} \;
+          plutil -p "$app/Info.plist" | grep -iE "Orientation|DeviceFamily|UsageDescription" || true

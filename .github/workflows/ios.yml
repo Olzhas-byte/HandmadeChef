@@ -10,6 +10,7 @@ permissions:
 env:
   VERSION: 4.8-stable
   TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+  APP_SHA256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
 
 jobs:
   build:
@@ -28,9 +29,10 @@ jobs:
           mkdir -p ~/godot && cd ~/godot
           base="https://github.com/godotengine/godot/releases/download/$VERSION"
           curl -fsSL --retry 3 -o templates.tpz "$base/Godot_v${VERSION}_export_templates.tpz" & templates=$!
-          curl -fsSL --retry 3 -o app.zip "$base/Godot_v${VERSION}_macos.universal.zip"
+          curl -fsSL --retry 3 -o app.zip "$base/Godot_v${VERSION}_macos.arm64.zip"
           wait "$templates"
           echo "$TEMPLATES_SHA256  templates.tpz" | shasum -a 256 --check
+          echo "$APP_SHA256  app.zip" | shasum -a 256 --check
           unzip -q app.zip
           unzip -q -j templates.tpz templates/ios.zip templates/version.txt
           rm templates.tpz app.zip

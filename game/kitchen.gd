@@ -43,7 +43,7 @@ func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("fff0d6")
-	sun.light_energy = 1.15
+	sun.light_energy = 0.78
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.0
 	sun.shadow_opacity = 0.75
@@ -57,9 +57,8 @@ func _light() -> void:
 	environment.background_color = Color("ffe9cc")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("ffe3cf")
-	environment.ambient_light_energy = 0.55
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_white = 1.6
+	environment.ambient_light_energy = 0.42
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -83,6 +82,33 @@ func _room() -> void:
 			var x := (column - 4) * 0.82 + (0.41 if row % 2 else 0.0)
 			var tile := Shapes.rounded_box(Vector3(0.76, 0.42, 0.12), 0.05, tiles[(row * 5 + column * 3) % 4 / 3])
 			_put(tile, Vector3(x, 0.28 + row * 0.48, -2.92))
+	_shelf(Vector3(-1.2, 1.95, -2.7))
+	_window(Vector3(1.15, 2.8, -2.95))
+
+
+func _shelf(at: Vector3) -> void:
+	_put(Shapes.rounded_box(Vector3(1.9, 0.12, 0.5), 0.05, Shapes.paint(WOOD_DARK)), at)
+	var fills := [Color("f4bd4a"), Color("e8604f"), Color("86bf62")]
+	for i in 3:
+		var height: float = [0.5, 0.66, 0.44][i]
+		var spot := at + Vector3(-0.6 + i * 0.58, 0.06, 0)
+		_put(Shapes.rounded_box(Vector3(0.44, height, 0.4), 0.12, Shapes.paint(fills[i], 0.3)), spot + Vector3(0, height / 2, 0))
+		_put(Shapes.rounded_box(Vector3(0.36, 0.13, 0.34), 0.05, Shapes.paint(CREAM, 0.5)), spot + Vector3(0, height + 0.05, 0))
+
+
+func _window(at: Vector3) -> void:
+	var sky := Shapes.paint(Color("a9dcf2"))
+	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_put(Shapes.rounded_box(Vector3(1.6, 1.7, 0.06), 0.02, sky), at)
+	var hill := Shapes.paint(Color("8ccb7e"))
+	hill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_put(Shapes.ball(0.75, hill, Vector3(1.0, 0.6, 0.02)), at + Vector3(0, -0.62, 0.04))
+	var frame := Shapes.paint(Color("ffffff"), 0.5)
+	for side in [-1.0, 1.0]:
+		_put(Shapes.rounded_box(Vector3(0.14, 1.9, 0.2), 0.05, frame), at + Vector3(side * 0.82, 0, 0.08))
+		_put(Shapes.rounded_box(Vector3(1.78, 0.14, 0.2), 0.05, frame), at + Vector3(0, side * 0.88, 0.08))
+	_put(Shapes.rounded_box(Vector3(0.09, 1.7, 0.14), 0.04, frame), at + Vector3(0, 0, 0.08))
+	_put(Shapes.rounded_box(Vector3(1.6, 0.09, 0.14), 0.04, frame), at + Vector3(0, 0.1, 0.08))
 
 
 func _stove(at: Vector3) -> void:
@@ -156,7 +182,7 @@ func _knife_and_right_hand() -> void:
 		_put(Shapes.limb(Vector3(0.12, 0.2, z), Vector3(-0.17, 0.12, z), 0.1, skin), Vector3.ZERO, Vector3.ZERO, knife)
 		_put(Shapes.limb(Vector3(-0.17, 0.12, z), Vector3(-0.17, -0.1, z), 0.095, skin), Vector3.ZERO, Vector3.ZERO, knife)
 	_put(Shapes.limb(Vector3(0.1, 0.22, 0.2), Vector3(0.0, 0.16, -0.22), 0.105, skin), Vector3.ZERO, Vector3.ZERO, knife)
-	_sleeve(Vector3(0.52, 1.06, 1.88), Vector3(1.25, 1.25, 3.5))
+	_sleeve(Vector3(0.52, 1.06, 1.88), Vector3(1.4, 0.95, 3.6))
 
 
 func _left_hand() -> void:
@@ -170,11 +196,11 @@ func _left_hand() -> void:
 		_put(Shapes.limb(knuckle, middle, 0.115, skin))
 		_put(Shapes.limb(middle, Vector3(x + 0.03, 0.84, 0.2 - reach), 0.105, skin))
 	_put(Shapes.limb(Vector3(-0.4, 0.96, 0.95), Vector3(-0.24, 0.74, 0.62), 0.12, skin))
-	_sleeve(Vector3(-0.92, 1.05, 1.5), Vector3(-1.5, 1.25, 3.4))
+	_sleeve(Vector3(-0.92, 1.05, 1.5), Vector3(-1.6, 0.95, 3.6))
 
 
 func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
 	var along := (elbow - wrist).normalized()
-	_put(Shapes.limb(wrist - along * 0.25, wrist + along * 0.1, 0.24, Shapes.paint(SKIN, 0.7)))
-	_put(Shapes.limb(wrist + along * 0.05, wrist + along * 0.16, 0.36, Shapes.paint(CORAL, 0.8)))
-	_put(Shapes.limb(wrist + along * 0.4, elbow, 0.4, Shapes.paint(Color("ffffff"), 0.9)))
+	_put(Shapes.limb(wrist - along * 0.25, wrist + along * 0.1, 0.2, Shapes.paint(SKIN, 0.7)))
+	_put(Shapes.limb(wrist + along * 0.05, wrist + along * 0.14, 0.28, Shapes.paint(CORAL, 0.8)))
+	_put(Shapes.limb(wrist + along * 0.32, elbow, 0.31, Shapes.paint(Color("ffffff"), 0.9)))

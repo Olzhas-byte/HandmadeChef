@@ -20,6 +20,7 @@ func _initialize() -> void:
 	await process_frame
 	expect(kitchen.get_child_count() > 40, "the kitchen is built")
 	expect(root.get_camera_3d() != null, "the cook can see")
+	kitchen.free()
 
 	print("FAILED: %d" % failures if failures else "All checks passed")
 	quit(1 if failures else 0)

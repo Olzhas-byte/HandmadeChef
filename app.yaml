@@ -1,0 +1,7 @@
+# Паспорт приложения. Его читают Claude и CI.
+name: HandmadeChef
+display_name: "Своими руками"
+bundle_id: com.olzhasbyte.handmadechef
+engine: godot 4.8-stable
+design: playful
+status: draft # draft | testflight | review | live

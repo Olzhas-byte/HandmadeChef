@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/setup.sh
+      - run: bash scripts/check.sh
+      - run: bash scripts/shot.sh build/kitchen.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitchen
+          path: build/kitchen.png

@@ -1,0 +1,54 @@
+# Proves that the game still turns into an iPhone app. Unsigned, nothing is uploaded to Apple.
+name: iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 4.8-stable
+  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-ios-4.8-stable
+      - name: Download Godot and its iOS template
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/$VERSION"
+          curl -fsSL --retry 3 -o templates.tpz "$base/Godot_v${VERSION}_export_templates.tpz" & templates=$!
+          curl -fsSL --retry 3 -o app.zip "$base/Godot_v${VERSION}_macos.universal.zip"
+          wait "$templates"
+          echo "$TEMPLATES_SHA256  templates.tpz" | shasum -a 256 --check
+          unzip -q app.zip
+          unzip -q -j templates.tpz templates/ios.zip templates/version.txt
+          rm templates.tpz app.zip
+      - name: Make the Xcode project
+        run: |
+          target="$HOME/Library/Application Support/Godot/export_templates/$(cat ~/godot/version.txt)"
+          mkdir -p "$target" build/ios
+          cp ~/godot/ios.zip ~/godot/version.txt "$target/"
+          godot=~/godot/Godot.app/Contents/MacOS/Godot
+          "$godot" --headless --path . --import
+          "$godot" --headless --path . --export-release iOS build/ios/HandmadeChef.xcodeproj
+          ls build/ios
+      - name: Compile for iPhone, unsigned
+        run: |
+          xcodebuild build -project build/ios/HandmadeChef.xcodeproj -scheme HandmadeChef \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet
+          app="$(find "$RUNNER_TEMP/dd/Build/Products" -name '*.app' -maxdepth 2 | head -1)"
+          test -n "$app"
+          du -sh "$app"
+          plutil -p "$app/Info.plist" | grep -E "BundleIdentifier|MinimumOS|DTSDKName"

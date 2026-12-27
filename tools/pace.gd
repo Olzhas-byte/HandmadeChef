@@ -1,6 +1,6 @@
 extends SceneTree
 ## How much of a frame the game's own work takes with a full pot:
-##   godot --headless --path . --script res://tools/pace.gd
+##   godot --headless --fixed-fps 60 --path . --script res://tools/pace.gd
 ## Drawing is not measured: that needs a real phone.
 
 

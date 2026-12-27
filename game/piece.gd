@@ -6,6 +6,8 @@ const Solid := preload("res://game/solid.gd")
 
 const Produce := preload("res://game/produce.gd")
 
+const FASTEST := 2.6
+
 var kind: String
 var solid: Solid
 var body: MeshInstance3D
@@ -120,7 +122,11 @@ func _physics_process(_delta: float) -> void:
 	var share := mass * 9.8 * 1.7 / count
 	var up := 0.0
 	var turn := Vector3.ZERO
-	var speed := linear_velocity
+	# Soup is thick: however fast the finger goes, nothing races through it.
+	var flat_speed := Vector2(linear_velocity.x, linear_velocity.z).limit_length(FASTEST)
+	var speed := Vector3(flat_speed.x, linear_velocity.y, flat_speed.y)
+	linear_velocity = speed
+	angular_velocity = angular_velocity.limit_length(FASTEST * 2.0)
 	var turning := angular_velocity
 	var frame := global_basis
 	var depth_here := soup_level - global_position.y
@@ -135,22 +141,24 @@ func _physics_process(_delta: float) -> void:
 	var out := Vector3(global_position.x - vessel.x, 0, global_position.z - vessel.y)
 	var away := out.length()
 	out = out / away if away > 0.001 else Vector3.RIGHT
-	# How far the piece really sticks out towards the wall, the way it lies now.
-	var edge := 0.0
-	for probe in _probes:
-		edge = maxf(edge, out.dot(frame * probe))
+	# How far from the middle its farthest corner is, the way it lies now.
+	var farthest := 0.0
+	var middle := Vector2(global_position.x - vessel.x, global_position.z - vessel.y)
+	for corner in hull.points:
+		var arm := frame * corner
+		farthest = maxf(farthest, (middle + Vector2(arm.x, arm.z)).length())
 	var wall := vessel.z
 	if basin != Vector3.ZERO:
 		var rise := clampf((global_position.y - _reach * 0.4 - basin.x) / (basin.z - basin.x), 0.0, 1.0)
 		wall = lerpf(basin.y, vessel.z, sqrt(rise))
-	var over := away + edge * 1.06 - wall
+	var over := farthest - wall
 	if over > 0.0:
 		var outwards := speed.dot(out)
 		if outwards > 0.0:
 			linear_velocity = speed - out * outwards
 		force -= out * mass * minf(over, 0.3) * 130.0
 		# A push from the spoon or from the neighbours never gets a piece through the wall.
-		if over > 0.02:
-			global_position -= out * minf(over - 0.02, 0.06)
+		if over > 0.01:
+			global_position -= out * (over - 0.01)
 	apply_central_force(force)
 	apply_torque(turn)

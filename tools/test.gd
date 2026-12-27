@@ -146,16 +146,17 @@ func check_cooking() -> void:
 	arrived.sort()
 	expect(sizes == arrived, "exactly the pieces that were cut are in the pot")
 	expect(inside, "they float inside the pot")
-	for i in 90:
+	# Every frame as it is drawn, after piece.gd has put back what the spoon pushed.
+	var farthest := 0.0
+	for i in 150:
 		var angle := i * 0.35
 		var at := Vector2(cos(angle), sin(angle)) * 0.8
 		cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + at.x * 0.6, 1.17, -1.95 + at.y * 0.6)), cooking.camera.unproject_position(Vector3(0.75 + at.x, 1.17, -1.95 + at.y)))
-		await physics_frame
-	var farthest := 0.0
-	for piece in cooking.in_pot:
-		for point in piece.hull.points:
-			var spot: Vector3 = piece.global_transform * point
-			farthest = maxf(farthest, Vector2(spot.x - 0.75, spot.z + 1.95).length())
+		await process_frame
+		for piece in cooking.in_pot:
+			for point in piece.hull.points:
+				var spot: Vector3 = piece.global_transform * point
+				farthest = maxf(farthest, Vector2(spot.x - 0.75, spot.z + 1.95).length())
 	expect(farthest < 1.19, "hard stirring keeps every corner inside the pot, got %.2f" % farthest)
 	kitchen.free()
 

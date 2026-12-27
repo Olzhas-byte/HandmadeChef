@@ -506,7 +506,7 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 			piece.vessel = Vector3(to.x, to.z, 0.985)
 			piece.basin = Vector3(BOARD_TOP + 0.08, 0.66, BOARD_TOP + 0.60)
 		else:
-			piece.vessel = Vector3(to.x, to.z, Kitchen.POT_RADIUS)
+			piece.vessel = Vector3(to.x, to.z, Kitchen.POT_RADIUS - 0.03)
 			if not recipe.boil:
 				piece.vessel.z = 1.2
 				piece.basin = Vector3(to.y - 0.22, 0.6, to.y + 0.35)

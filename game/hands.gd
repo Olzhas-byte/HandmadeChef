@@ -6,7 +6,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 
 ## Where the sleeves begin; keep in step with "arm" in tools/bake_hands.gd.
-const LEFT_ARM := Vector3(-1.36, 0.76, 2.24)
+const LEFT_ARM := Vector3(-1.40, 0.76, 2.30)
 const RIGHT_ARM := Vector3(0.90, 0.50, 2.36)
 const BLADE := 2.05
 const EDGE := -0.33

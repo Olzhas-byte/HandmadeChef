@@ -14,7 +14,7 @@ void fragment() {
 		float reach = smoothstep(0.35, 0.8, sin(angle + hash(cell + 9.0) * 6.28) * 0.5 + 0.5) * (0.4 + 0.6 * hash(cell + 4.0));
 		float gap = rest.x - at - sin(angle * 2.0 + cell) * 0.006;
 		float crease = exp(-gap * gap * 9000.0) * reach;
-		colour = mix(vec3(0.88, 0.19, 0.015), vec3(0.95, 0.27, 0.03), mottled);
+		colour = mix(vec3(0.86, 0.21, 0.004), vec3(0.92, 0.29, 0.010), mottled);
 		colour = mix(colour, vec3(0.45, 0.24, 0.04), smoothstep(0.16, 0.0, rest.x) * 0.55);
 		colour = mix(colour, vec3(0.50, 0.12, 0.015), crease * 0.55) * (0.93 + fine * 0.12);
 		rough = 0.36 + mottled * 0.12 + crease * 0.3;
@@ -37,6 +37,6 @@ void fragment() {
 	}
 	ALBEDO = mix(colour, colour * vec3(0.85, 0.72, 0.62), cooked);
 	ROUGHNESS = rough;
-	SPECULAR = 0.45;
+	SPECULAR = 0.35;
 	EMISSION = edge_tint * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 }

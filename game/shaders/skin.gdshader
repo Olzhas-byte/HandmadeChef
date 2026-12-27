@@ -26,7 +26,7 @@ void fragment() {
 void light() {
 	float facing = dot(NORMAL, LIGHT);
 	float wrapped = clamp((facing + 0.4) / 1.4, 0.0, 1.0);
-	vec3 warm = mix(vec3(0.95, 0.50, 0.38), vec3(1.0), smoothstep(0.05, 0.6, wrapped));
+	vec3 warm = mix(vec3(0.92, 0.62, 0.50), vec3(1.0), smoothstep(0.05, 0.6, wrapped));
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * wrapped * warm * mix(vec3(0.12, 0.05, 0.04), vec3(1.0), ATTENUATION);
 	vec3 half_way = normalize(LIGHT + VIEW);
 	SPECULAR_LIGHT += LIGHT_COLOR / PI * pow(max(dot(NORMAL, half_way), 0.0), 28.0) * 0.22 * ATTENUATION;

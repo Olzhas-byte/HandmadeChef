@@ -43,14 +43,15 @@ func _light() -> void:
 	# The lamp over the table: warm, from behind on the left, so things get a bright edge.
 	var lamp := DirectionalLight3D.new()
 	lamp.light_color = Color("ffe0bd")
-	lamp.light_energy = 1.45
+	lamp.light_energy = 1.3
+	lamp.light_specular = 0.6
 	lamp.shadow_enabled = true
 	lamp.shadow_blur = 2.2
 	lamp.shadow_opacity = 0.88
 	lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	lamp.directional_shadow_max_distance = 13.0
 	add_child(lamp)
-	lamp.look_at_from_position(Vector3(-2.6, 6.0, -1.7), Vector3.ZERO)
+	lamp.look_at_from_position(Vector3(-2.7, 6.0, -0.35), Vector3.ZERO)
 	# A little light from the cook's side, or hands would be black against it.
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("ffe2cc")
@@ -75,15 +76,15 @@ func _light() -> void:
 	environment.ambient_light_color = Color("d8b8a6")
 	environment.ambient_light_energy = 0.40
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.tonemap_exposure = 1.25
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.62
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.5
 	environment.glow_bloom = 0.03
 	environment.glow_hdr_threshold = 0.9
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.12
-	environment.adjustment_saturation = 1.22
+	environment.adjustment_contrast = 1.05
+	environment.adjustment_saturation = 1.0
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -94,10 +95,7 @@ func _room() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(25.0, 8.79)
 	picture.mesh = quad
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_texture = preload("res://game/textures/room.webp")
-	picture.material_override = paint
+	picture.material_override = Shapes.shaded(preload("res://game/shaders/room.gdshader"), {"picture": preload("res://game/textures/room.webp")})
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(picture, Vector3(0.6, -2.35, -7.6))
 	var steel := Shapes.shaded(Steel, {"tone": Color("8f8b88"), "rough": 0.42, "brushing": 0.5})
@@ -125,8 +123,8 @@ func _stove() -> void:
 	# Gas under the pot.
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
-	cone.bottom_radius = 0.045
-	cone.height = 0.3
+	cone.bottom_radius = 0.06
+	cone.height = 0.42
 	cone.radial_segments = 8
 	var gas := Shapes.shaded(preload("res://game/shaders/flame.gdshader"))
 	flames.append(gas)
@@ -137,7 +135,7 @@ func _stove() -> void:
 		flame.material_override = gas
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flame.rotation = Vector3(sin(angle) * 0.75, 0, -cos(angle) * 0.75)
-		_put(flame, at + Vector3(cos(angle) * 0.90, 0.30, sin(angle) * 0.90))
+		_put(flame, at + Vector3(cos(angle) * 0.98, 0.31, sin(angle) * 0.98))
 	var shine := OmniLight3D.new()
 	shine.light_color = Color("4f86ff")
 	shine.light_energy = 1.1
@@ -328,7 +326,7 @@ func _cabbage(at: Vector3) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
 	var line: Array[Vector3] = [Vector3(-0.46, -0.04, 0.10), Vector3(-0.24, 0.12, -0.05), Vector3(0.02, 0.02, -0.10), Vector3(0.24, 0.13, 0.02), Vector3(0.44, -0.02, 0.14)]
-	var strip := Shapes.rope(line, 0.075, Shapes.paint(Color.WHITE), 0.045).mesh
+	var strip := Shapes.rope(line, 0.085, Shapes.paint(Color.WHITE), 0.05).mesh
 	var places: Array[Transform3D] = []
 	for i in 420:
 		var angle := random.randf() * TAU
@@ -336,7 +334,7 @@ func _cabbage(at: Vector3) -> void:
 		var height := (1.0 - out * out) * 0.62 * random.randf_range(0.55, 1.0)
 		var turn := Basis.from_euler(Vector3(random.randf_range(-0.5, 0.5), random.randf() * TAU, random.randf_range(-0.5, 0.5)))
 		var size := random.randf_range(0.34, 0.62)
-		places.append(Transform3D(turn.scaled_local(Vector3(size, size * 0.8, size * 0.8)), at + Vector3(cos(angle) * out * 0.95, 0.04 + height, sin(angle) * out * 0.72)))
+		places.append(Transform3D(turn.scaled_local(Vector3(size, size * 0.9, size * 0.26)), at + Vector3(cos(angle) * out * 0.95, 0.04 + height, sin(angle) * out * 0.72)))
 	var paint := Shapes.paint(Color.WHITE, 0.4)
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true

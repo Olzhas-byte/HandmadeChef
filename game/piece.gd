@@ -15,6 +15,8 @@ var corners: PackedVector3Array
 var held := false
 ## How far it has cooked: 0 raw, 1 just right, 2 falling apart.
 var done := 0.0
+## Size compared with the piece on the board.
+var size := 1.0
 var _thick := -1.0
 var flying := false
 ## Height of the soup around the piece, or -INF on the board.
@@ -51,7 +53,9 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 
 
 ## Everything shrinks a little on the way to the pot, all sides alike, so that a whole recipe fits in.
-func shrink(size: float) -> void:
+func shrink(to: float) -> void:
+	var change := to / size
+	size = to
 	body.scale = Vector3.ONE * size
 	body.position = -centre * size
 	var small := PackedVector3Array()
@@ -59,8 +63,8 @@ func shrink(size: float) -> void:
 		small.append(p * size)
 	hull.points = small
 	for i in _probes.size():
-		_probes[i] *= size
-	mass *= size * size * size
+		_probes[i] *= change
+	mass *= pow(change, 3)
 
 
 ## Where the vegetable's own zero point stands now.

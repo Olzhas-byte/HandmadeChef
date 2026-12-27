@@ -4,22 +4,22 @@ extends SceneTree
 ## A hand is a list of joints. Around them lies one soft skin (a signed distance field),
 ## so fingers grow out of the palm instead of being stuck onto it.
 
-const CELL := 0.022
+const CELL := 0.020
 const BLOCK := 6
-const SKIN := Color("e3ab8a")
-const BLUSH := Color("cf7f69")
+const SKIN := Color("dcb097")
+const BLUSH := Color("cd937f")
 
 ## Left hand. The carrot lies along X through the origin, fingers go over it, the thumb stays in front.
 const LEFT := {
-	"wrist": Vector3(-0.72, 0.68, 1.14),
-	"arm": Vector3(-1.36, 0.76, 2.24),
+	"wrist": Vector3(-0.74, 0.66, 1.22),
+	"arm": Vector3(-1.40, 0.76, 2.30),
 	"fingers": [
-		[Vector3(0.02, 0.80, 0.44), Vector3(0.24, 0.87, 0.04), Vector3(0.37, 0.64, -0.22), Vector3(0.42, 0.40, -0.31)],
-		[Vector3(-0.15, 0.85, 0.32), Vector3(0.05, 0.94, -0.13), Vector3(0.16, 0.68, -0.41), Vector3(0.20, 0.40, -0.48)],
-		[Vector3(-0.33, 0.83, 0.25), Vector3(-0.16, 0.90, -0.17), Vector3(-0.07, 0.64, -0.42), Vector3(-0.04, 0.38, -0.48)],
-		[Vector3(-0.49, 0.75, 0.24), Vector3(-0.37, 0.79, -0.09), Vector3(-0.30, 0.56, -0.28), Vector3(-0.28, 0.35, -0.35)],
+		[Vector3(0.00, 0.76, 0.62), Vector3(0.22, 0.84, 0.24), Vector3(0.36, 0.62, -0.01), Vector3(0.42, 0.385, -0.09)],
+		[Vector3(-0.16, 0.81, 0.51), Vector3(0.04, 0.91, 0.08), Vector3(0.17, 0.66, -0.19), Vector3(0.22, 0.375, -0.24)],
+		[Vector3(-0.33, 0.79, 0.44), Vector3(-0.16, 0.87, 0.03), Vector3(-0.05, 0.62, -0.21), Vector3(-0.02, 0.37, -0.25)],
+		[Vector3(-0.49, 0.71, 0.42), Vector3(-0.36, 0.76, 0.09), Vector3(-0.28, 0.55, -0.09), Vector3(-0.25, 0.37, -0.15)],
 	],
-	"thumb": [Vector3(-0.44, 0.56, 0.88), Vector3(-0.12, 0.42, 0.77), Vector3(0.15, 0.27, 0.65), Vector3(0.38, 0.18, 0.51)],
+	"thumb": [Vector3(-0.46, 0.52, 0.94), Vector3(-0.14, 0.36, 0.80), Vector3(0.12, 0.21, 0.64), Vector3(0.33, 0.13, 0.48)],
 	"thumb_nail": Vector3(0.12, 0.72, 0.68),
 }
 
@@ -120,7 +120,7 @@ func _distance(p: Vector3) -> float:
 		var finger := 1e6
 		for bone in bones:
 			finger = _blend(finger, _bone(p, bone), 0.035)
-		result = _blend(result, _blend(hand, finger, 0.085), 0.016)
+		result = _blend(result, _blend(hand, finger, 0.085), 0.032)
 	return result
 
 

@@ -43,13 +43,13 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(slope), 0.0)).xyz);
 	float rim = length(p) / radius;
 	float cloud = noise(p * 2.3 + vec2(TIME * 0.06, 2.0));
-	vec3 light_tone = mix(vec3(0.66, 0.36, 0.075), vec3(0.46, 0.028, 0.030), beet);
-	vec3 deep_tone = mix(vec3(0.46, 0.19, 0.022), vec3(0.21, 0.006, 0.014), beet);
+	vec3 light_tone = mix(vec3(0.66, 0.36, 0.075), vec3(0.40, 0.022, 0.034), beet);
+	vec3 deep_tone = mix(vec3(0.46, 0.19, 0.022), vec3(0.17, 0.004, 0.016), beet);
 	vec3 colour = mix(light_tone, deep_tone, clamp(cloud * 0.8 + smoothstep(0.6, 1.0, rim) * 0.5, 0.0, 1.0));
 	vec2 drift = vec2(sin(TIME * 0.13), cos(TIME * 0.11)) * 0.5;
 	vec2 big = spots(p * 2.6 + drift, 0.03, 0.22, 0.0);
 	vec2 small = spots(p * 5.0 - drift * 1.4, 0.02, 0.17, 5.0);
-	vec3 oil = mix(vec3(0.86, 0.52, 0.13), vec3(0.88, 0.20, 0.06), beet);
+	vec3 oil = mix(vec3(0.86, 0.52, 0.13), vec3(0.72, 0.14, 0.05), beet);
 	float oily = max(big.x, small.x) * 0.28 + max(big.y, small.y) * 0.30;
 	colour = mix(colour, oil, oily);
 	// Foam gathers at the sides first, then closes over the middle.

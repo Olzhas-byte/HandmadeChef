@@ -175,6 +175,7 @@ func start(order: Array) -> void:
 	paper.size = Vector2(300, 100 + 42 * (order.size() + 2))
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.rotation_degrees = -1.6
+	_note.scale = Vector2.ONE * 0.84
 	_note.add_child(paper)
 	var title := _label("Борщ", 42, INK)
 	title.position = Vector2(26, 14)

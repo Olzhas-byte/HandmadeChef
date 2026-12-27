@@ -12,6 +12,6 @@ void vertex() {
 void fragment() {
 	float up = 1.0 - UV.y;
 	float edge = 1.0 - abs(dot(NORMAL, VIEW));
-	vec3 colour = mix(vec3(0.10, 0.30, 1.0), vec3(0.25, 0.55, 1.0), up);
-	ALBEDO = colour * (0.5 + edge * 1.6) * smoothstep(1.0, 0.25, up) * 1.3;
+	vec3 colour = mix(vec3(0.02, 0.10, 1.0), vec3(0.06, 0.28, 1.0), up);
+	ALBEDO = colour * (0.5 + edge * 1.6) * smoothstep(1.0, 0.25, up) * 1.1;
 }

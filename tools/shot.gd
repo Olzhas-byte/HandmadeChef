@@ -80,7 +80,8 @@ func _play(until: String) -> void:
 			await swipe(Vector3(line[0] - line[1], 0.55, 1.25), Vector3(line[0] + line[1], 0.55, -0.35), "_2_knife_" + kind if first else "")
 			first = false
 		if kind != "carrot":
-			await swipe(Vector3(2.4, 0.4, 0.45), Vector3(-0.5, 0.4, 0.45))
+			for z in [0.62, 0.20]:
+				await swipe(Vector3(2.6, 0.4, z), Vector3(-0.7, 0.4, z + 0.05))
 		await pause(0.8)
 		await save("_3_cut_" + kind)
 		cooking.send_to_pot()

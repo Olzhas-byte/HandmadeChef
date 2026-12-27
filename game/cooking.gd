@@ -24,7 +24,8 @@ const VIEWS := {
 	"pot": [Vector3(0.75, 3.95, 0.55), Vector3(0.75, 1.0, -1.85), 42.0],
 	"bowl": [Vector3(0.45, 3.0, 2.75), Vector3(0.45, 0.35, 0.50), 40.0],
 }
-const SHRINK := 0.72
+const POT_SIZE := 0.66
+const BOWL_SIZE := 0.46
 const MOST_PIECES := 70
 
 var phase := Phase.LOOK
@@ -332,8 +333,8 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 				_greens.reparent(part, true)
 		else:
 			part.global_position += out * 0.012
-			part.linear_velocity = out * (1.15 if was_held else 0.30) + piece.linear_velocity
-			part.angular_velocity = Vector3.UP.cross(out) * (3.4 if was_held else 0.8)
+			part.linear_velocity = out * (1.7 if was_held else 0.30) + piece.linear_velocity
+			part.angular_velocity = Vector3.UP.cross(out) * (5.0 if was_held else 0.8)
 	piece.queue_free()
 	cuts += 1
 	_knock(from.lerp(to, 0.5))
@@ -435,7 +436,8 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 	var from := piece.position
 	var turn := piece.quaternion
 	var spin := Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)).normalized()
-	var size := SHRINK if into == in_pot else 1.0
+	var was := piece.size
+	var size := POT_SIZE if into == in_pot else BOWL_SIZE
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_interval(wait)
 	tween.tween_method(func(t: float) -> void:
@@ -444,13 +446,12 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		var at := from.lerp(goal, t)
 		at.y += sin(t * PI) * 1.05
 		piece.transform = Transform3D(Basis(turn * Quaternion(spin, t * 3.5)), at)
-		piece.body.scale = Vector3.ONE * lerpf(1.0, size, t)
-		piece.body.position = -piece.centre * lerpf(1.0, size, t), 0.0, 1.0, 0.62)
+		piece.body.scale = Vector3.ONE * lerpf(was, size, t)
+		piece.body.position = -piece.centre * lerpf(was, size, t), 0.0, 1.0, 0.62)
 	tween.tween_callback(func() -> void:
 		if not is_instance_valid(piece):
 			return
-		if size != 1.0:
-			piece.shrink(size)
+		piece.shrink(size)
 		piece.flying = false
 		piece.soup_level = to.y
 		piece.collision_layer = 1
@@ -619,11 +620,11 @@ func serve() -> void:
 	var pool := in_pot.duplicate()
 	pool.shuffle()
 	pool.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.y > b.position.y)
-	var room := 0.42
+	var room := 0.26
 	var wait := 0.7
 	for piece: Piece in pool:
-		var size := piece.solid.volume() * pow(SHRINK, 3)
-		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 18:
+		var size := piece.solid.volume() * pow(BOWL_SIZE, 3)
+		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 22:
 			continue
 		room -= size
 		in_pot.erase(piece)
@@ -659,7 +660,7 @@ func _garnish(at: Vector2) -> void:
 		var cream := Shapes.paint(Color("fffaf0"), 0.35)
 		var outline: Array[Vector2] = [Vector2(0.30, -0.06), Vector2(0.29, 0.02), Vector2(0.2, 0.09), Vector2(0.12, 0.10), Vector2(0.10, 0.14), Vector2(0.05, 0.18), Vector2(0, 0.20)]
 		var dollop := Shapes.lathe(Shapes.smooth(outline), cream, 40)
-		dollop.position = Vector3(flat.x, 0.5, flat.y)
+		dollop.position = Vector3(flat.x, _top_at(flat) + 0.01, flat.y)
 		dollop.scale = Vector3.ONE * 0.1
 		bowl.add_child(dollop)
 		create_tween().tween_property(dollop, "scale", Vector3(1.1, 1, 0.95), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -732,10 +733,10 @@ func _fence_board() -> void:
 	rough.friction = 0.9
 	board.physics_material_override = rough
 	var size := Kitchen.BOARD_SIZE
-	_wall(board, Vector3(0, BOARD_TOP - 0.5, 0), Vector3(size.x + 2, 1.0, size.z + 2))
+	_wall(board, Vector3(0, BOARD_TOP - 0.5, 0), Vector3(size.x, 1.0, size.z))
 	for side in [-1.0, 1.0]:
-		_wall(board, Vector3(side * (size.x / 2 + 0.42), 1, 0), Vector3(1, 3, 6))
-		_wall(board, Vector3(0, 1, side * (size.z / 2 + 0.42)), Vector3(8, 3, 1))
+		_wall(board, Vector3(side * (size.x / 2 - 0.02), 1.3, 0), Vector3(0.08, 2.4, size.z))
+		_wall(board, Vector3(0, 1.3, side * (size.z / 2 - 0.02)), Vector3(size.x, 2.4, 0.08))
 	board.position = Vector3(Kitchen.BOARD_AT.x, 0, Kitchen.BOARD_AT.z)
 	add_child(board)
 

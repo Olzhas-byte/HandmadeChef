@@ -1,15 +1,127 @@
 extends SceneTree
-## Draws a scene and saves it as a picture. Run it through scripts/shot.sh.
+## Draws the kitchen and saves a picture. Run it through scripts/shot.sh.
+## Second argument "play" plays a whole dish with a pretend finger and saves a picture of every step.
+
+var target := "build/shot.png"
+var cooking: Node3D
+var clock := 0.0
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	var target: String = args[0] if args.size() > 0 else "build/shot.png"
-	var scene: String = args[1] if args.size() > 1 else "res://game/kitchen.tscn"
-	root.add_child(load(scene).instantiate())
-	for i in 8:
+	if args.size() > 0:
+		target = args[0]
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	RenderingServer.render_loop_enabled = false
+	root.add_child(kitchen)
+	await process_frame
+	cooking = kitchen.cooking
+	await pause(0.5)
+	await save("")
+	if args.size() > 1 and args[1] == "play":
+		await _play(args[2] if args.size() > 2 else "all")
+	quit()
+
+
+func pause(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+## Only the frames around a picture are drawn: without a graphics card drawing is the slow part.
+## This needs --fixed-fps in scripts/shot.sh and would not suit GPU particles.
+func save(part: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	var result := root.get_texture().get_image().save_png(target)
-	print("Saved %s" % target if result == OK else "Could not save %s" % target)
-	quit(0 if result == OK else 1)
+	var path := target.get_basename() + part + ".png"
+	root.get_texture().get_image().save_png(path)
+	print("Saved ", path)
+	RenderingServer.render_loop_enabled = false
+
+
+func touch(at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = at
+	event.pressed = down
+	root.push_input(event, true)
+
+
+func swipe(from: Vector3, to: Vector3, photo := "") -> void:
+	var a: Vector2 = cooking.camera.unproject_position(from)
+	var b: Vector2 = cooking.camera.unproject_position(to)
+	touch(a, true)
+	for i in range(1, 9):
+		var event := InputEventScreenDrag.new()
+		event.position = a.lerp(b, i / 8.0)
+		root.push_input(event, true)
+		await process_frame
+		if photo != "" and i == 4:
+			await pause(0.35)
+			await save(photo)
+	await pause(0.12)
+	touch(b, false)
+	await pause(0.45)
+
+
+## Uneven on purpose: thick, thin and slanted, to see that the pieces are what the finger made.
+func _play(until: String) -> void:
+	await pause(3.0)
+	await save("_1_guide")
+	var cuts := {
+		"carrot": [[0.92, 0.0], [0.70, 0.0], [0.36, 0.16], [0.18, 0.0], [-0.06, -0.12], [-0.42, 0.0]],
+		"beet": [[0.40, 0.0], [0.20, 0.05], [0.0, 0.0], [-0.2, -0.05]],
+		"potato": [[0.55, 0.0], [0.30, 0.0], [0.05, 0.1], [-0.25, 0.0]],
+		"onion": [[0.32, 0.0], [0.12, 0.0], [-0.1, 0.0]],
+	}
+	for kind in cooking.ORDER:
+		var first := true
+		for line in cuts[kind]:
+			await swipe(Vector3(line[0] - line[1], 0.55, 1.25), Vector3(line[0] + line[1], 0.55, -0.35), "_2_knife_" + kind if first else "")
+			first = false
+		if kind != "carrot":
+			await swipe(Vector3(2.4, 0.4, 0.45), Vector3(-0.5, 0.4, 0.45))
+		await pause(0.8)
+		await save("_3_cut_" + kind)
+		cooking.send_to_pot()
+		await pause(1.0)
+		await save("_4_fly_" + kind)
+		await pause(1.8)
+		await save("_5_soup_" + kind)
+		if until == kind:
+			return
+		while cooking.phase == cooking.Phase.DROP:
+			await process_frame
+		await pause(1.3)
+	cooking.fire = 0.8
+	for turn in 40:
+		var angle := turn * 0.5
+		var middle: Vector3 = Vector3(0.75, 1.17, -1.95)
+		var at: Vector2 = cooking.camera.unproject_position(middle + Vector3(cos(angle), 0, sin(angle)) * 0.6)
+		if turn == 0:
+			touch(at, true)
+		var event := InputEventScreenDrag.new()
+		event.position = at
+		root.push_input(event, true)
+		await pause(0.1)
+	await save("_6_boil")
+	for i in 60:
+		if cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
+			break
+		await pause(0.5)
+	touch(Vector2.ZERO, false)
+	await save("_7_ready")
+	cooking.serve()
+	await pause(3.6)
+	for spot in [Vector3(0.25, 0.7, 0.35), Vector3(0.7, 0.7, 0.6), Vector3(0.35, 0.7, 0.75), Vector3(0.6, 0.7, 0.2)]:
+		var at: Vector2 = cooking.camera.unproject_position(spot)
+		touch(at, true)
+		touch(at, false)
+		await pause(0.3)
+	await pause(0.5)
+	await save("_8_bowl")
+	RenderingServer.render_loop_enabled = true
+	cooking.praise()
+	await pause(0.2)
+	await pause(1.2)
+	await save("_9_praise")

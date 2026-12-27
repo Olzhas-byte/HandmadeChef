@@ -1,0 +1,445 @@
+extends CanvasLayer
+## Everything flat on top of the kitchen: the order note, hints, buttons, the fire slider, the recipe book.
+## 2 units of this layout are 1 pt on an iPhone, so nothing to press is smaller than 88 units.
+
+signal into_pot
+signal done_boiling
+signal give
+signal again
+signal fire_changed(value: float)
+
+const Book := preload("res://game/book.gd")
+const Marks := preload("res://game/marks.gd")
+const Taste := preload("res://game/taste.gd")
+
+const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук"}
+const GLASS := Color(0.09, 0.065, 0.05, 0.80)
+const LINE := Color(1.0, 0.86, 0.66, 0.24)
+const GOLD := Color("ffc53d")
+const INK := Color("3b2415")
+const CREAM := Color("fff3df")
+
+var _font: Font = preload("res://game/fonts/Nunito-ExtraBold.ttf")
+var _area := Control.new()
+var _note := Control.new()
+var _rows: Array[Control] = []
+var _hint := PanelContainer.new()
+var _hint_text := Label.new()
+var _action := Button.new()
+var _book_button := Button.new()
+var _boil := Control.new()
+var _slider := VSlider.new()
+var _scale: Control
+var _sheet: Control
+var _pending := Signal()
+var _hint_tween: Tween
+
+
+func _ready() -> void:
+	var theme := Theme.new()
+	theme.default_font = _font
+	theme.default_font_size = 30
+	_area.theme = theme
+	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_area)
+	_make_vignette()
+	_make_hint()
+	_make_boil()
+	_area.add_child(_note)
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_button(_action, true)
+	_action.custom_minimum_size = Vector2(300, 112)
+	_area.add_child(_action)
+	_action.pressed.connect(func() -> void: _pending.emit())
+	_style_button(_book_button, false)
+	_book_button.text = "Мои блюда"
+	_book_button.custom_minimum_size = Vector2(220, 88)
+	_area.add_child(_book_button)
+	_book_button.pressed.connect(_open_book)
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
+
+
+## Keeps everything away from the notch and the home bar.
+func _arrange() -> void:
+	var full := get_viewport().get_visible_rect().size
+	var window := Vector2(DisplayServer.window_get_size())
+	var safe := Rect2(Vector2.ZERO, full)
+	if OS.has_feature("mobile") and window.x > 0:
+		var real := DisplayServer.get_display_safe_area()
+		safe = Rect2(Vector2(real.position) * full / window, Vector2(real.size) * full / window).intersection(safe)
+	safe = safe.grow(-24)
+	_area.position = safe.position
+	_area.size = safe.size
+	_note.position = Vector2(4, 8)
+	_hint.reset_size()
+	_hint.position = Vector2((safe.size.x - _hint.size.x) / 2, 0)
+	_action.reset_size()
+	_action.position = safe.size - _action.size - Vector2(8, 6)
+	_book_button.reset_size()
+	_book_button.position = Vector2(safe.size.x - _book_button.size.x, 0)
+	_boil.position = Vector2.ZERO
+	_boil.size = safe.size
+	_slider.position = Vector2(safe.size.x - 128, 118)
+	_slider.size = Vector2(96, safe.size.y - 330)
+	_scale.position = Vector2((safe.size.x - 760) / 2, safe.size.y - 118)
+	_scale.size = Vector2(760, 112)
+	if _sheet:
+		_sheet.position = -_area.position
+		_sheet.size = full
+
+
+# --- Looks --------------------------------------------------------------------------------------
+
+func _glass(radius := 26, border := LINE, fill := GLASS, width := 2) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(radius)
+	box.set_border_width_all(width)
+	box.border_color = border
+	box.set_content_margin_all(18)
+	box.content_margin_left = 30
+	box.content_margin_right = 30
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 12
+	box.shadow_offset = Vector2(0, 5)
+	box.anti_aliasing_size = 1.2
+	return box
+
+
+func _style_button(button: Button, main: bool) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 36 if main else 28)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box := _glass(36 if main else 28, GOLD if main else LINE, GLASS, 4 if main else 2)
+		if state == "pressed":
+			box.bg_color = Color("5a3410")
+		button.add_theme_stylebox_override(state, box)
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, CREAM)
+
+
+## Darker corners, as through a lens: the eye goes to the board.
+func _make_vignette() -> void:
+	var shade := ColorRect.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nvoid fragment() { vec2 p = UV * 2.0 - 1.0; float d = dot(p * vec2(0.80, 0.86), p * vec2(0.80, 0.86)); COLOR = vec4(0.06, 0.02, 0.01, smoothstep(0.42, 1.45, d) * 0.72); }"
+	var paint := ShaderMaterial.new()
+	paint.shader = shader
+	shade.material = paint
+	add_child(shade)
+	move_child(shade, 0)
+
+
+func _make_hint() -> void:
+	_hint.add_theme_stylebox_override("panel", _glass(30))
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_text.add_theme_color_override("font_color", CREAM)
+	_hint_text.add_theme_font_size_override("font_size", 32)
+	_hint.add_child(_hint_text)
+	_area.add_child(_hint)
+
+
+func say(words: String, seconds := 0.0) -> void:
+	if _hint_tween:
+		_hint_tween.kill()
+	_hint.visible = words != ""
+	_hint.modulate.a = 1.0
+	_hint_text.text = words
+	_arrange()
+	if seconds > 0.0:
+		_hint_tween = create_tween()
+		_hint_tween.tween_interval(seconds)
+		_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.5)
+
+
+func _offer(words: String, then: Signal) -> void:
+	_action.visible = words != ""
+	_action.text = words
+	_pending = then
+	_arrange()
+
+
+# --- The order ----------------------------------------------------------------------------------
+
+func start(order: Array) -> void:
+	_close_sheet()
+	for child in _note.get_children():
+		child.queue_free()
+	_rows.clear()
+	var paper := Panel.new()
+	var look := _glass(6, Color(0.55, 0.38, 0.2, 0.35), Color("f3dfb8"), 1)
+	paper.add_theme_stylebox_override("panel", look)
+	paper.size = Vector2(300, 100 + 42 * (order.size() + 2))
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.rotation_degrees = -1.6
+	_note.add_child(paper)
+	var title := _label("Борщ", 42, INK)
+	title.position = Vector2(26, 14)
+	paper.add_child(title)
+	var y := 76
+	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + ["Сварить", "Подать"]:
+		var row := Marks.new()
+		row.kind = Marks.BOX
+		row.position = Vector2(26, y)
+		row.size = Vector2(30, 30)
+		paper.add_child(row)
+		var label := _label(words, 28, INK)
+		label.position = Vector2(70, y - 5)
+		paper.add_child(label)
+		_rows.append(row)
+		y += 42
+	var pin := Marks.new()
+	pin.kind = Marks.PIN
+	pin.position = Vector2(140, -12)
+	pin.size = Vector2(28, 28)
+	paper.add_child(pin)
+	_note.visible = true
+	_boil.visible = false
+	_book_button.visible = true
+	_offer("", Signal())
+	say("Айда варить борщ!")
+
+
+func _label(words: String, size: int, tone: Color) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.add_theme_font_override("font", _font)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", tone)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+func _tick(count: int) -> void:
+	for i in _rows.size():
+		_rows[i].on = i < count
+		_rows[i].queue_redraw()
+
+
+func show_cutting(step: int, first: bool) -> void:
+	_tick(step)
+	_offer("", Signal())
+	if first:
+		say("Проведи пальцем поперёк — там и разрежет")
+	else:
+		say("Режь как хочешь", 2.5)
+
+
+func cut_done(_pieces: int) -> void:
+	say("")
+	if not _action.visible:
+		_offer("В кастрюлю", into_pot)
+
+
+func show_dropping() -> void:
+	_offer("", Signal())
+	say("")
+
+
+# --- Boiling ------------------------------------------------------------------------------------
+
+func _make_boil() -> void:
+	_boil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boil.visible = false
+	_area.add_child(_boil)
+	_slider.min_value = 0.0
+	_slider.max_value = 1.0
+	_slider.step = 0.01
+	_slider.value = 0.6
+	_slider.focus_mode = Control.FOCUS_NONE
+	var knob := Marks.new()
+	knob.kind = Marks.FIRE
+	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	knob.follow = _slider
+	knob.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var empty := StyleBoxEmpty.new()
+	for part in ["slider", "grabber_area", "grabber_area_highlight"]:
+		_slider.add_theme_stylebox_override(part, empty)
+	var clear := ImageTexture.create_from_image(Image.create(96, 96, false, Image.FORMAT_RGBA8))
+	for part in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		_slider.add_theme_icon_override(part, clear)
+	_slider.add_child(knob)
+	_slider.value_changed.connect(func(value: float) -> void:
+		fire_changed.emit(value)
+		knob.queue_redraw())
+	_boil.add_child(_slider)
+	_scale = Marks.new()
+	_scale.kind = Marks.SCALE
+	_scale.font = _font
+	_scale.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boil.add_child(_scale)
+
+
+func show_boiling(fire: float) -> void:
+	_tick(_rows.size() - 2)
+	_boil.visible = true
+	_slider.value = fire
+	_offer("Готово", done_boiling)
+	say("Мешай пальцем по кругу и следи за огнём", 6.0)
+
+
+func show_pot(pieces: Array, foam: float) -> void:
+	var dots := []
+	for piece in pieces:
+		dots.append([piece.done, piece.kind])
+	_scale.dots = dots
+	_scale.queue_redraw()
+	if foam > 0.6 and (not _hint.visible or _hint.modulate.a < 0.1):
+		say("Пена поднимается! Помешай или убавь огонь", 2.5)
+
+
+# --- Serving ------------------------------------------------------------------------------------
+
+func show_serving() -> void:
+	_tick(_rows.size() - 1)
+	_boil.visible = false
+	_offer("", Signal())
+	say("Коснись супа — положи сметану")
+
+
+func garnished(times: int) -> void:
+	if times == 1:
+		say("Теперь посыпь укропом")
+		_offer("Подать", give)
+	else:
+		say("")
+
+
+func show_praise(opinion: Dictionary, photo: Image) -> void:
+	_tick(_rows.size())
+	_offer("", Signal())
+	say("")
+	_note.visible = false
+	_book_button.visible = false
+	var number := Book.add(photo, opinion.stars)
+	var sheet := _open_sheet()
+	var card := _polaroid(photo, "Борщ №%d" % number, opinion.stars, 440)
+	card.rotation_degrees = -3
+	sheet.add_child(card)
+	var side := Vector2(card.size.x + 70, 40)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _glass(30))
+	var words := _label("%s:\n«%s»" % [opinion.guest, opinion.words], 36, CREAM)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.custom_minimum_size = Vector2(560, 0)
+	panel.add_child(words)
+	panel.position = side
+	sheet.add_child(panel)
+	var more := Button.new()
+	_style_button(more, true)
+	more.text = "Готовить ещё"
+	more.custom_minimum_size = Vector2(330, 112)
+	more.pressed.connect(func() -> void: again.emit())
+	sheet.add_child(more)
+	var album := Button.new()
+	_style_button(album, false)
+	album.text = "Мои блюда"
+	album.custom_minimum_size = Vector2(250, 112)
+	album.pressed.connect(func() -> void:
+		_close_sheet()
+		_open_book(true))
+	sheet.add_child(album)
+	var full := get_viewport().get_visible_rect().size
+	var width := side.x + 620.0
+	var origin := Vector2((full.x - width) / 2, (full.y - card.size.y) / 2)
+	card.position = origin
+	panel.position = origin + side
+	more.position = origin + Vector2(side.x, card.size.y - 150)
+	album.position = more.position + Vector2(360, 0)
+	card.pivot_offset = card.size / 2
+	card.scale = Vector2.ONE * 0.6
+	create_tween().tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _polaroid(photo: Image, words: String, stars: int, side: int) -> Panel:
+	var card := Panel.new()
+	card.add_theme_stylebox_override("panel", _glass(8, Color(0, 0, 0, 0.08), Color("fbf4e6"), 1))
+	card.size = Vector2(side + 40, side + 132)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := TextureRect.new()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.position = Vector2(20, 20)
+	picture.size = Vector2(side, side)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if photo:
+		picture.texture = ImageTexture.create_from_image(photo)
+	card.add_child(picture)
+	var label := _label(words, int(side * 0.085), INK)
+	label.position = Vector2(20, side + 24)
+	label.size = Vector2(side, 40)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(label)
+	var row := Marks.new()
+	row.kind = Marks.STARS
+	row.stars = stars
+	row.position = Vector2(20, side + 34 + side * 0.10)
+	row.size = Vector2(side, 48)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	return card
+
+
+func _open_sheet() -> Control:
+	_close_sheet()
+	_sheet = Control.new()
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.02, 0.01, 0.62)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.add_child(shade)
+	_area.add_child(_sheet)
+	_arrange()
+	return _sheet
+
+
+func _close_sheet() -> void:
+	if _sheet:
+		_sheet.queue_free()
+		_sheet = null
+
+
+## The dishes the cook has made, first to last: this is where progress can be seen.
+func _open_book(finished := false) -> void:
+	var sheet := _open_sheet()
+	var full := get_viewport().get_visible_rect().size
+	var title := _label("Мои блюда", 46, CREAM)
+	title.position = _area.position + Vector2(8, 14)
+	sheet.add_child(title)
+	var back := Button.new()
+	_style_button(back, true)
+	back.text = "Готовить ещё" if finished else "Назад"
+	back.custom_minimum_size = Vector2(260, 96)
+	back.pressed.connect(func() -> void:
+		if finished:
+			again.emit()
+		else:
+			_close_sheet())
+	sheet.add_child(back)
+	back.reset_size()
+	back.position = Vector2(full.x - _area.position.x - back.size.x, _area.position.y)
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.position = Vector2(_area.position.x, 150)
+	scroll.size = Vector2(full.x - _area.position.x * 2, full.y - 180)
+	sheet.add_child(scroll)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 34)
+	scroll.add_child(line)
+	var dishes := Book.dishes()
+	if dishes.is_empty():
+		var empty := _label("Здесь появятся снимки твоих блюд", 36, CREAM)
+		empty.position = Vector2(_area.position.x + 8, 170)
+		sheet.add_child(empty)
+	for i in dishes.size():
+		var photo := Book.photo(dishes[i])
+		var card := _polaroid(photo, "Борщ №%d" % (i + 1), int(dishes[i].stars), 360)
+		var holder := Control.new()
+		holder.custom_minimum_size = card.size + Vector2(20, 30)
+		holder.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.position = Vector2(10, 16)
+		card.rotation_degrees = [-1.5, 1.2, -0.6][i % 3]
+		holder.add_child(card)
+		line.add_child(holder)

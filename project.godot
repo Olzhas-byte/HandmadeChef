@@ -9,15 +9,20 @@ config/icon="res://ios/icon-1024.png"
 
 [display]
 
-window/size/viewport_width=780
-window/size/viewport_height=1688
+window/size/viewport_width=1688
+window/size/viewport_height=780
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=1
+window/handheld/orientation=4
 
 [input_devices]
 
 pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
 
 [rendering]
 

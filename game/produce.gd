@@ -1,0 +1,93 @@
+extends RefCounted
+## Vegetables as whole Solids, ready for the knife. Each lies along X from 0 (left end) to its length.
+## An outline only curves outwards, so every piece cut from it does too.
+
+const Solid := preload("res://game/solid.gd")
+
+const KINDS := ["carrot", "beet", "potato", "onion"]
+const LENGTH := {"carrot": 2.5, "beet": 1.24, "potato": 1.62, "onion": 1.06}
+const SEGMENTS := 40
+
+static var _paints := {}
+
+
+static func radius(kind: String, x: float) -> float:
+	var length: float = LENGTH[kind]
+	x = clampf(x, 0.0, length)
+	match kind:
+		"carrot":
+			var shoulder := clampf(1.0 - x / 0.24, 0.0, 1.0)
+			var tip := clampf(1.0 - (length - x) / 0.34, 0.0, 1.0)
+			return lerpf(0.36, 0.19, x / length) * (1.0 - 0.55 * (1.0 - sqrt(1.0 - shoulder * shoulder))) * sqrt(1.0 - tip * tip)
+		"beet":
+			return _egg(x / length, 0.60, 0.02)
+		"potato":
+			return _egg(x / length, 0.52, 0.05)
+		_:
+			return _egg(x / length, 0.52, -0.06)
+
+
+## A stretched ball, slightly heavier towards one end.
+static func _egg(t: float, r: float, lean: float) -> float:
+	var u := t * 2.0 - 1.0
+	return r * sqrt(maxf(1.0 - u * u, 0.0)) * (1.0 - lean * u)
+
+
+static func widest(kind: String) -> float:
+	var most := 0.0
+	for i in 41:
+		most = maxf(most, radius(kind, LENGTH[kind] * i / 40.0))
+	return most
+
+
+static func whole(kind: String) -> Solid:
+	var length: float = LENGTH[kind]
+	var stops := PackedFloat32Array()
+	var rows := 26
+	for i in rows + 1:
+		stops.append(length * (0.5 - 0.5 * cos(PI * i / rows)))
+	var solid := Solid.new()
+	for i in SEGMENTS:
+		var a := TAU * i / SEGMENTS
+		var b := TAU * ((i + 1) % SEGMENTS) / SEGMENTS
+		for j in rows:
+			var x0 := stops[j]
+			var x1 := stops[j + 1]
+			var p := [_at(kind, x0, a), _at(kind, x1, a), _at(kind, x1, b), _at(kind, x0, b)]
+			var n := [_out(kind, x0, a), _out(kind, x1, a), _out(kind, x1, b), _out(kind, x0, b)]
+			solid.add(Solid.SKIN, p[0], p[1], p[2], n[0], n[1], n[2])
+			solid.add(Solid.SKIN, p[0], p[2], p[3], n[0], n[2], n[3])
+		if radius(kind, 0.0) > 0.0:
+			solid.add(Solid.SKIN, Vector3.ZERO, _at(kind, 0.0, a), _at(kind, 0.0, b), Vector3.LEFT, Vector3.LEFT, Vector3.LEFT)
+	return solid
+
+
+## [outside, cut side]. One pair per kind is enough: the pattern depends on the place only.
+static func paints(kind: String) -> Array:
+	if not _paints.has(kind):
+		var steps := PackedFloat32Array()
+		for i in 17:
+			steps.append(radius(kind, LENGTH[kind] * i / 16.0))
+		var pair := []
+		for shader in [preload("res://game/shaders/skin_side.gdshader"), preload("res://game/shaders/cut_side.gdshader")]:
+			var material := ShaderMaterial.new()
+			material.shader = shader
+			material.set_shader_parameter("kind", KINDS.find(kind))
+			material.set_shader_parameter("span", LENGTH[kind])
+			material.set_shader_parameter("outline", steps)
+			pair.append(material)
+		_paints[kind] = pair
+	return _paints[kind]
+
+
+static func _at(kind: String, x: float, angle: float) -> Vector3:
+	var r := radius(kind, x)
+	return Vector3(x, cos(angle) * r, sin(angle) * r)
+
+
+static func _out(kind: String, x: float, angle: float) -> Vector3:
+	var e := 0.004
+	var before := maxf(x - e, 0.0)
+	var after := minf(x + e, LENGTH[kind])
+	var slope := (radius(kind, after) - radius(kind, before)) / (after - before)
+	return Vector3(-slope, cos(angle), sin(angle)).normalized()

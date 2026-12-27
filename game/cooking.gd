@@ -1,0 +1,771 @@
+extends Node3D
+## What the cook does: cut, drop into the pot, boil, serve. The room itself is built in kitchen.gd.
+
+signal cut_made
+
+const Shapes := preload("res://game/shapes.gd")
+const Solid := preload("res://game/solid.gd")
+const Produce := preload("res://game/produce.gd")
+const Piece := preload("res://game/piece.gd")
+const Hands := preload("res://game/hands.gd")
+const Ribbon := preload("res://game/ribbon.gd")
+const Interface := preload("res://game/interface.gd")
+const Kitchen := preload("res://game/kitchen.gd")
+const Taste := preload("res://game/taste.gd")
+
+enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE }
+
+const ORDER := ["carrot", "beet", "potato", "onion"]
+const BOARD_TOP := 0.22
+## Where the camera stands and what it looks at, and how wide it sees.
+const VIEWS := {
+	"room": [Vector3(0.45, 4.35, 4.95), Vector3(0.45, 0.35, -0.75), 46.0],
+	"board": [Vector3(0.30, 3.75, 3.35), Vector3(0.30, 0.25, 0.30), 41.0],
+	"pot": [Vector3(0.75, 3.95, 0.55), Vector3(0.75, 1.0, -1.85), 42.0],
+	"bowl": [Vector3(0.45, 3.0, 2.75), Vector3(0.45, 0.35, 0.50), 40.0],
+}
+const SHRINK := 0.72
+const MOST_PIECES := 70
+
+var phase := Phase.LOOK
+var step := 0
+var pieces: Array[Piece] = []
+var held: Piece
+var in_pot: Array[Piece] = []
+var in_bowl: Array[Piece] = []
+var cuts := 0
+
+var camera := Camera3D.new()
+var hands := Hands.new()
+var ui: Interface
+var world := Node3D.new()
+var soup: MeshInstance3D
+var soup_paint: ShaderMaterial
+var bowl: Node3D
+
+## Boiling.
+var fire := 0.6
+var heat := 0.0
+var foam := 0.0
+var spills := 0
+var stirred := 0.0
+var spoon: AnimatableBody3D
+
+var _guide: Ribbon
+var _trace: Ribbon
+var _greens: Node3D
+var _steam: Array[ShaderMaterial] = []
+var _drops := PackedVector3Array()
+var _next_drop := 0
+var _finger := -1
+var _last := Vector2.ZERO
+var _started := {}
+var _fresh := {}
+var _trail := PackedVector3Array()
+var _camera_tween: Tween
+var _sour := 0
+var _random := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_random.randomize()
+	add_child(camera)
+	_see("room", 0.0)
+	camera.make_current()
+	add_child(hands)
+	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	add_child(world)
+	_guide = Ribbon.new(Color(1.0, 0.98, 0.92, 0.85), 0.0)
+	add_child(_guide)
+	_trace = Ribbon.new(Color(1.0, 0.93, 0.70, 0.85))
+	add_child(_trace)
+	_fence_board()
+	soup = _fill(Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z), Kitchen.POT_RADIUS, 0.62)
+	soup_paint = soup.material_override
+	_make_steam()
+	_make_spoon()
+	for i in 8:
+		_drops.append(Vector3(0, 0, -1))
+	ui = Interface.new()
+	add_child(ui)
+	ui.into_pot.connect(send_to_pot)
+	ui.done_boiling.connect(serve)
+	ui.give.connect(praise)
+	ui.again.connect(restart)
+	ui.fire_changed.connect(func(value: float) -> void: fire = value)
+	restart()
+
+
+func restart() -> void:
+	for piece in pieces + in_pot + in_bowl:
+		piece.queue_free()
+	pieces.clear()
+	in_pot.clear()
+	in_bowl.clear()
+	held = null
+	if bowl:
+		bowl.queue_free()
+		bowl = null
+	step = 0
+	cuts = 0
+	heat = 0.0
+	foam = 0.0
+	spills = 0
+	stirred = 0.0
+	_sour = 0
+	soup.scale = Vector3.ONE
+	for kind in ORDER:
+		for paint in Produce.paints(kind):
+			paint.set_shader_parameter("cooked", 0.0)
+	phase = Phase.LOOK
+	hands.visible = true
+	_see("room", 0.0 if not is_inside_tree() else 0.8)
+	_lay(ORDER[0])
+	ui.start(ORDER)
+	# The vegetable comes closer by itself as soon as it is time to cut.
+	await get_tree().create_timer(1.6).timeout
+	if phase == Phase.LOOK:
+		_begin_cutting()
+
+
+func _begin_cutting() -> void:
+	phase = Phase.CUT
+	_see("board", 1.1)
+	ui.show_cutting(step, cuts == 0)
+	_suggest()
+
+
+## Puts a whole vegetable on the board, under the left hand.
+func _lay(kind: String) -> void:
+	var length: float = Produce.LENGTH[kind]
+	var left := -1.22 if kind == "carrot" else 0.05 - length / 2.0
+	var place := Transform3D(Basis.IDENTITY, Vector3(left, BOARD_TOP + Produce.widest(kind) - 0.005, 0.42))
+	held = _piece(kind, Produce.whole(kind), place, true)
+	if kind == "carrot":
+		_greens = Kitchen.greens(4)
+		_greens.position = -held.centre
+		held.add_child(_greens)
+	_suggest()
+	_rest_knife()
+
+
+func _piece(kind: String, solid: Solid, place: Transform3D, is_held := false) -> Piece:
+	var piece := Piece.new()
+	piece.shape(kind, solid, place)
+	piece.held = is_held
+	piece.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	piece.freeze = is_held
+	world.add_child(piece)
+	piece.reset_physics_interpolation()
+	pieces.append(piece)
+	return piece
+
+
+# --- Camera -------------------------------------------------------------------------------------
+
+func _see(view: String, seconds: float) -> void:
+	var to: Array = VIEWS[view]
+	var target := Transform3D(Basis.IDENTITY, to[0]).looking_at(to[1])
+	if _camera_tween:
+		_camera_tween.kill()
+	if seconds <= 0.0:
+		camera.transform = target
+		camera.fov = to[2]
+		return
+	_camera_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_camera_tween.tween_property(camera, "position", target.origin, seconds)
+	_camera_tween.tween_property(camera, "quaternion", target.basis.get_rotation_quaternion(), seconds)
+	_camera_tween.tween_property(camera, "fov", to[2], seconds)
+
+
+## The point under the finger at the given height.
+func _under(finger: Vector2, height: float) -> Vector3:
+	var from := camera.project_ray_origin(finger)
+	var way := camera.project_ray_normal(finger)
+	return from + way * ((height - from.y) / minf(way.y, -0.01))
+
+
+# --- Finger -------------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and _finger < 0:
+			_finger = event.index
+			_last = event.position
+			_touch(event.position)
+		elif not event.pressed and event.index == _finger:
+			_finger = -1
+			_lift(event.position)
+	elif event is InputEventScreenDrag and event.index == _finger:
+		_drag(event.position)
+		_last = event.position
+
+
+func _touch(at: Vector2) -> void:
+	match phase:
+		Phase.LOOK:
+			_begin_cutting()
+		Phase.CUT:
+			_started.clear()
+			_fresh.clear()
+			_trail.clear()
+			_scan(at, at)
+			_aim(at, Vector3.ZERO)
+		Phase.BOIL:
+			_stir(at, at)
+		Phase.SERVE:
+			_garnish(at)
+
+
+func _drag(at: Vector2) -> void:
+	match phase:
+		Phase.CUT:
+			_scan(_last, at)
+			_aim(at, _under(at, BOARD_TOP + 0.3) - _under(_last, BOARD_TOP + 0.3))
+		Phase.BOIL:
+			_stir(_last, at)
+
+
+func _lift(at: Vector2) -> void:
+	if phase == Phase.CUT:
+		# The finger stopped inside: the knife goes through anyway, along the line that was drawn.
+		for piece: Piece in _started.keys():
+			if is_instance_valid(piece) and pieces.has(piece):
+				var to := _under(at, piece.global_position.y)
+				if to.distance_to(_started[piece]) > 0.16:
+					cut(piece, _started[piece], to)
+		_started.clear()
+		_trail.clear()
+		_trace.through(_trail, 0.02)
+		_suggest()
+		_rest_knife()
+	elif phase == Phase.BOIL:
+		spoon.set_meta("busy", false)
+
+
+## Follows the finger in small steps, so that a quick swipe does not jump over a piece.
+func _scan(from: Vector2, to: Vector2) -> void:
+	var outlines := {}
+	for piece in pieces:
+		if not _fresh.has(piece):
+			outlines[piece] = piece.footprint()
+	var steps := maxi(1, int(from.distance_to(to) / 5.0))
+	for i in range(1, steps + 1):
+		var at := from.lerp(to, float(i) / steps)
+		for piece: Piece in outlines.keys():
+			var spot := _under(at, piece.global_position.y)
+			var inside := Geometry2D.is_point_in_polygon(Vector2(spot.x, spot.z), outlines[piece])
+			if inside and not _started.has(piece):
+				_started[piece] = spot
+				if piece == held:
+					_pull_hand_back(spot.x)
+			elif not inside and _started.has(piece):
+				var start: Vector3 = _started[piece]
+				_started.erase(piece)
+				if start.distance_to(spot) > 0.10:
+					outlines.erase(piece)
+					cut(piece, start, spot)
+	_trail.append(_under(to, BOARD_TOP + 0.42))
+	if _trail.size() > 26:
+		_trail.remove_at(0)
+	_trace.through(_trail, 0.022)
+
+
+## Brings the knife over the finger and turns it along the line that the finger draws.
+func _aim(at: Vector2, way: Vector3) -> void:
+	var top := BOARD_TOP + 0.35
+	for piece: Piece in _started:
+		if is_instance_valid(piece):
+			top = maxf(top, BOARD_TOP + (Produce.widest(piece.kind) * 2.0 if piece.held else 0.5))
+	var spot := _under(at, BOARD_TOP + 0.3)
+	if way.length() > 0.004:
+		if way.z < 0.0:
+			way = -way
+		var wanted := clampf(atan2(way.x, way.z), -1.15, 1.15)
+		hands.right_turn.y = lerp_angle(hands.right_turn.y, wanted, 0.35)
+	var back := Vector3(sin(hands.right_turn.y), 0, cos(hands.right_turn.y))
+	hands.right_turn.x = 0.05
+	hands.right_goal = spot + back * 0.95
+	hands.right_goal.y = top + 0.44
+
+
+## The knife waits on the right, so that it does not hide what has been cut.
+func _rest_knife() -> void:
+	hands.right_goal = Vector3(1.95, 1.05, 1.60)
+	hands.right_turn = Vector3(0.10, 0.22, 0)
+
+
+## Fingers are never under the knife: the left hand moves away in time.
+func _pull_hand_back(x: float) -> void:
+	hands.left_goal.x = minf(hands.left_goal.x, x - 0.72)
+
+
+# --- Cutting ------------------------------------------------------------------------------------
+
+## Cuts one piece along the line that the finger drew from `from` to `to`. The knife stands upright.
+func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
+	if pieces.size() >= MOST_PIECES:
+		return false
+	var way := to - from
+	way.y = 0.0
+	var side := way.cross(Vector3.UP).normalized()
+	if side.x < 0.0:
+		side = -side
+	var place := piece.place()
+	var parts: Array = piece.solid.split(place.affine_inverse() * Plane(side, from))
+	if parts[0].is_empty() or parts[1].is_empty() or minf(parts[0].volume(), parts[1].volume()) < 0.0007:
+		return false
+	var was_held := piece.held
+	pieces.erase(piece)
+	_fresh[piece] = true
+	var made: Array[Piece] = []
+	for i in 2:
+		var stays := was_held and i == (0 if (place.affine_inverse() * Plane(side, from)).distance_to(Vector3(0.02, 0, 0)) > 0.0 else 1)
+		var part := _piece(piece.kind, parts[i], place, stays)
+		_fresh[part] = true
+		made.append(part)
+		var out := side * (1.0 if i == 0 else -1.0)
+		if stays:
+			held = part
+			if _greens:
+				_greens.reparent(part, true)
+		else:
+			part.global_position += out * 0.012
+			part.linear_velocity = out * (1.15 if was_held else 0.30) + piece.linear_velocity
+			part.angular_velocity = Vector3.UP.cross(out) * (3.4 if was_held else 0.8)
+	piece.queue_free()
+	cuts += 1
+	_knock(from.lerp(to, 0.5))
+	Input.vibrate_handheld(18)
+	ui.cut_done(pieces.size())
+	cut_made.emit()
+	return true
+
+
+## The knife goes down to the board and comes back.
+func _knock(at: Vector3) -> void:
+	var back := Vector3(sin(hands.right_turn.y), 0, cos(hands.right_turn.y))
+	hands.right_goal = Vector3(at.x, hands.right_goal.y, at.z) + back * 0.95
+	var tween := create_tween()
+	tween.tween_property(hands, "chop", 1.0, 0.05)
+	tween.tween_property(hands, "chop", 0.0, 0.22).set_ease(Tween.EASE_IN_OUT).set_delay(0.05)
+
+
+## Draws the thin line where an even slice would come off, and lets the left hand hold the rest.
+func _suggest() -> void:
+	_guide.visible = false
+	if held == null or not is_instance_valid(held):
+		return
+	var kind := held.kind
+	var ends := _reach(held)
+	var length: float = Produce.LENGTH[kind]
+	var start := held.place().origin.x
+	var x := ends.y - (0.34 if kind == "carrot" else length / 5.0)
+	var hold := clampf(x - 0.74, start - 0.42, 0.4)
+	hands.left_goal = Vector3(hold, 0, held.place().origin.z)
+	hands.left_goal.y = BOARD_TOP + Produce.widest(kind) + Produce.radius(kind, clampf(hold + 0.2 - start, 0.12, length * 0.8)) - 0.34
+	if phase != Phase.CUT or x < ends.x + 0.12:
+		return
+	var line := PackedVector3Array()
+	var origin := held.place().origin
+	var r := Produce.radius(kind, x - start)
+	for i in 33:
+		var z := lerpf(-r - 0.30, r + 0.30, i / 32.0)
+		var y := BOARD_TOP + 0.012
+		if absf(z) < r:
+			y = maxf(y, origin.y + sqrt(r * r - z * z) + 0.012)
+		line.append(Vector3(x, y, origin.z + z))
+	_guide.through(line, 0.034)
+	_guide.visible = true
+
+
+## Left and right end of a piece in the world.
+func _reach(piece: Piece) -> Vector2:
+	var ends := Vector2(INF, -INF)
+	for p in piece.transform * piece.corners:
+		ends.x = minf(ends.x, p.x)
+		ends.y = maxf(ends.y, p.x)
+	return ends
+
+
+# --- Into the pot -------------------------------------------------------------------------------
+
+func send_to_pot() -> void:
+	if phase != Phase.CUT or pieces.is_empty():
+		return
+	phase = Phase.DROP
+	_guide.visible = false
+	ui.show_dropping()
+	if _greens:
+		_greens.queue_free()
+		_greens = null
+	held = null
+	hands.left_goal = Vector3(-1.9, 0.7, 1.6)
+	hands.right_goal = Vector3(2.7, 1.1, 1.9)
+	_see("pot", 1.0)
+	var going := pieces.duplicate()
+	pieces.clear()
+	going.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.x > b.position.x)
+	var wait := 0.25
+	for piece: Piece in going:
+		_throw(piece, wait, Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z), Kitchen.POT_RADIUS - 0.34, in_pot)
+		wait += minf(0.11, 1.6 / going.size())
+	await get_tree().create_timer(wait + 2.3).timeout
+	if phase != Phase.DROP:
+		return
+	step += 1
+	if step < ORDER.size():
+		_lay(ORDER[step])
+		_begin_cutting()
+	else:
+		_begin_boiling()
+
+
+## One piece flies in an arc and falls into the soup.
+func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[Piece]) -> void:
+	piece.flying = true
+	piece.freeze = true
+	piece.collision_layer = 0
+	piece.collision_mask = 0
+	into.append(piece)
+	var angle := _random.randf() * TAU
+	var out := sqrt(_random.randf()) * spread
+	var goal := to + Vector3(cos(angle) * out, 0.42, sin(angle) * out)
+	var from := piece.position
+	var turn := piece.quaternion
+	var spin := Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)).normalized()
+	var size := SHRINK if into == in_pot else 1.0
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_interval(wait)
+	tween.tween_method(func(t: float) -> void:
+		if not is_instance_valid(piece):
+			return
+		var at := from.lerp(goal, t)
+		at.y += sin(t * PI) * 1.05
+		piece.transform = Transform3D(Basis(turn * Quaternion(spin, t * 3.5)), at)
+		piece.body.scale = Vector3.ONE * lerpf(1.0, size, t)
+		piece.body.position = -piece.centre * lerpf(1.0, size, t), 0.0, 1.0, 0.62)
+	tween.tween_callback(func() -> void:
+		if not is_instance_valid(piece):
+			return
+		if size != 1.0:
+			piece.shrink(size)
+		piece.flying = false
+		piece.soup_level = to.y
+		piece.collision_layer = 1
+		piece.collision_mask = 1
+		piece.linear_damp = 1.4
+		piece.angular_damp = 3.0
+		piece.freeze = false
+		piece.linear_velocity = Vector3(0, -2.2, 0)
+		piece.angular_velocity = spin * 2.0)
+	tween.tween_interval(0.10)
+	tween.tween_callback(_splash.bind(goal, to))
+
+
+func _splash(at: Vector3, middle: Vector3) -> void:
+	if middle.y == Kitchen.SOUP_LEVEL:
+		_drops[_next_drop] = Vector3(at.x - middle.x, at.z - middle.z, 0.0)
+		_next_drop = (_next_drop + 1) % 8
+	var burst := CPUParticles3D.new()
+	var bead := SphereMesh.new()
+	bead.radius = 0.022
+	bead.height = 0.044
+	bead.radial_segments = 8
+	bead.rings = 4
+	burst.mesh = bead
+	burst.material_override = Shapes.paint(_broth(), 0.1)
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.amount = 7
+	burst.lifetime = 0.45
+	burst.direction = Vector3.UP
+	burst.spread = 38.0
+	burst.initial_velocity_min = 1.0
+	burst.initial_velocity_max = 2.0
+	burst.gravity = Vector3(0, -9.0, 0)
+	burst.scale_amount_min = 0.5
+	add_child(burst)
+	burst.position = Vector3(at.x, middle.y, at.z)
+	burst.emitting = true
+	burst.finished.connect(burst.queue_free)
+
+
+func _broth() -> Color:
+	return Color("d8842a").lerp(Color("a3152a"), _redness())
+
+
+## The broth takes its colour from the beet that is really in it.
+func _redness() -> float:
+	var amount := 0.0
+	for piece in in_pot + in_bowl:
+		if piece.kind == "beet" and not piece.flying:
+			amount += piece.solid.volume()
+	return clampf(amount / 0.55, 0.0, 1.0)
+
+
+# --- Boiling ------------------------------------------------------------------------------------
+
+func _begin_boiling() -> void:
+	phase = Phase.BOIL
+	_see("pot", 0.6)
+	hands.visible = false
+	ui.show_boiling(fire)
+
+
+func _process(delta: float) -> void:
+	for i in 8:
+		if _drops[i].z >= 0.0:
+			_drops[i].z += delta
+			if _drops[i].z > 3.0:
+				_drops[i].z = -1.0
+	soup_paint.set_shader_parameter("drops", _drops)
+	soup_paint.set_shader_parameter("beet", move_toward(_shown("beet"), _redness(), delta * 0.35))
+	var burning := fire if phase == Phase.BOIL else (0.45 if phase != Phase.SERVE and phase != Phase.PRAISE else 0.0)
+	heat = move_toward(heat, burning, delta * 0.16)
+	if phase == Phase.BOIL:
+		_boil(delta)
+	soup_paint.set_shader_parameter("boil", smoothstep(0.35, 0.9, heat))
+	soup_paint.set_shader_parameter("foam", foam)
+	for gas in get_parent().flames:
+		gas.set_shader_parameter("power", burning)
+	for steam in _steam:
+		steam.set_shader_parameter("strength", 0.35 + heat)
+
+
+func _shown(what: String) -> float:
+	var value: Variant = soup_paint.get_shader_parameter(what)
+	return 0.0 if value == null else value
+
+
+func _boil(delta: float) -> void:
+	for piece in in_pot:
+		piece.done += delta * Taste.speed(heat, piece.thick())
+	for kind in ORDER:
+		var sum := 0.0
+		var count := 0
+		for piece in in_pot:
+			if piece.kind == kind:
+				sum += piece.done
+				count += 1
+		if count:
+			for paint in Produce.paints(kind):
+				paint.set_shader_parameter("cooked", clampf(sum / count, 0.0, 1.0))
+	# A strong fire raises foam; stirring lets it sink.
+	stirred = move_toward(stirred, 0.0, delta * 0.5)
+	foam = clampf(foam + delta * (0.16 * smoothstep(0.62, 1.0, heat) - 0.10 * (1.0 - smoothstep(0.5, 0.7, heat)) - stirred * 0.30), 0.0, 1.0)
+	if foam >= 1.0:
+		spills += 1
+		foam = 0.35
+		heat *= 0.6
+		ui.say("Ой, убежало! Убавь огонь и помешай")
+		Input.vibrate_handheld(120)
+	ui.show_pot(in_pot, foam)
+
+
+func _make_spoon() -> void:
+	spoon = AnimatableBody3D.new()
+	spoon.sync_to_physics = false
+	var wood := Shapes.shaded(preload("res://game/shaders/wood.gdshader"), {"light_tone": Color("d9a566"), "dark_tone": Color("a96c38")})
+	var line: Array[Vector3] = [Vector3(0, 0.0, 0), Vector3(0.10, 0.7, 0.18), Vector3(0.28, 1.6, 0.55), Vector3(0.55, 2.7, 1.1)]
+	spoon.add_child(Shapes.rope(line, 0.055, wood, 0.07))
+	spoon.add_child(Shapes.ball(0.17, wood, Vector3(1.0, 1.2, 0.45)))
+	var shape := CollisionShape3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.17
+	shape.shape = ball
+	spoon.add_child(shape)
+	spoon.visible = false
+	spoon.position = Vector3(6, 3, 0)
+	add_child(spoon)
+
+
+## The spoon follows the finger, pushes real pieces and drags the soup round with it.
+func _stir(from: Vector2, to: Vector2) -> void:
+	var middle := Vector3(Kitchen.POT_AT.x, Kitchen.SOUP_LEVEL, Kitchen.POT_AT.z)
+	var at := _under(to, Kitchen.SOUP_LEVEL) - middle
+	var before := _under(from, Kitchen.SOUP_LEVEL) - middle
+	at.y = 0.0
+	at = at.limit_length(Kitchen.POT_RADIUS - 0.22)
+	spoon.visible = true
+	spoon.position = middle + at + Vector3(0, -0.06, 0)
+	var way := at - before
+	way.y = 0.0
+	way = way.limit_length(0.25)
+	if way.length() < 0.002:
+		return
+	stirred = minf(stirred + way.length() * 0.35, 1.0)
+	for piece in in_pot:
+		var near := 1.0 - clampf((piece.position - spoon.position).length() / 0.9, 0.0, 1.0)
+		piece.apply_central_impulse(way * piece.mass * (2.0 + near * 9.0))
+	if _random.randf() < way.length() * 2.0:
+		_drops[_next_drop] = Vector3(at.x, at.z, 0.0)
+		_next_drop = (_next_drop + 1) % 8
+
+
+# --- Serving ------------------------------------------------------------------------------------
+
+func serve() -> void:
+	if phase != Phase.BOIL:
+		return
+	phase = Phase.SERVE
+	spoon.visible = false
+	spoon.position = Vector3(6, 3, 0)
+	_make_bowl()
+	_see("bowl", 1.1)
+	ui.show_serving()
+	# A ladle's worth: a fair mix of everything that was cut.
+	var pool := in_pot.duplicate()
+	pool.shuffle()
+	pool.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.y > b.position.y)
+	var room := 0.42
+	var wait := 0.7
+	for piece: Piece in pool:
+		var size := piece.solid.volume() * pow(SHRINK, 3)
+		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 18:
+			continue
+		room -= size
+		in_pot.erase(piece)
+		_throw(piece, wait, Vector3(0.45, BOARD_TOP + 0.47, 0.5), 0.5, in_bowl)
+		wait += 0.07
+
+
+func _make_bowl() -> void:
+	bowl = Node3D.new()
+	bowl.position = Vector3(0.45, BOARD_TOP, 0.5)
+	add_child(bowl)
+	bowl.add_child(Shapes.blob(Vector2(2.6, 2.6), 0.7, 0.35))
+	bowl.get_child(0).position = Vector3(0.05, 0.004, 0.05)
+	var china := Shapes.paint(Color("f1ebe0"), 0.10)
+	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.48, 0), Vector2(0.54, 0.06), Vector2(0.84, 0.24), Vector2(1.03, 0.58), Vector2(1.06, 0.62), Vector2(1.03, 0.645),
+		Vector2(0.985, 0.60), Vector2(0.80, 0.27), Vector2(0.4, 0.10), Vector2(0, 0.09)]
+	bowl.add_child(Shapes.lathe(Shapes.smooth(outline), china, 80))
+	var line: Array[Vector2] = [Vector2(1.048, 0.632), Vector2(1.035, 0.652), Vector2(1.015, 0.645)]
+	bowl.add_child(Shapes.lathe(PackedVector2Array(line), Shapes.paint(Color("b4322a"), 0.2), 80))
+	var broth := _fill(bowl.position + Vector3(0, 0.47, 0), 0.945, 0.34, bowl)
+	broth.material_override.set_shader_parameter("beet", _redness())
+
+
+## Where the finger touches the soup, a spoon of sour cream lands; the next touches add dill.
+func _garnish(at: Vector2) -> void:
+	var level := BOARD_TOP + 0.47
+	var spot := _under(at, level)
+	var flat := Vector2(spot.x - bowl.position.x, spot.z - bowl.position.z)
+	if flat.length() > 0.8:
+		return
+	_sour += 1
+	if _sour == 1:
+		var cream := Shapes.paint(Color("fffaf0"), 0.35)
+		var outline: Array[Vector2] = [Vector2(0.30, -0.06), Vector2(0.29, 0.02), Vector2(0.2, 0.09), Vector2(0.12, 0.10), Vector2(0.10, 0.14), Vector2(0.05, 0.18), Vector2(0, 0.20)]
+		var dollop := Shapes.lathe(Shapes.smooth(outline), cream, 40)
+		dollop.position = Vector3(flat.x, 0.5, flat.y)
+		dollop.scale = Vector3.ONE * 0.1
+		bowl.add_child(dollop)
+		create_tween().tween_property(dollop, "scale", Vector3(1.1, 1, 0.95), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ui.garnished(1)
+		return
+	if _sour > 14:
+		return
+	var leaf := SphereMesh.new()
+	leaf.radius = 0.5
+	leaf.height = 1.0
+	leaf.radial_segments = 6
+	leaf.rings = 3
+	var places: Array[Transform3D] = []
+	for i in 22:
+		var around := flat + Vector2.from_angle(_random.randf() * TAU) * sqrt(_random.randf()) * 0.26
+		around = around.limit_length(0.86)
+		var size := _random.randf_range(0.05, 0.11)
+		var turn := Basis.from_euler(Vector3(_random.randf_range(-0.4, 0.4), _random.randf() * TAU, 0))
+		places.append(Transform3D(turn.scaled_local(Vector3(size * 0.28, size * 0.14, size)), Vector3(around.x, _top_at(around) + 0.012, around.y)))
+	var paint := Shapes.paint(Color.WHITE, 0.6)
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	var tones: Array[Color] = [Color("4f8a2f"), Color("6ea63c"), Color("3d7428")]
+	bowl.add_child(Shapes.crowd(leaf, places, paint, tones))
+	ui.garnished(2)
+
+
+## Height of whatever lies at this place of the bowl, seen from the bowl's foot.
+func _top_at(flat: Vector2) -> float:
+	var from := bowl.position + Vector3(flat.x, 1.4, flat.y)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.3)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return maxf(0.475, hit.position.y - bowl.position.y if hit else 0.0)
+
+
+func praise() -> void:
+	if phase != Phase.SERVE:
+		return
+	phase = Phase.PRAISE
+	var opinion := Taste.judge(in_bowl + in_pot, spills)
+	ui.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var photo := get_viewport().get_texture().get_image()
+	ui.visible = true
+	if photo:
+		var side := mini(photo.get_width(), photo.get_height())
+		var middle := camera.unproject_position(bowl.position + Vector3(0, 0.4, 0)) / get_viewport().get_visible_rect().size
+		var left := clampi(int(middle.x * photo.get_width() - side / 2.0), 0, photo.get_width() - side)
+		photo = photo.get_region(Rect2i(left, 0, side, side))
+		photo.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	ui.show_praise(opinion, photo)
+
+
+# --- Things that stand still --------------------------------------------------------------------
+
+func _wall(parent: Node, at: Vector3, size: Vector3, turn := 0.0) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	shape.rotation.y = turn
+	parent.add_child(shape)
+
+
+func _fence_board() -> void:
+	var board := StaticBody3D.new()
+	var rough := PhysicsMaterial.new()
+	rough.friction = 0.9
+	board.physics_material_override = rough
+	var size := Kitchen.BOARD_SIZE
+	_wall(board, Vector3(0, BOARD_TOP - 0.5, 0), Vector3(size.x + 2, 1.0, size.z + 2))
+	for side in [-1.0, 1.0]:
+		_wall(board, Vector3(side * (size.x / 2 + 0.42), 1, 0), Vector3(1, 3, 6))
+		_wall(board, Vector3(0, 1, side * (size.z / 2 + 0.42)), Vector3(8, 3, 1))
+	board.position = Vector3(Kitchen.BOARD_AT.x, 0, Kitchen.BOARD_AT.z)
+	add_child(board)
+
+
+## A round pool of broth with walls and a floor that hold the pieces.
+func _fill(at: Vector3, radius: float, depth: float, parent: Node = self) -> MeshInstance3D:
+	var surface := Shapes.lathe(PackedVector2Array([Vector2(radius, 0), Vector2(radius * 0.5, 0), Vector2(0, 0)]),
+		Shapes.shaded(preload("res://game/shaders/soup.gdshader"), {"radius": radius}), 64)
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(surface)
+	surface.global_position = at
+	var vessel := StaticBody3D.new()
+	_wall(vessel, Vector3(0, -depth - 0.5, 0), Vector3(radius * 2.4, 1, radius * 2.4))
+	for i in 24:
+		var angle := TAU * i / 24
+		_wall(vessel, Vector3(cos(angle) * (radius + 0.08), 0.6, sin(angle) * (radius + 0.08)), Vector3(0.2, 3.2, radius * 0.3), -angle)
+	surface.add_child(vessel)
+	return surface
+
+
+func _make_steam() -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.5, 2.2)
+	for i in 3:
+		var puff := MeshInstance3D.new()
+		puff.mesh = quad
+		var paint := Shapes.shaded(preload("res://game/shaders/steam.gdshader"), {"seed": i * 3.7})
+		puff.material_override = paint
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		puff.position = Vector3(Kitchen.POT_AT.x + (i - 1) * 0.5, Kitchen.SOUP_LEVEL + 1.05, Kitchen.POT_AT.z - 0.3 + 0.25 * (i % 2))
+		puff.rotation_degrees.x = -28
+		add_child(puff)
+		_steam.append(paint)

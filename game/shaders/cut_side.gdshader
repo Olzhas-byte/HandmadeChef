@@ -19,7 +19,7 @@ void fragment() {
 		colour = mix(colour, vec3(0.88, 0.18, 0.012), smoothstep(0.88, 0.97, radius));
 	} else if (kind == 1) {
 		float rings = sin((radius + wave * 0.6) * 30.0) * 0.5 + 0.5;
-		colour = mix(vec3(0.20, 0.004, 0.035), vec3(0.42, 0.018, 0.10), rings * (0.55 + rays * 0.45));
+		colour = mix(vec3(0.25, 0.006, 0.045), vec3(0.39, 0.016, 0.095), rings * (0.45 + rays * 0.55));
 		rough = 0.18;
 	} else if (kind == 2) {
 		float ring = exp(-pow((radius + wave - 0.86) * 26.0, 2.0));

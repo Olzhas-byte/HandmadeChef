@@ -3,6 +3,7 @@ extends SceneTree
 ## With words after -- only these parts run: board, walk, thomas, emma, kitchen. scripts/check.sh runs them side by side.
 
 const Shapes := preload("res://game/shapes.gd")
+const Kitchen := preload("res://game/kitchen.gd")
 const Solid := preload("res://game/solid.gd")
 const Produce := preload("res://game/produce.gd")
 const Taste := preload("res://game/taste.gd")
@@ -686,7 +687,9 @@ func check_cooking() -> void:
 	for piece in cooking.in_pot:
 		arrived.append(piece.solid.volume())
 		var flat := Vector2(piece.global_position.x - 0.75, piece.global_position.z + 1.95)
-		inside = inside and flat.length() < 1.14 and absf(piece.global_position.y - 1.17) < 0.4
+		# A small piece may lie under a big one, but never on the bottom of the pot or above the soup.
+		var high: float = piece.global_position.y
+		inside = inside and flat.length() < 1.14 and high > Kitchen.POT_AT.y + 0.1 and high < Kitchen.SOUP_LEVEL + 0.4
 	sizes.sort()
 	arrived.sort()
 	expect(sizes == arrived, "exactly the pieces that were cut are in the pot")

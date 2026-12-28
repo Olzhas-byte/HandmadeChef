@@ -7,6 +7,7 @@ signal done_boiling
 signal give
 signal again
 signal chosen(id: String)
+signal play(kind: String)
 signal fire_changed(value: float)
 
 const Book := preload("res://game/book.gd")
@@ -27,6 +28,8 @@ const CREAM := Color("fff3df")
 const SLIP := 254
 const DISHES := {"borscht": preload("res://game/textures/dishes/borscht.webp"), "soup": preload("res://game/textures/dishes/soup.webp"), "salad": preload("res://game/textures/dishes/salad.webp"),
 	"eggs": preload("res://game/textures/dishes/eggs.webp"), "pasta": preload("res://game/textures/dishes/pasta.webp"), "baursak": preload("res://game/textures/dishes/baursak.webp")}
+const PRODUCE := {"carrot": preload("res://game/textures/produce/carrot.webp"), "beet": preload("res://game/textures/produce/beet.webp"), "potato": preload("res://game/textures/produce/potato.webp"),
+	"onion": preload("res://game/textures/produce/onion.webp"), "tomato": preload("res://game/textures/produce/tomato.webp"), "cucumber": preload("res://game/textures/produce/cucumber.webp"), "cabbage": preload("res://game/textures/produce/cabbage.webp")}
 const PAPER := Color("f3dfb8")
 const FAINT := Color("7d5a3a")
 const RED := Color("b3261c")
@@ -53,6 +56,11 @@ var _menu: HBoxContainer
 var _into := ""
 var _pending := Signal()
 var _hint_tween: Tween
+## Cutting for pleasure: the button that leads there, the row of vegetables, and how many pieces lie on the board.
+var _play_button := Button.new()
+var _tray: HBoxContainer
+var _count := PanelContainer.new()
+var _count_text := Label.new()
 
 
 func _ready() -> void:
@@ -80,6 +88,18 @@ func _ready() -> void:
 	_make_title()
 	_area.add_child(_book_button)
 	_book_button.pressed.connect(_open_book)
+	_style_button(_play_button, false)
+	_play_button.text = "Просто порезать"
+	_play_button.custom_minimum_size = Vector2(264, 88)
+	_area.add_child(_play_button)
+	_play_button.pressed.connect(func() -> void: play.emit("carrot"))
+	_count.add_theme_stylebox_override("panel", _glass(24))
+	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count_text.add_theme_color_override("font_color", CREAM)
+	_count_text.add_theme_font_size_override("font_size", 28)
+	_count.add_child(_count_text)
+	_count.visible = false
+	_area.add_child(_count)
 	get_viewport().size_changed.connect(_arrange)
 	_arrange()
 
@@ -97,12 +117,19 @@ func _arrange() -> void:
 	_area.size = safe.size
 	_note.position = Vector2(4, 8)
 	_hint.reset_size()
-	_hint.position = Vector2((safe.size.x - _hint.size.x) / 2, 0)
+	_hint.position = Vector2((safe.size.x - _hint.size.x) / 2, 0.0 if _tray == null else safe.size.y - _hint.size.y - 6)
 	_title.position = Vector2((safe.size.x - _title.size.x) / 2, 14)
 	_action.reset_size()
 	_action.position = safe.size - _action.size - Vector2(8, 6)
 	_book_button.reset_size()
 	_book_button.position = Vector2(safe.size.x - _book_button.size.x, 0)
+	_play_button.reset_size()
+	_play_button.position = Vector2(safe.size.x - _play_button.size.x, 104)
+	_count.reset_size()
+	_count.position = Vector2(4, safe.size.y - _count.size.y - 6)
+	if _tray:
+		_tray.reset_size()
+		_tray.position = Vector2(4, 0)
 	_boil.position = Vector2.ZERO
 	_boil.size = safe.size
 	_slider.position = Vector2(safe.size.x - 128, 118)
@@ -199,6 +226,11 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_note.visible = false
 	_boil.visible = false
 	_book_button.visible = true
+	_play_button.visible = true
+	_count.visible = false
+	if _tray:
+		_tray.queue_free()
+		_tray = null
 	_offer("", Signal())
 	say("")
 	_title.visible = true
@@ -301,14 +333,61 @@ func _card(best: bool, pressed: bool) -> StyleBoxFlat:
 	return box
 
 
-func start(recipe: Dictionary, guest: Dictionary) -> void:
-	var order: Array = recipe.order
+func _hide_choice() -> void:
 	_close_sheet()
 	_title.visible = false
 	_rank.visible = false
+	_play_button.visible = false
 	if _menu:
 		_menu.queue_free()
 		_menu = null
+
+
+## The board without an order: vegetables to choose from, and nobody who judges.
+func start_free(kinds: Array) -> void:
+	_hide_choice()
+	_book_button.visible = false
+	_tray = HBoxContainer.new()
+	_tray.add_theme_constant_override("separation", 12)
+	for kind: String in kinds:
+		var button := Button.new()
+		_style_button(button, false)
+		button.custom_minimum_size = Vector2(150, 124)
+		var picture := TextureRect.new()
+		picture.texture = PRODUCE[kind]
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.position = Vector2(12, 8)
+		picture.size = Vector2(126, 78)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(picture)
+		var words := _label(NAMES[kind], 23, CREAM)
+		words.position = Vector2(0, 84)
+		words.size = Vector2(150, 34)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_child(words)
+		button.pressed.connect(func() -> void: play.emit(kind))
+		button.set_meta("kind", kind)
+		_tray.add_child(button)
+	_area.add_child(_tray)
+	_offer("Готово", again)
+	say("Режь как хочешь. Никто не торопит", 4.0)
+
+
+## 1 unit of the kitchen is about 7 cm: the carrot is 17 cm long.
+func free_board(kind: String, pieces: int, thinnest: float) -> void:
+	for button in _tray.get_children():
+		button.modulate = Color.WHITE if button.get_meta("kind") == kind else Color(1, 1, 1, 0.72)
+	_count.visible = pieces > 1
+	if pieces > 1:
+		say("")
+	_count_text.text = "Кусочков: %d   ·   самый тонкий: %s мм" % [pieces, ("%.1f" % (thinnest * 70.0)).replace(".", ",")]
+	_arrange()
+
+
+func start(recipe: Dictionary, guest: Dictionary) -> void:
+	var order: Array = recipe.order
+	_hide_choice()
 	for child in _note.get_children():
 		child.queue_free()
 	_rows.clear()

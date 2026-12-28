@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b0ph6r0pnjy0t"
-path="res://.godot/imported/chop_3.wav-954cd86667b852a43e025c23fd0e3705.sample"
+uid="uid://1eslhj4sy5ak"
+path="res://.godot/imported/soft_1.wav-581647eba0c9f7c05acc04b5653fceb3.sample"
 
 [deps]
 
-source_file="res://game/sounds/chop_3.wav"
-dest_files=["res://.godot/imported/chop_3.wav-954cd86667b852a43e025c23fd0e3705.sample"]
+source_file="res://game/sounds/soft_1.wav"
+dest_files=["res://.godot/imported/soft_1.wav-581647eba0c9f7c05acc04b5653fceb3.sample"]
 
 [params]
 

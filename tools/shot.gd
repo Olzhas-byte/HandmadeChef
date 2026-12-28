@@ -2,6 +2,8 @@ extends SceneTree
 ## Draws the kitchen and saves a picture. Run it through scripts/shot.sh.
 ## Second argument "play" plays a whole dish with a pretend finger and saves a picture of every step.
 ## Third argument: a dish (borscht, soup, salad), or a vegetable to stop after.
+## Second argument "feel" cuts vegetables on the free board: third argument "carrot,tomato".
+## Second argument "produce" draws the little pictures of the vegetables, game/textures/produce.
 ## "icon" as the fourth argument draws the served dish for its card, see icon().
 ## Fourth argument: only the pictures whose names hold one of these words, like "knife,bowl". Faster.
 
@@ -25,7 +27,76 @@ func _initialize() -> void:
 		if args.size() > 3:
 			only = args[3].split(",")
 		await _play(args[2] if args.size() > 2 else "all")
+	if args.size() > 1 and args[1] == "feel":
+		for kind in (args[2] if args.size() > 2 else "carrot,tomato,cucumber").split(","):
+			await _feel(kind)
+	if args.size() > 1 and args[1] == "produce":
+		for kind in cooking.Produce.KINDS:
+			if kind != "dough":
+				await _produce(kind)
 	quit()
+
+
+## One vegetable on the free board: the knife just in, half way, and what is left after many cuts.
+func _feel(kind: String) -> void:
+	cooking.start_free(kind)
+	await pause(1.4)
+	var ends: Vector2 = cooking._reach(cooking.held)
+	var half: float = cooking.Produce.widest(kind)
+	for shares in [["_1_in", 0.27], ["_2_half", 0.62]]:
+		var x: float = cooking._reach(cooking.held).y - half * 0.55
+		var a: Vector2 = cooking.camera.unproject_position(Vector3(x, 0.22 + half, 0.42 + half + 0.35))
+		var b: Vector2 = cooking.camera.unproject_position(Vector3(x, 0.22 + half, 0.42 - half - 0.35))
+		var stop: float = (0.35 + 2.0 * half * shares[1]) / (0.7 + 2.0 * half)
+		touch(a, true)
+		for i in range(1, 25):
+			var event := InputEventScreenDrag.new()
+			event.position = a.lerp(b, stop * i / 24.0)
+			root.push_input(event, true)
+			await process_frame
+		await pause(0.2)
+		await save("_%s%s" % [kind, shares[0]])
+		for i in range(1, 9):
+			var event := InputEventScreenDrag.new()
+			event.position = a.lerp(b, lerpf(stop, 1.0, i / 8.0))
+			root.push_input(event, true)
+			await process_frame
+		touch(b, false)
+		await pause(0.3)
+	var step := (ends.y - ends.x) / 9.0
+	for i in 5:
+		var x: float = cooking._reach(cooking.held).y - step
+		await swipe(Vector3(x, 0.55, 1.25), Vector3(x + (0.1 if i == 2 else 0.0), 0.55, -0.35))
+	await pause(0.8)
+	await save("_%s_3_after" % kind)
+
+
+func _produce(kind: String) -> void:
+	cooking.start_free(kind)
+	for node in cooking.get_parent().get_children():
+		if node is WorldEnvironment:
+			node.environment.background_mode = Environment.BG_CLEAR_COLOR
+			node.environment.glow_enabled = false
+		elif node is Node3D and node != cooking and not node is Light3D:
+			node.visible = false
+	for node in [cooking.hands, cooking.soup, cooking._guide, cooking._flour, cooking.ui] + cooking._puffs:
+		node.visible = false
+	root.transparent_bg = true
+	cooking.held.rotation = Vector3(0.1, 0.45, 0.25)
+	var middle: Vector3 = cooking.held.global_position
+	cooking.camera.fov = 24.0
+	await process_frame
+	cooking._camera_tween.kill()
+	cooking.camera.look_at_from_position(middle + Vector3(0, 4.3, 5.6), middle)
+	RenderingServer.render_loop_enabled = true
+	for i in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := root.get_texture().get_image()
+	picture = picture.get_region(picture.get_used_rect())
+	picture.resize(280, int(280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
+	picture.save_webp("res://game/textures/produce/%s.webp" % kind, true, 0.92)
+	RenderingServer.render_loop_enabled = false
 
 
 func pause(seconds: float) -> void:

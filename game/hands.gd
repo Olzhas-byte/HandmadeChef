@@ -18,8 +18,9 @@ var right_goal := Vector3(1.9, 1.2, 1.5)
 var right_turn := Vector3(0.12, -0.25, 0)
 ## 0: the knife hovers, 1: it stands on the board.
 var chop := 0.0
-var chop_from := 1.0
 var chop_to := 0.55
+## The knife is at work: it stays right under the finger.
+var busy := false
 var _arms := []
 
 
@@ -42,7 +43,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var ease := 1.0 - exp(-delta * 16.0)
+	var ease := 1.0 - exp(-delta * (48.0 if busy else 16.0))
 	left.position = left.position.lerp(left_goal, 1.0 - exp(-delta * 9.0))
 	var goal := right_goal
 	goal.y = lerpf(goal.y, chop_to, chop)

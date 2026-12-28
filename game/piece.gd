@@ -32,6 +32,8 @@ var basin := Vector3.ZERO
 var _reach := 0.0
 var _probes: PackedVector3Array
 var _crust: Array[ShaderMaterial] = []
+## Paints of its own while the knife is in it.
+var _open: Array[ShaderMaterial] = []
 
 
 ## `place` is where the vegetable's own zero point stands in the world.
@@ -105,6 +107,40 @@ func cook(more: float) -> void:
 func dust(sugar: float) -> void:
 	for paint in _crust:
 		paint.set_shader_parameter("sugar", sugar)
+
+
+## The knife is on its way through. `blade` is its upright plane and `edge` the height of its edge in the world.
+func open(blade: Plane, edge: float, dent: float) -> void:
+	if _open.is_empty():
+		for i in body.mesh.get_surface_count():
+			var paint: ShaderMaterial = _crust[i] if _crust.size() else body.mesh.surface_get_material(i).duplicate()
+			body.set_surface_override_material(i, paint)
+			_open.append(paint)
+	var at := place()
+	var here := at.affine_inverse() * blade
+	for paint in _open:
+		paint.set_shader_parameter("knife", Vector4(here.normal.x, here.normal.y, here.normal.z, here.d))
+		paint.set_shader_parameter("sky_way", at.basis.inverse() * Vector3.UP)
+		paint.set_shader_parameter("edge", edge - at.origin.y)
+		paint.set_shader_parameter("dent", dent)
+
+
+## The knife went away without cutting.
+func shut() -> void:
+	for paint in _open:
+		paint.set_shader_parameter("edge", 1000.0)
+		paint.set_shader_parameter("dent", 0.0)
+
+
+## Soft food trembles for a moment after the cut.
+func tremble() -> void:
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		if flying or size != 1.0:
+			return
+		var wave := sin(t * 19.0) * (1.0 - t) * 0.05
+		body.scale = Vector3(1.0 + wave, 1.0 - wave, 1.0 + wave)
+		body.position = -centre * body.scale, 0.0, 1.0, 0.45)
 
 
 ## Where the vegetable's own zero point stands now.

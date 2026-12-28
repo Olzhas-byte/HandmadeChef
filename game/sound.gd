@@ -2,7 +2,15 @@ extends Node
 ## Sounds and the small buzz in the hand. The cook's choice to switch them off is kept on the device.
 
 const SETTINGS := "user://settings.cfg"
-const CHOP := [preload("res://game/sounds/chop_1.wav"), preload("res://game/sounds/chop_2.wav"), preload("res://game/sounds/chop_3.wav")]
+## What the knife sounds like in every sort of food, see feel.gd.
+const KNIFE := {
+	"hard": [preload("res://game/sounds/hard_1.wav"), preload("res://game/sounds/hard_2.wav"), preload("res://game/sounds/hard_3.wav"), preload("res://game/sounds/hard_4.wav")],
+	"crisp": [preload("res://game/sounds/crisp_1.wav"), preload("res://game/sounds/crisp_2.wav"), preload("res://game/sounds/crisp_3.wav"), preload("res://game/sounds/crisp_4.wav")],
+	"soft": [preload("res://game/sounds/soft_1.wav"), preload("res://game/sounds/soft_2.wav"), preload("res://game/sounds/soft_3.wav"), preload("res://game/sounds/soft_4.wav")],
+	"dough": [preload("res://game/sounds/dough.wav")],
+}
+const TICK := [preload("res://game/sounds/tick_1.wav"), preload("res://game/sounds/tick_2.wav"), preload("res://game/sounds/tick_3.wav")]
+const POP := [preload("res://game/sounds/pop_1.wav"), preload("res://game/sounds/pop_2.wav"), preload("res://game/sounds/pop_3.wav")]
 const PLOP := [preload("res://game/sounds/plop_1.wav"), preload("res://game/sounds/plop_2.wav"), preload("res://game/sounds/plop_3.wav")]
 const THUD := [preload("res://game/sounds/thud.wav")]
 const TAP := [preload("res://game/sounds/tap.wav")]
@@ -50,18 +58,19 @@ func _endless(sound: AudioStreamWAV) -> AudioStreamPlayer:
 
 
 ## One of the variants, never at quite the same pitch: a hundred cuts must not sound like a machine.
-func play(variants: Array, volume := 0.0) -> void:
+func play(variants: Array, volume := 0.0, pitch := 1.0) -> void:
 	var voice := _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	voice.stream = variants[randi() % variants.size()]
-	voice.pitch_scale = randf_range(0.93, 1.08) if variants != PRAISE and variants != ORDER else 1.0
+	voice.pitch_scale = pitch * randf_range(0.93, 1.08) if variants != PRAISE and variants != ORDER else 1.0
 	voice.volume_db = volume
 	voice.play()
 
 
-func buzz(milliseconds: int) -> void:
+## `strength` is 0 to 1: a cucumber only tickles, a carrot hits.
+func buzz(milliseconds: int, strength := -1.0) -> void:
 	if buzz_on:
-		Input.vibrate_handheld(milliseconds)
+		Input.vibrate_handheld(milliseconds, strength)
 
 
 ## The stove is heard as loud as it burns, the soup as hard as it boils, the fat as hot as it is.

@@ -34,8 +34,8 @@ void fragment() {
 		rough = 0.40;
 		edge_tint = vec3(0.9, 0.7, 0.3) * 0.06;
 	} else if (kind == 4) { // tomato: tight shiny skin, greenish round the stalk
-		colour = mix(vec3(0.72, 0.030, 0.008), vec3(0.80, 0.060, 0.012), mottled);
-		colour = mix(colour, vec3(0.55, 0.30, 0.03), smoothstep(0.13, 0.0, rest.x) * 0.8);
+		colour = mix(vec3(0.50, 0.018, 0.008), vec3(0.60, 0.045, 0.014), mottled);
+		colour = mix(colour, vec3(0.42, 0.24, 0.03), smoothstep(0.13, 0.0, rest.x) * 0.8);
 		rough = 0.14;
 		edge_tint = vec3(1.0, 0.15, 0.03) * 0.08;
 	} else if (kind == 5) { // cucumber: dark, with pale streaks from the tip and small bumps
@@ -71,7 +71,7 @@ void fragment() {
 		rough = 0.20;
 		edge_tint = vec3(0.9, 0.9, 0.7) * 0.10;
 	}
-	ALBEDO = mix(colour, colour * vec3(0.85, 0.72, 0.62), cooked);
+	ALBEDO = opened(mix(colour, colour * vec3(0.85, 0.72, 0.62), cooked));
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
 	EMISSION = edge_tint * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);

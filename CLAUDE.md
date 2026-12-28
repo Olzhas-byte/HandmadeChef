@@ -1,6 +1,6 @@
 # Своими руками
 
-3D-игра про повара для iPhone на Godot 4.8 (GDScript). Что строим: `SPEC.md`. Паспорт: `app.yaml`. Игра из портфеля [Olzhas-byte/app-factory](https://github.com/Olzhas-byte/app-factory), но модули FactoryKit (SwiftUI) здесь не используются.
+3D-игра про повара для iPhone на Godot 4.8 (GDScript). Что строим: `SPEC.md`, сюжет и дальнейший план: `docs/plan.md`. Паспорт: `app.yaml`. Игра из портфеля [Olzhas-byte/app-factory](https://github.com/Olzhas-byte/app-factory), но модули FactoryKit (SwiftUI) здесь не используются.
 
 ## Владелец
 
@@ -18,6 +18,8 @@
 - `bash scripts/check.sh`: импорт и проверки, перед каждым push.
 - `bash scripts/shot.sh build/kitchen.png`: нарисовать сцену без видеокарты. Картинку открыть и посмотреть самому, прежде чем говорить, что всё хорошо.
 - `bash scripts/shot.sh build/a.png play salad bowl,praise`: сыграть блюдо «пальцем» и сохранить кадры. Весь борщ идёт минуты две, поэтому выбирать нужные кадры последним словом и запускать в фоне.
+- `bash scripts/shot.sh build/a.png feel carrot,tomato`: крупные планы нарезки на свободной доске; `produce` вместо `feel` перерисовывает картинки овощей.
+- `bash scripts/film.sh tomato 576`: вертикальный ролик настоящей нарезки со звуком. Идёт минуты полторы на овощ, запускать в фоне по одному.
 - `bash scripts/web.sh`: версия для браузера в `build/web`. Владельцу её показывать закрытой страницей на claude.ai.
 - Сборка под iPhone без подписи, после заметных изменений: запустить `ios.yml` на рабочей ветке через `gh api`.
 
@@ -27,6 +29,7 @@
 - `game/cooking.gd`: ход игры от заказа до оценки. `game/interface.gd`: всё плоское поверх кухни.
 - `game/solid.gd`: разрез замкнутого тела плоскостью. `game/produce.gd` и `game/shaders`: овощи, раскрашенные насквозь. Формы только выпуклые.
 - `game/piece.gd`: кусок; плавает и держится в посуде по формулам, а не стенками.
+- `game/feel.gd`: как каждый овощ отвечает ножу (упругость, звук, вибрация, сок, крошки). `game/mess.gd`: что остаётся на доске.
 - `game/recipes.gd`: блюдо описано здесь целиком: что режем, в чём готовим, на чём подаём, слова на кнопках. Размеры посуды — `WARES` и `DISHES` в `cooking.gd`.
 - `game/recipes.gd`, `game/guests.gd`, `game/taste.gd`: блюда, пожелания, оценка.
 - Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, фон `tools/paint_room.py`, звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.

@@ -17,6 +17,8 @@ const Guests := preload("res://game/guests.gd")
 const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
 const Egg := preload("res://game/egg.gd")
+const Feel := preload("res://game/feel.gd")
+const Mess := preload("res://game/mess.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE }
 
@@ -45,6 +47,8 @@ const VIEWS := {
 	"pan": [Vector3(0.80, 3.55, 0.35), Vector3(0.80, 0.42, -1.90), 41.0],
 	"bowl": [Vector3(0.45, 3.0, 2.75), Vector3(0.45, 0.35, 0.50), 40.0],
 }
+## How far in front of the hand the finger holds the blade: near its tip, so that the hand hides less.
+const REACH := 1.38
 const POT_SIZE := 0.66
 const BOWL_SIZE := 0.46
 const MOST_PIECES := 70
@@ -92,6 +96,13 @@ var _finger := -1
 var _last := Vector2.ZERO
 var _started := {}
 var _fresh := {}
+## piece -> how far the knife is through it, how many crackles were heard, and whether its skin gave in.
+var _bites := {}
+## Height of the edge of the knife while it is in something, or -1.
+var _edge := -1.0
+var mess := Mess.new()
+## Cutting for pleasure: no order, no pot, no stars.
+var free := false
 var _trail := PackedVector3Array()
 var _camera_tween: Tween
 var _sour := 0
@@ -111,6 +122,8 @@ func _ready() -> void:
 	add_child(hands)
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	add_child(world)
+	mess.top = BOARD_TOP
+	add_child(mess)
 	_guide = Ribbon.new(Color(1.0, 0.98, 0.92, 0.85), 0.0)
 	add_child(_guide)
 	_trace = Ribbon.new(Color(1.0, 0.93, 0.70, 0.85))
@@ -139,6 +152,7 @@ func _ready() -> void:
 	ui.give.connect(praise)
 	ui.again.connect(restart)
 	ui.chosen.connect(start)
+	ui.play.connect(start_free)
 	ui.fire_changed.connect(func(value: float) -> void: fire = value)
 	restart()
 
@@ -146,6 +160,7 @@ func _ready() -> void:
 ## Clears the kitchen and asks what to cook. A carrot lies ready so that the board is not empty.
 func restart() -> void:
 	_clear()
+	free = false
 	recipe = Recipes.find("borscht")
 	phase = Phase.LOOK
 	hands.visible = true
@@ -181,6 +196,22 @@ func start(id: String) -> void:
 	_begin_cutting()
 
 
+## Cutting for pleasure. Every call puts a new whole vegetable on a clean board.
+func start_free(kind: String) -> void:
+	if phase != Phase.LOOK and not free:
+		return
+	_clear()
+	_lay(kind)
+	sound.play(Sound.THUD, -6.0)
+	if not free:
+		free = true
+		ui.start_free(Produce.KINDS.filter(func(one: String) -> bool: return one != "dough"))
+		phase = Phase.CUT
+		_see("board", 1.1)
+	ui.free_board(kind, 1, 0.0)
+	_suggest()
+
+
 func _set_vessel() -> void:
 	get_parent().use(recipe)
 	var ware: String = recipe.ware
@@ -205,6 +236,8 @@ func _clear() -> void:
 	eggs.clear()
 	held = null
 	_greens = null
+	_bites.clear()
+	mess.wipe()
 	if bowl:
 		bowl.queue_free()
 		bowl = null
@@ -297,6 +330,7 @@ func _touch(at: Vector2) -> void:
 	match phase:
 		Phase.CUT:
 			_started.clear()
+			_bites.clear()
 			_fresh.clear()
 			_trail.clear()
 			_scan(at, at)
@@ -331,7 +365,12 @@ func _lift(at: Vector2) -> void:
 				var to := _under(at, piece.global_position.y)
 				if to.distance_to(_started[piece]) > 0.16:
 					cut(piece, _started[piece], to)
+				if is_instance_valid(piece) and not piece.is_queued_for_deletion():
+					piece.shut()
 		_started.clear()
+		_bites.clear()
+		_edge = -1.0
+		hands.busy = false
 		_trail.clear()
 		_trace.through(_trail, 0.02)
 		_suggest()
@@ -360,13 +399,63 @@ func _scan(from: Vector2, to: Vector2) -> void:
 			elif not inside and _started.has(piece):
 				var start: Vector3 = _started[piece]
 				_started.erase(piece)
-				if start.distance_to(spot) > 0.10:
+				if start.distance_to(spot) > 0.10 and cut(piece, start, spot):
 					outlines.erase(piece)
-					cut(piece, start, spot)
+				else:
+					piece.shut()
+				_bites.erase(piece)
+	_edge = -1.0
+	for piece: Piece in _started:
+		if outlines.has(piece):
+			_bite(piece, _started[piece], _under(to, piece.global_position.y), outlines[piece])
+	hands.busy = _edge >= 0.0
 	_trail.append(_under(to, BOARD_TOP + 0.42))
 	if _trail.size() > 26:
 		_trail.remove_at(0)
 	_trace.through(_trail, 0.022)
+
+
+## The knife is inside: it sinks as far as the finger has come across, and the food answers.
+func _bite(piece: Piece, start: Vector3, spot: Vector3, outline: PackedVector2Array) -> void:
+	var from := Vector2(start.x, start.z)
+	var line := Vector2(spot.x, spot.z) - from
+	if line.length() < 0.03:
+		return
+	var way := line.normalized()
+	var across := 0.0
+	for i in outline.size():
+		var hit: Variant = Geometry2D.segment_intersects_segment(from + way * 0.02, from + way * 4.0, outline[i], outline[(i + 1) % outline.size()])
+		if hit != null:
+			across = maxf(across, from.distance_to(hit))
+	var feel := Feel.of(piece.kind)
+	if not _bites.has(piece):
+		_bites[piece] = [0.0, 0, false]
+	var bite: Array = _bites[piece]
+	bite[0] = maxf(bite[0], clampf(line.length() / maxf(across, 0.05), 0.0, 1.0))
+	if feel.tick > 0.0 and int(bite[0] / feel.tick) > bite[1]:
+		bite[1] = int(bite[0] / feel.tick)
+		sound.play(Sound.TICK, -9.0, feel.pitch)
+		sound.buzz(6, feel.tick_buzz)
+	var top := _top_of(piece, start.lerp(spot, 0.5))
+	if feel.skin > 0.0 and bite[0] >= feel.skin and not bite[2]:
+		bite[2] = true
+		sound.play(Sound.POP, -4.0)
+		sound.buzz(9, 0.6)
+		mess.splash(feel, start, spot, top - BOARD_TOP, 0.4)
+	var dent := Feel.dent(feel, bite[0])
+	var edge := lerpf(top - dent, BOARD_TOP + 0.01, Feel.depth(feel, bite[0]))
+	piece.open(Plane(Vector3(way.y, 0, -way.x), start), edge, dent)
+	_edge = edge if _edge < 0.0 else minf(_edge, edge)
+
+
+## Height of a piece where the knife goes in.
+func _top_of(piece: Piece, spot: Vector3) -> float:
+	if piece.held:
+		return piece.place().origin.y + Produce.radius(piece.kind, spot.x - piece.place().origin.x)
+	var top := BOARD_TOP
+	for p in piece.transform * piece.corners:
+		top = maxf(top, p.y)
+	return top
 
 
 ## Brings the knife over the finger and turns it along the line that the finger draws.
@@ -383,8 +472,12 @@ func _aim(at: Vector2, way: Vector3) -> void:
 		hands.right_turn.y = lerp_angle(hands.right_turn.y, wanted, 0.35)
 	var back := Vector3(sin(hands.right_turn.y), 0, cos(hands.right_turn.y))
 	hands.right_turn.x = 0.05
-	hands.right_goal = spot + back * 0.95
+	hands.right_goal = spot + back * REACH
 	hands.right_goal.y = top + 0.44
+	if _edge >= 0.0:
+		# The tip goes first, on the board the blade lies flat.
+		hands.right_turn.x = 0.09 * clampf((_edge - BOARD_TOP) / 0.5, 0.0, 1.0)
+		hands.right_goal.y = _edge - Hands.EDGE - REACH * sin(hands.right_turn.x)
 
 
 ## The knife waits on the right, so that it does not hide what has been cut.
@@ -403,6 +496,8 @@ func _pull_hand_back(x: float) -> void:
 ## Cuts one piece along the line that the finger drew from `from` to `to`. The knife stands upright.
 func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	if pieces.size() >= MOST_PIECES:
+		if free:
+			ui.say("Доска полная! Возьми новый овощ", 2.5)
 		return false
 	var way := to - from
 	way.y = 0.0
@@ -414,6 +509,8 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	if parts[0].is_empty() or parts[1].is_empty() or minf(parts[0].volume(), parts[1].volume()) < 0.0007:
 		return false
 	var was_held := piece.held
+	var feel := Feel.of(piece.kind)
+	var height := _top_of(piece, from.lerp(to, 0.5)) - BOARD_TOP
 	pieces.erase(piece)
 	_fresh[piece] = true
 	var made: Array[Piece] = []
@@ -429,14 +526,26 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 				_greens.reparent(part, true)
 		else:
 			part.global_position += out * 0.012
-			part.linear_velocity = out * (1.7 if was_held else 0.30) + piece.linear_velocity
-			part.angular_velocity = Vector3.UP.cross(out) * (5.0 if was_held else 0.8)
+			part.linear_velocity = out * (feel.push if was_held else 0.30) + piece.linear_velocity
+			part.angular_velocity = Vector3.UP.cross(out) * (feel.spin if was_held else 0.8)
+		if feel.voice == "soft":
+			part.tremble()
 	piece.queue_free()
 	cuts += 1
 	_knock(from.lerp(to, 0.5))
-	sound.play(Sound.CHOP, -3.0)
-	sound.buzz(18)
-	ui.cut_done(pieces.size())
+	# A thin tip snaps lighter than the thick end.
+	var much := clampf(from.distance_to(to) / Produce.widest(piece.kind) / 2.0, 0.35, 1.0)
+	sound.play(Sound.KNIFE[feel.voice], -3.0 + linear_to_db(lerpf(0.6, 1.0, much)), feel.pitch * lerpf(1.18, 1.0, much))
+	sound.buzz(feel.buzz[0], feel.buzz[1] * lerpf(0.6, 1.0, much))
+	mess.splash(feel, from, to, height, much)
+	mess.stain(feel, from.lerp(to, 0.5), lerpf(0.6, 1.0, much))
+	if free:
+		var thinnest := INF
+		for one in pieces:
+			thinnest = minf(thinnest, one.thick())
+		ui.free_board(piece.kind, pieces.size(), thinnest)
+	else:
+		ui.cut_done(pieces.size())
 	cut_made.emit()
 	return true
 
@@ -444,7 +553,7 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 ## The knife goes down to the board and comes back.
 func _knock(at: Vector3) -> void:
 	var back := Vector3(sin(hands.right_turn.y), 0, cos(hands.right_turn.y))
-	hands.right_goal = Vector3(at.x, hands.right_goal.y, at.z) + back * 0.95
+	hands.right_goal = Vector3(at.x, hands.right_goal.y, at.z) + back * REACH
 	var tween := create_tween()
 	tween.tween_property(hands, "chop", 1.0, 0.05)
 	tween.tween_property(hands, "chop", 0.0, 0.22).set_ease(Tween.EASE_IN_OUT).set_delay(0.05)
@@ -490,10 +599,11 @@ func _reach(piece: Piece) -> Vector2:
 # --- Into the pot -------------------------------------------------------------------------------
 
 func send_to_pot() -> void:
-	if phase != Phase.CUT or pieces.is_empty():
+	if phase != Phase.CUT or free or pieces.is_empty():
 		return
 	phase = Phase.DROP
 	_guide.visible = false
+	mess.sweep()
 	ui.show_dropping()
 	if _greens:
 		_greens.queue_free()
@@ -798,6 +908,7 @@ func serve() -> void:
 	if phase != Phase.BOIL:
 		return
 	phase = Phase.SERVE
+	mess.wipe()
 	spoon.visible = false
 	spoon.position = Vector3(6, 3, 0)
 	_make_dish()

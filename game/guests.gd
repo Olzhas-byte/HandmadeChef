@@ -1,7 +1,7 @@
 extends RefCounted
 ## Who comes to eat and how they like it cut. The knife is the player's, so a wish is about the knife.
 
-const NAMES := ["Айгуль", "Тимур", "Бабушка Роза", "Марк", "Соня", "Дядя Серик"]
+const NAMES := ["Эмма", "Лео", "Томас", "Мэй", "Даниэль", "Софи"]
 ## `slip` goes on the order, `missed` is what the guest says when the wish did not come true.
 const WISHES := {
 	"any": {"slip": "как хочешь", "met": "", "missed": ""},

@@ -5,6 +5,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Solid := preload("res://game/solid.gd")
 const Produce := preload("res://game/produce.gd")
 const Taste := preload("res://game/taste.gd")
+const Feel := preload("res://game/feel.gd")
 const Recipes := preload("res://game/recipes.gd")
 
 var failures := 0
@@ -22,6 +23,8 @@ func _initialize() -> void:
 	for kind in Produce.KINDS:
 		check_cuts(kind)
 	check_taste()
+	check_feel()
+	await check_free_board()
 	await check_cooking()
 	for dish in Recipes.ALL:
 		await check_dish(dish.id)
@@ -92,6 +95,75 @@ func check_taste() -> void:
 	expect(Taste.judge(even, 0, {"heat": true}, "small").stars == 3 and Taste.judge(even, 0, {"heat": true}, "big").stars == 2, "a guest who wanted big pieces notices small ones")
 	expect(Taste.judge(wild, 0, {"heat": false}, "even").stars < 3, "a guest who wanted even pieces notices uneven ones")
 	expect(Taste.judge(even, 0).words != "" and Taste.judge([], 0).stars == 1, "the guest always has something to say")
+
+
+## Every vegetable answers the knife, and its edge only ever goes down until it stands on the board.
+func check_feel() -> void:
+	for kind in Produce.KINDS:
+		var feel := Feel.of(kind)
+		var last := 0.0
+		var ok := Feel.depth(feel, 0.0) == 0.0 and is_equal_approx(Feel.depth(feel, 1.0), 1.0)
+		for i in 21:
+			var deep := Feel.depth(feel, i / 20.0)
+			ok = ok and deep >= last
+			last = deep
+		expect(ok, "%s: the knife sinks from the top to the board" % kind)
+	var tomato := Feel.of("tomato")
+	expect(Feel.dent(tomato, 0.3) > 0.1 and Feel.depth(tomato, 0.3) == 0.0 and Feel.dent(tomato, 0.4) == 0.0, "the skin of a tomato bends first and then gives in")
+
+
+## Cutting for pleasure: the knife goes down with the finger, nothing can be sent to the pot, a new vegetable cleans the board.
+func check_free_board() -> void:
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	cooking.start_free("tomato")
+	await create_timer(1.3).timeout
+	expect(cooking.phase == cooking.Phase.CUT and cooking.held.kind == "tomato", "a tomato lies on the free board")
+	var from: Vector2 = cooking.camera.unproject_position(Vector3(0.1, 0.75, 1.35))
+	var to: Vector2 = cooking.camera.unproject_position(Vector3(0.1, 0.75, -0.45))
+	touch(from, true)
+	var edges := []
+	var inside := false
+	for i in range(1, 41):
+		var event := InputEventScreenDrag.new()
+		event.position = from.lerp(to, i / 40.0)
+		root.push_input(event, true)
+		await process_frame
+		if cooking._edge >= 0.0:
+			edges.append(cooking._edge)
+			inside = true
+		if inside and cooking.pieces.size() == 1 and edges.size() == 3:
+			expect(cooking.held._open.size() > 0, "the skin bends under the knife")
+	touch(to, false)
+	var falls := edges.size() > 8
+	for i in range(1, edges.size()):
+		# The skin jumps back a little when it gives in, everything else only goes down.
+		falls = falls and edges[i] < edges[i - 1] + 0.17
+	expect(falls and edges[-1] < 0.45 and edges[0] > 0.9, "the knife goes down with the finger, from %.2f to %.2f" % [edges[0], edges[-1]])
+	expect(cooking.pieces.size() == 2 and not cooking.hands.busy, "two pieces, and the knife is free again")
+	cooking.send_to_pot()
+	expect(cooking.phase == cooking.Phase.CUT, "nothing goes to the pot from the free board")
+	# From one side only half way: lifting the finger still cuts, as it always did; a mere touch does not.
+	touch(from.lerp(to, 0.5), true)
+	touch(from.lerp(to, 0.5), false)
+	expect(cooking.pieces.size() == 2, "a touch cuts nothing")
+	for x in range(-9, 10):
+		for piece in cooking.pieces.duplicate():
+			cooking.cut(piece, Vector3(0.05 + x * 0.045, 0.5, 1.5), Vector3(0.05 + x * 0.045, 0.5, -0.6))
+	for z in 9:
+		for piece in cooking.pieces.duplicate():
+			if cooking.pieces.has(piece):
+				cooking.cut(piece, Vector3(2.0, 0.5, z * 0.1), Vector3(-2.0, 0.5, z * 0.1))
+	expect(cooking.pieces.size() == cooking.MOST_PIECES, "the board takes %d pieces and no more, got %d" % [cooking.MOST_PIECES, cooking.pieces.size()])
+	cooking.start_free("carrot")
+	expect(cooking.pieces.size() == 1 and cooking.held.kind == "carrot", "a new vegetable comes to a clean board")
+	cooking.restart()
+	expect(cooking.phase == cooking.Phase.LOOK and not cooking.free, "and back to the orders")
+	cooking.start("salad")
+	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "salad", "an order can be taken after the free board")
+	kitchen.free()
 
 
 class FakePiece:

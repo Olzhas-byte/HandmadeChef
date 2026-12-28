@@ -10,6 +10,11 @@ uniform float fry = 0.0;
 uniform float sugar = 0.0;
 uniform vec3 centre;
 uniform float ball = 0.0;
+// The knife on its way through: its plane and the height of its edge, as the vegetable itself sees them.
+uniform vec4 knife = vec4(0.0);
+uniform vec3 sky_way = vec3(0.0, 1.0, 0.0);
+uniform float edge = 1000.0;
+uniform float dent = 0.0;
 varying vec3 rest;
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -33,8 +38,21 @@ vec3 crust(vec3 up_way, float spots, float fine) {
 	float dust = smoothstep(0.45, 1.25, up_way.y + (fine - 0.5) * 0.55 + (spots - 0.5) * 0.7) * sugar;
 	return mix(colour * (0.93 + fine * 0.12), vec3(0.80, 0.77, 0.73), dust * 0.75);
 }
+// The gap that the knife leaves behind: dark inside, with a fresh pale lip on both sides.
+vec3 opened(vec3 colour) {
+	float off = abs(dot(rest, knife.xyz) - knife.w);
+	float above = smoothstep(-0.01, 0.02, dot(rest, sky_way) - edge);
+	colour = mix(colour, min(colour * 1.7 + 0.05, vec3(1.0)), smoothstep(0.034, 0.018, off) * above * 0.7);
+	return mix(colour, colour * 0.10, smoothstep(0.015, 0.007, off) * above);
+}
 void vertex() {
 	rest = VERTEX;
+	if (dent > 0.0) { // the skin bends in before it gives in
+		float off = dot(VERTEX, knife.xyz) - knife.w;
+		float fall = dent * exp(-off * off * 38.0) * smoothstep(-0.15, 0.40, dot(NORMAL, sky_way));
+		VERTEX -= sky_way * fall;
+		NORMAL = normalize(NORMAL - knife.xyz * off * fall * 60.0);
+	}
 	if (ball > 0.0) {
 		float swell = smoothstep(0.05, 0.75, fry) * 0.80;
 		vec3 way = VERTEX - centre;

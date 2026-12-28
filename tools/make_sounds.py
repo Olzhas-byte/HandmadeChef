@@ -42,17 +42,6 @@ def ending(sound):
     return sound
 
 
-def chop(pitch):
-    """A crisp bite of the vegetable, then the blade meets the wooden board."""
-    t = time(0.26)
-    bite = band(0.26, 1800, 6500) * fade(t, 0.002, 0.016)
-    late = np.maximum(t - 0.028, 0)
-    on = t >= 0.028
-    knock = sum(a * np.sin(2 * np.pi * pitch * k * late) * np.exp(-late / d) for a, k, d in [(1, 1, 0.045), (0.55, 2.31, 0.024), (0.3, 4.1, 0.012)])
-    tick = band(0.26, 900, 4000) * np.exp(-late / 0.006) * 0.5
-    return ending(bite * 0.45 + on * np.minimum(late / 0.001, 1) * (knock + tick))
-
-
 def bubble(low, high, seconds):
     """Water closing over something: the pitch runs up while the sound dies."""
     t = time(seconds)
@@ -89,8 +78,6 @@ def bars(notes, step, length):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for i, pitch in enumerate([205, 228, 190]):
-    save(f"chop_{i + 1}", chop(pitch), 0.75)
 for i, low in enumerate([330, 420, 270]):
     save(f"plop_{i + 1}", plop(low), 0.6)
 t = time(0.14)
@@ -119,4 +106,55 @@ save("sizzle", hiss, 0.5)
 t = time(0.22)
 crack = band(0.22, 1500, 7000) * (np.exp(-t / 0.006) + (t > 0.05) * np.exp(-np.maximum(t - 0.05, 0) / 0.01) * 0.8)
 save("egg", ending(crack + (t > 0.09) * np.sin(2 * np.pi * 190 * t) * np.exp(-np.maximum(t - 0.09, 0) / 0.03) * 0.5), 0.5)
+
+
+# --- The knife and each vegetable: they must be told apart with closed eyes ------------------------
+
+def crackle(seconds, count, low, high, spread, length=0.0022):
+    """Fibres breaking one after another: many tiny snaps, crowded at the beginning."""
+    n = int(RATE * seconds)
+    out = np.zeros(n)
+    for _ in range(count):
+        start = int(min(rng.exponential(spread), seconds * 0.8) * RATE)
+        size = min(int(RATE * length * rng.uniform(1.5, 6)), n - start)
+        out[start:start + size] += rng.standard_normal(size) * np.exp(-np.arange(size) / (size / 4)) * rng.uniform(0.15, 1) ** 2
+    pitch = np.fft.rfftfreq(n, 1 / RATE)
+    keep = 1 / (1 + (low / np.maximum(pitch, 1)) ** 4) / (1 + (pitch / high) ** 4)
+    out = np.fft.irfft(np.fft.rfft(out) * keep, n)
+    return out / np.abs(out).max()
+
+
+def ring(t, pitch, decay):
+    return np.sin(2 * np.pi * pitch * t) * np.exp(-t / decay)
+
+
+def board(t, late, pitch, loud):
+    """The edge stops on the wooden board, `late` seconds after the start."""
+    after = np.maximum(t - late, 0)
+    on = (t >= late) * np.minimum(after / 0.001, 1)
+    return on * loud * (ring(after, pitch, 0.042) + 0.5 * ring(after, pitch * 2.31, 0.022) + 0.25 * ring(after, pitch * 4.1, 0.010))
+
+
+for i in range(4):
+    t = time(0.30)
+    # Carrot: a dry snap of the whole root, bright splinters, a firm knock.
+    snap = ring(t, 620 + 45 * i, 0.012) + 0.7 * ring(t, 1480 - 60 * i, 0.007)
+    save(f"hard_{i + 1}", ending(crackle(0.30, 60, 1300, 8500, 0.013) * 0.85 + snap * 0.45 + board(t, 0.040, 200 + 14 * i, 0.75)), 0.8)
+    # Cucumber: light and juicy, a crunch without a snap, a soft tap.
+    juice = bubble(520 + 60 * i, 980 + 70 * i, 0.30) * 0.10
+    save(f"crisp_{i + 1}", ending(crackle(0.30, 90, 2300, 6200, 0.019, 0.0016) * 0.75 + juice + board(t, 0.034, 235 + 12 * i, 0.38)), 0.62)
+    # Tomato: no crunch at all, flesh giving way with little wet bubbles.
+    flesh = band(0.30, 260, 1500) * fade(t, 0.012, 0.045) * 0.55
+    wet = np.zeros(len(t))
+    for low, start in zip(rng.uniform(260, 620, 4), rng.uniform(0.0, 0.09, 4)):
+        one, at = bubble(low, low * 1.9, 0.07), int(start * RATE)
+        wet[at:at + len(one)] += one
+    save(f"soft_{i + 1}", ending(flesh + wet * 0.30 + board(t, 0.060, 175 + 10 * i, 0.30)), 0.55)
+for i in range(3):
+    t = time(0.09)
+    save(f"tick_{i + 1}", ending(crackle(0.09, 12, 1600, 7500, 0.006)), 0.30)
+    # The skin of a tomato gives in.
+    save(f"pop_{i + 1}", ending(bubble(300 + 40 * i, 820 + 60 * i, 0.09) * 0.8 + band(0.09, 900, 4200) * fade(t, 0.001, 0.006) * 0.6), 0.42)
+t = time(0.24)
+save("dough", ending(band(0.24, 120, 700) * fade(t, 0.02, 0.04) * 0.6 + board(t, 0.045, 165, 0.6)), 0.5)
 print(*sorted(p.name for p in OUT.glob("*.wav")))

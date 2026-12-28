@@ -628,12 +628,10 @@ func _bite(piece: Piece, start: Vector3, spot: Vector3, outline: PackedVector2Ar
 	if feel.tick > 0.0 and int(bite[0] / feel.tick) > bite[1]:
 		bite[1] = int(bite[0] / feel.tick)
 		sound.play(Sound.TICK, -9.0, feel.pitch)
-		sound.buzz(6, feel.tick_buzz)
 	var top := _top_of(piece, start.lerp(spot, 0.5))
 	if feel.skin > 0.0 and bite[0] >= feel.skin and not bite[2]:
 		bite[2] = true
 		sound.play(Sound.POP, -4.0)
-		sound.buzz(9, 0.6)
 		mess.splash(feel, start, spot, top - BOARD_TOP, 0.4)
 	var dent := Feel.dent(feel, bite[0])
 	var edge := lerpf(top - dent, BOARD_TOP + 0.01, Feel.depth(feel, bite[0]))
@@ -1211,7 +1209,6 @@ func _break_egg(at: Vector2) -> void:
 	eggs.append(egg)
 	create_tween().tween_property(egg, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	sound.play(Sound.EGG, -3.0)
-	sound.buzz(15)
 	ui.egg_broken(eggs.size(), MOST_EGGS)
 
 
@@ -1526,7 +1523,6 @@ func add_spice(id: String) -> void:
 	spice = id
 	Progress.use(id)
 	sound.play(Sound.CREAM if id in ["butter", "honey", "lemon"] else Sound.SPRINKLE, -3.0)
-	sound.buzz(20)
 	var laid: Array = Shelf.add(id, bowl, _top_at, _random)
 	bowl.set_meta("toppings", bowl.get_meta("toppings", []) + laid[0])
 	bowl.set_meta("cream", bowl.get_meta("cream", []) + laid[1])

@@ -123,7 +123,6 @@ func _pour_egg(at: Vector2) -> void:
 			body.position = -layer.centre * body.scale, 0.15, 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	added += 1
 	cooking.sound.play(Sound.EGG, -3.0)
-	cooking.sound.buzz(15)
 	cooking.ui.put_in("Ещё яйцо? Или жди, пока схватится" if added < most() else "Схватится — рви лопаткой: веди пальцем", 4.0)
 
 
@@ -194,8 +193,7 @@ func _throw_noodles(at: Vector2) -> void:
 	var tween := create_tween()
 	tween.tween_property(nest, "position", goal, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:
-		cooking._splash(goal, Vector3(goal.x, Kitchen.SOUP_LEVEL, goal.z))
-		cooking.sound.buzz(20))
+		cooking._splash(goal, Vector3(goal.x, Kitchen.SOUP_LEVEL, goal.z)))
 	cooking.ui.put_in("Лапша варится быстро. Не упусти!", 4.0)
 
 
@@ -267,7 +265,6 @@ func toss() -> void:
 	var from := cake.position
 	var up := cake.rotation.x
 	cooking.sound.play(Sound.THUD, -9.0, 1.4)
-	cooking.sound.buzz(18, 0.5)
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
 		cake.position = from + Vector3(0, sin(t * PI) * 1.35 + Pancake.THICK * smoothstep(0.4, 0.9, t), sin(t * PI) * 0.12)
@@ -296,6 +293,5 @@ func _to_plate() -> void:
 		cake.flying = false
 		cake.on_plate = true
 		cooking.sound.play(Sound.PLATE, -8.0)
-		cooking.sound.buzz(15)
 		var left := most() - added
 		cooking.ui.put_in("Лей следующий" if left else "Все готовы. Зови к столу!", 4.0))

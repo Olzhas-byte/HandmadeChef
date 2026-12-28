@@ -36,6 +36,9 @@ const MUSIC := {
 const BEHIND := 0.55
 ## So many seconds it takes to come in or to go.
 const FADE := 1.8
+## Seconds between two hits in the hand, and after the last one until the phone is told to be still.
+const GAP := 0.12
+const QUIET := 0.25
 
 var sound_on := true
 var buzz_on := true
@@ -53,6 +56,11 @@ var _gas: AudioStreamPlayer
 var _sizzle: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _music := {}
+## Every hit that went to the phone, for the checks: [milliseconds, strength].
+var felt := []
+var _hit := [0, 0.0]
+var _still := 1.0
+var _shaking := false
 
 
 func _ready() -> void:
@@ -82,6 +90,7 @@ func _ready() -> void:
 
 ## One piece goes while the other comes. A piece that has gone out starts anew the next time.
 func _process(delta: float) -> void:
+	_shake(delta)
 	for name: String in _music:
 		var voice: AudioStreamPlayer = _music[name]
 		var goal := tune_share * BEHIND if name == tune and music_on and sound_on else 0.0
@@ -125,9 +134,35 @@ func play(variants: Array, volume := 0.0, pitch := 1.0) -> void:
 
 
 ## `strength` is 0 to 1: a cucumber only tickles, a carrot hits.
-func buzz(milliseconds: int, strength := -1.0) -> void:
-	if buzz_on:
-		Input.vibrate_handheld(milliseconds, strength)
+## One stroke may cut thirty slices at once. The hand feels one hit, the strongest: thirty on top of each other never seem to end.
+func buzz(milliseconds: int, strength := 1.0) -> void:
+	if buzz_on and strength > _hit[1]:
+		_hit = [milliseconds, strength]
+
+
+func _shake(delta: float) -> void:
+	_still += delta
+	if _hit[0] > 0 and _still >= GAP:
+		Input.vibrate_handheld(_hit[0], _hit[1])
+		felt.append(_hit)
+		_still = -_hit[0] / 1000.0
+		_shaking = true
+	# What comes too soon after the last one is not kept for later.
+	_hit = [0, 0.0]
+	if _shaking and _still > QUIET:
+		calm()
+
+
+## The phone is told to be still. By itself it should be by now, but nobody else would stop it.
+func calm() -> void:
+	_shaking = false
+	if Engine.has_singleton("AppleEmbedded"):
+		Engine.get_singleton("AppleEmbedded").call("stop_haptic_engine")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		calm()
 
 
 ## The stove is heard as loud as it burns, the soup as hard as it boils, the fat as hot as it is.
@@ -157,6 +192,8 @@ func choose(sound: bool, buzzing: bool, rocking := rock_on, playing := music_on)
 	rock_on = rocking
 	sound_on = sound
 	buzz_on = buzzing
+	if not buzz_on:
+		calm()
 	_apply()
 	var file := ConfigFile.new()
 	file.set_value("cook", "sound", sound_on)

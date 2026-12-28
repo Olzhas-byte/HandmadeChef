@@ -20,7 +20,7 @@ part() {
 export -f part
 xargs -P 4 -I{} bash -c 'part {}' <<'END'
 test.gd kitchen music pour
-test.gd finger
+test.gd finger buzz
 test.gd salad eggs soup
 test.gd pasta borscht baursak
 test.gd tomato_eggs

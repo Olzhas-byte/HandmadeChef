@@ -50,6 +50,8 @@ func _initialize() -> void:
 		await check_cooking()
 	if wanted.call("finger"):
 		await check_finger()
+	if wanted.call("buzz"):
+		await check_buzz()
 	if wanted.call("music"):
 		await check_music()
 	if wanted.call("pour"):
@@ -942,6 +944,51 @@ func check_music() -> void:
 	sound.choose(true, true, true, true)
 	await wait(150)
 	expect(heard.call() == ["kitchen"], "and on again")
+	room.free()
+
+
+## The hand feels one hit for a stroke, however much it cuts, and nothing while the food cooks by itself.
+func check_buzz() -> void:
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await wait(20)
+	var cooking: Node3D = room.cooking
+	var sound: Node = cooking.sound
+	cooking.start("soup")
+	for kind: String in cooking.recipe.order:
+		await wait(90)
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for t: float in [0.8, 0.6, 0.4, 0.2]:
+			var x := lerpf(ends.x, ends.y, t)
+			await swipe(cooking, Vector3(x, 0.4, 1.5), Vector3(x, 0.4, -0.5))
+		sound.felt.clear()
+		var before: int = cooking.pieces.size()
+		await swipe(cooking, Vector3(2.6, 0.4, 0.42), Vector3(-2.2, 0.4, 0.42))
+		expect(cooking.pieces.size() > before + 1 and sound.felt.size() <= 3, "%s: a stroke that makes %d pieces of %d hits %d times" % [kind, cooking.pieces.size(), before, sound.felt.size()])
+		cooking.send_to_pot()
+		await wait(150)
+	await wait(60)
+	sound.felt.clear()
+	cooking.fire = 0.45
+	await wait(900)
+	expect(sound.felt.is_empty() and not sound._shaking, "while the soup cooks the phone is still, %d hits" % sound.felt.size())
+	cooking.serve()
+	await wait(200)
+	cooking._garnish(cooking.camera.unproject_position(cooking.bowl.position + Vector3(0, 0.4, 0)))
+	cooking.praise()
+	await wait(200)
+	expect(sound.felt.is_empty(), "and it stays still until the end")
+	for i in 40:
+		sound.buzz(20, 0.2 + i * 0.01)
+	await wait(1)
+	expect(sound.felt.size() == 1 and is_equal_approx(sound.felt[0][1], 0.59), "forty at once are one, the strongest")
+	await wait(30)
+	expect(not sound._shaking, "and then the phone is told to be still")
+	sound.choose(true, false)
+	sound.buzz(100)
+	await wait(20)
+	expect(sound.felt.size() == 1, "switched off means off")
+	sound.choose(true, true)
 	room.free()
 
 

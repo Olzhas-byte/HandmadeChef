@@ -1,14 +1,14 @@
 extends RefCounted
 ## How every vegetable answers the knife. The finger must be able to tell them apart with closed eyes.
 ## `skin`: share of the way that the skin only bends before it gives in. `hard`: 1 sinks evenly, more resists first.
-## `tick`: a small crackle every such share of the way. `buzz`: length in ms and strength of the final hit.
+## `tick`: a small crackle every such share of the way, only heard. `buzz`: length in ms and strength of the final hit.
 ## `push`, `spin`: how a slice leaves the knife. `bits`, `drops`: what flies off. `stain`: what stays on the board.
 
-const HARD := {"skin": 0.0, "hard": 1.9, "tick": 0.14, "tick_buzz": 0.35, "buzz": [24, 1.0], "voice": "hard", "pitch": 1.0,
+const HARD := {"skin": 0.0, "hard": 1.9, "tick": 0.14, "buzz": [24, 1.0], "voice": "hard", "pitch": 1.0,
 	"push": 1.9, "spin": 5.5, "bits": 7, "drops": 0, "seeds": 0, "bit": Color("e8731c"), "stain": Color(0.62, 0.25, 0.03, 0.20), "wide": 0.42}
-const CRISP := {"skin": 0.0, "hard": 1.15, "tick": 0.20, "tick_buzz": 0.22, "buzz": [12, 0.55], "voice": "crisp", "pitch": 1.0,
+const CRISP := {"skin": 0.0, "hard": 1.15, "tick": 0.20, "buzz": [12, 0.55], "voice": "crisp", "pitch": 1.0,
 	"push": 1.5, "spin": 4.6, "bits": 2, "drops": 3, "seeds": 1, "bit": Color("cfe0a0"), "stain": Color(0.42, 0.52, 0.24, 0.24), "wide": 0.50}
-const SOFT := {"skin": 0.34, "hard": 1.0, "tick": 0.0, "tick_buzz": 0.0, "buzz": [10, 0.40], "voice": "soft", "pitch": 1.0,
+const SOFT := {"skin": 0.34, "hard": 1.0, "tick": 0.0, "buzz": [10, 0.40], "voice": "soft", "pitch": 1.0,
 	"push": 1.0, "spin": 3.2, "bits": 0, "drops": 8, "seeds": 4, "bit": Color("d8301a"), "stain": Color(0.34, 0.012, 0.004, 0.62), "wide": 0.62}
 
 const KINDS := {
@@ -18,9 +18,9 @@ const KINDS := {
 	"onion": [CRISP, {"pitch": 0.94, "seeds": 0, "bit": Color("eceac8"), "stain": Color(0.70, 0.70, 0.48, 0.18)}],
 	"tomato": [SOFT, {}],
 	"cucumber": [CRISP, {}],
-	"cabbage": [CRISP, {"pitch": 0.82, "hard": 1.4, "tick": 0.10, "tick_buzz": 0.30, "bits": 7, "drops": 0, "seeds": 0, "stain": Color(0.45, 0.52, 0.24, 0.12)}],
+	"cabbage": [CRISP, {"pitch": 0.82, "hard": 1.4, "tick": 0.10, "bits": 7, "drops": 0, "seeds": 0, "stain": Color(0.45, 0.52, 0.24, 0.12)}],
 	"dough": [SOFT, {"skin": 0.0, "buzz": [8, 0.25], "voice": "dough", "bits": 0, "drops": 0, "seeds": 0, "stain": Color(0, 0, 0, 0)}],
-	"scallion": [CRISP, {"pitch": 1.22, "tick": 0.34, "tick_buzz": 0.16, "seeds": 0, "bits": 1, "drops": 1, "bit": Color("a9cf6a"), "stain": Color(0.45, 0.60, 0.24, 0.14), "wide": 0.30}],
+	"scallion": [CRISP, {"pitch": 1.22, "tick": 0.34, "seeds": 0, "bits": 1, "drops": 1, "bit": Color("a9cf6a"), "stain": Color(0.45, 0.60, 0.24, 0.14), "wide": 0.30}],
 	"strawberry": [SOFT, {"pitch": 1.12, "skin": 0.14, "drops": 5, "seeds": 2, "bit": Color("e02a3c"), "stain": Color(0.42, 0.015, 0.035, 0.50), "wide": 0.50}],
 	"banana": [SOFT, {"pitch": 0.92, "skin": 0.0, "hard": 0.8, "buzz": [8, 0.25], "voice": "dough", "drops": 0, "seeds": 0, "stain": Color(0.80, 0.70, 0.44, 0.16)}],
 	"naruto": [SOFT, {"pitch": 1.10, "skin": 0.20, "buzz": [9, 0.35], "voice": "dough", "drops": 0, "seeds": 0, "stain": Color(0, 0, 0, 0)}],

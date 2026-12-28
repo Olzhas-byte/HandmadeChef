@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Своими руками"
+config/name="Ночная кухня"
 run/main_scene="res://game/kitchen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://ios/icon-1024.png"

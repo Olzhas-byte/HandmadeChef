@@ -1,4 +1,4 @@
-# Своими руками
+# Полуночная кухня
 
 3D-игра про повара для iPhone на Godot 4.8 (GDScript). Что строим: `SPEC.md`, сюжет и дальнейший план: `docs/plan.md`. Паспорт: `app.yaml`. Игра из портфеля [Olzhas-byte/app-factory](https://github.com/Olzhas-byte/app-factory), но модули FactoryKit (SwiftUI) здесь не используются.
 

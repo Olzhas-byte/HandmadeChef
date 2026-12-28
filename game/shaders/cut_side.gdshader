@@ -31,7 +31,7 @@ void fragment() {
 		height = rays * 0.007 * (1.0 - heart) + ring * 0.008 + grit * 0.006;
 	} else if (kind == 1) {
 		float rings = sin((radius + wave * 0.6) * 30.0) * 0.5 + 0.5;
-		colour = mix(vec3(0.25, 0.006, 0.045), vec3(0.39, 0.016, 0.095), rings * (0.45 + rays * 0.55));
+		colour = mix(vec3(0.40, 0.012, 0.095), vec3(0.62, 0.045, 0.19), rings * (0.45 + rays * 0.55));
 		rough = 0.18;
 	} else if (kind == 2) {
 		float ring = exp(-pow((radius + wave - 0.86) * 26.0, 2.0));

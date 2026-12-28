@@ -39,7 +39,7 @@ static func belongings(who: String) -> Node3D:
 ## A felt hat that has seen some rain: a crease along the crown, two pinches in front, the brim turned down before the eyes.
 static func _hat() -> Node3D:
 	var hat := Node3D.new()
-	var felt := Shapes.shaded(Cloth, {"tone": Color("463c36")})
+	var felt := Shapes.shaded(Cloth, {"tone": Color("5c4a3e")})
 	var brim := func(u: float, v: float) -> Vector3:
 		var angle := u * TAU
 		var under := v > 0.5

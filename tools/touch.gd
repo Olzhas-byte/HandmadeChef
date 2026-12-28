@@ -104,7 +104,7 @@ func counter(bar: Node3D, when: String) -> void:
 			all.append(p)
 			if p.z > -2.55:
 				note(name + " / counter", minf(minf(-p.y, p.y + 0.42), p.z + 2.50), [when, p])
-			note(name + " / glass", in_drum(p, Vector3(-4.42, 0, 0.18), 0.48, 1.29), [when, p])
+			note(name + " / glass", in_drum(p, Vector3(-4.95, 0, -1.30), 0.48, 1.29), [when, p])
 			for i in 2:
 				note(name + " / salt", in_drum(p, Vector3(1.55 + i * 0.48, 0, -1.75 + i * 0.10), 0.18, 0.65), [when, p])
 			for plate: Node3D in bar.plates:

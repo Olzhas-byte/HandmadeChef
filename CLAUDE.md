@@ -15,7 +15,7 @@
 
 ## Команды
 
-- `bash scripts/check.sh`: импорт и проверки, перед каждым push. Части идут рядом; одна часть: `... tools/test.gd -- walk`.
+- `bash scripts/check.sh`: импорт и проверки, перед каждым push. Части идут рядом; одна часть: `... tools/test.gd -- walk`. `tools/touching.gd` по кадрам ищет, где рука, нож, еда или вещь вошли друг в друга (`-- carrot`, `-- borscht`, `-- thomas`); допуск — `DEEPEST` в `tools/touch.gd`.
 - `bash scripts/shot.sh build/kitchen.png`: нарисовать сцену без видеокарты. Картинку открыть и посмотреть самому, прежде чем говорить, что всё хорошо.
 - `bash scripts/shot.sh build/a.png play salad bowl,praise`: сыграть блюдо «пальцем» и сохранить кадры. Весь борщ идёт минуты две, поэтому выбирать нужные кадры последним словом и запускать в фоне.
 - `bash scripts/shot.sh build/a.png feel carrot,tomato`: крупные планы нарезки на свободной доске; `produce` вместо `feel` перерисовывает картинки овощей.
@@ -37,6 +37,7 @@
 - `game/night.gd`: порядок ночи с гостем; `game/story.gd`: его слова и память; `game/counter.gd`: стойка и как гость ест; `game/looks.gd`: руки, одежда и вещи каждого гостя; `game/talk.gd`: реплики и затемнение.
 - `game/recipes.gd`, `game/guests.gd`, `game/taste.gd`: блюда, пожелания, оценка.
 - Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, фон `tools/paint_room.py` и `tools/paint_street.py` (с `hospital` — улица Эммы), звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
+- Аниме-вид (проба, ждёт решения владельца): свет в две ступени `game/shaders/toon.gdshaderinc`, контур `game/shaders/ink.gdshader`, свет комнаты `_light()` в `kitchen.gd`.
 - `tools/`: проверки и снимок, в приложение не попадают.
 
 ## Правила

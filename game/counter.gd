@@ -165,8 +165,8 @@ func _room() -> void:
 			stool.add_child(Shapes.limb(Vector3(side * 1.12, 1.42, 0.30), Vector3(side * 1.0, -2.0, 0.5), 0.10, dark))
 	# A warm lamp over the counter and the neon of the sign on the wet glass.
 	var lamp := SpotLight3D.new()
-	lamp.light_color = Color("ffc58a")
-	lamp.light_energy = 2.6
+	lamp.light_color = Color("ffd6ae")
+	lamp.light_energy = 3.3
 	lamp.spot_range = 15.0
 	lamp.spot_angle = 46.0
 	lamp.spot_angle_attenuation = 1.3
@@ -202,7 +202,7 @@ func _things() -> void:
 	clear.metallic_specular = 0.9
 	clear.rim_enabled = true
 	clear.rim = 0.7
-	for at: Vector3 in [Vector3(-4.42, 0, 0.18)]:
+	for at: Vector3 in [Vector3(-4.95, 0, -1.30)]:
 		_put(Shapes.blob(Vector2(1.5, 1.4), 0.6, 0.3), at + Vector3(0.04, 0.006, 0.04))
 		var side: Array[Vector2] = [Vector2(0, 0.02), Vector2(0.36, 0.02), Vector2(0.42, 0.08), Vector2(0.47, 1.25), Vector2(0.485, 1.27), Vector2(0.47, 1.29), Vector2(0.44, 1.25), Vector2(0.39, 0.12), Vector2(0, 0.10)]
 		_put(Shapes.lathe(Shapes.smooth(side), clear, 48), at)

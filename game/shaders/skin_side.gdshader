@@ -25,7 +25,7 @@ void fragment() {
 		rough = 0.36 + mottled * 0.12 + crease * 0.3;
 		edge_tint = vec3(1.0, 0.25, 0.03) * 0.10;
 	} else if (kind == 1) { // peeled beet: smooth, dark, wet
-		colour = mix(vec3(0.17, 0.006, 0.035), vec3(0.27, 0.012, 0.055), mottled) * (0.9 + fine * 0.2);
+		colour = mix(vec3(0.30, 0.012, 0.075), vec3(0.38, 0.020, 0.095), mottled) * (0.9 + fine * 0.2);
 		rough = 0.24 + fine * 0.15;
 		edge_tint = vec3(0.5, 0.02, 0.10) * 0.12;
 	} else if (kind == 2) { // peeled potato with the marks of a peeler

@@ -2,8 +2,8 @@ shader_type spatial;
 // Soft skin: light wraps around the form and turns rosy where it fades, like real skin does.
 uniform float gloss = 0.55;
 uniform float shine = 0.16;
-uniform vec3 young = vec3(0.92, 0.62, 0.48);
-uniform vec3 old = vec3(0.80, 0.49, 0.36);
+uniform vec3 young = vec3(0.90, 0.585, 0.465);
+uniform vec3 old = vec3(0.74, 0.50, 0.375);
 uniform float age = 0.0; // 1: thin old skin with spots and more lines
 varying vec3 spot;
 
@@ -25,7 +25,7 @@ void fragment() {
 	// Clean skin: no pores and no veins, only a blush where the painted skin is redder.
 	float blush = smoothstep(1.7, 2.6, COLOR.r / max(COLOR.g, 0.01));
 	vec3 colour = mix(young, old, age);
-	colour = mix(colour, colour * vec3(1.0, 0.80, 0.76), blush * 0.7);
+	colour = mix(colour, colour * vec3(1.0, 0.80, 0.76), blush * mix(0.45, 0.10, age));
 	float s = (UV.x - 0.5) / 4.0;
 	float fold = exp(-pow(s / 0.0045, 2.0)) * UV.y;
 	colour *= mix(vec3(1.0), vec3(0.80, 0.58, 0.52), fold * mix(0.25, 0.8, age));
@@ -33,7 +33,7 @@ void fragment() {
 	colour = mix(colour, vec3(1.0, 0.90, 0.84), plate * smoothstep(0.93, 0.95, UV2.y + 0.05 * across * across));
 	colour *= mix(vec3(1.0), vec3(0.90, 0.74, 0.70), rim);
 	ALBEDO = colour;
-	ROUGHNESS = mix(0.9, 0.2, plate);
+	ROUGHNESS = mix(0.9, 0.6, plate);
 }
 
 #include "toon.gdshaderinc"

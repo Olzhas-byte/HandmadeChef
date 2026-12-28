@@ -3,6 +3,7 @@ extends CanvasLayer
 ## 2 units of this layout are 1 pt on an iPhone, so nothing to press is smaller than 88 units.
 
 signal into_pot
+signal leave_out
 signal done_boiling
 signal give
 signal again
@@ -47,6 +48,9 @@ var _plates := 1
 var _hint := PanelContainer.new()
 var _hint_text := Label.new()
 var _action := Button.new()
+## Only for guests at the counter: this vegetable does not go into the dish.
+var _without := Button.new()
+var _may_leave_out := false
 var _book_button := Button.new()
 ## Who the player is by now: a rank and the way to the next one.
 var _rank := PanelContainer.new()
@@ -84,6 +88,12 @@ func _ready() -> void:
 	_action.custom_minimum_size = Vector2(300, 112)
 	_area.add_child(_action)
 	_action.pressed.connect(func() -> void: _pending.emit())
+	_style_button(_without, false)
+	_without.text = "Не класть"
+	_without.custom_minimum_size = Vector2(230, 92)
+	_without.visible = false
+	_area.add_child(_without)
+	_without.pressed.connect(func() -> void: leave_out.emit())
 	_style_button(_book_button, false)
 	_book_button.text = "Мои блюда"
 	_book_button.custom_minimum_size = Vector2(264, 88)
@@ -127,6 +137,8 @@ func _arrange() -> void:
 	_title.position = Vector2((safe.size.x - _title.size.x) / 2, 14)
 	_action.reset_size()
 	_action.position = safe.size - _action.size - Vector2(8, 6)
+	_without.reset_size()
+	_without.position = Vector2(4, safe.size.y - _without.size.y - 6)
 	_book_button.reset_size()
 	_book_button.position = Vector2(safe.size.x - _book_button.size.x, 0)
 	_play_button.reset_size()
@@ -237,7 +249,7 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_book_button.visible = true
 	_play_button.visible = true
 	_night_button.visible = true
-	_night_words.text = "%s · %s" % [Story.THOMAS.title, Story.THOMAS.guest]
+	_night_words.text = "Две ночи: %s и %s" % [Story.THOMAS.guest, Story.EMMA.guest]
 	_count.visible = false
 	if _tray:
 		_tray.queue_free()
@@ -423,6 +435,7 @@ func _make_night_button() -> void:
 ## The scene is somewhere else.
 func leave() -> void:
 	_hide_choice()
+	_without.visible = false
 	visible = false
 
 
@@ -455,6 +468,7 @@ func start(recipe: Dictionary, guest: Dictionary, portions := 1) -> void:
 		var label := _label(words, 28, INK)
 		label.position = Vector2(70, y - 5)
 		paper.add_child(label)
+		row.set_meta("words", label)
 		_rows.append(row)
 		y += 42
 	for line in [[guest.guest + ":", FAINT], ["«%s»" % guest.get("slip", Guests.WISHES[guest.wish].slip), RED]]:
@@ -471,6 +485,8 @@ func start(recipe: Dictionary, guest: Dictionary, portions := 1) -> void:
 	_boil.visible = false
 	_book_button.visible = true
 	_into = recipe.into
+	_may_leave_out = guest.get("choosy", false)
+	_without.visible = false
 
 
 func _label(words: String, size: int, tone: Color) -> Label:
@@ -492,6 +508,7 @@ func _tick(count: int) -> void:
 func show_cutting(step: int, first: bool) -> void:
 	_tick(step)
 	_offer("", Signal())
+	_without.visible = _may_leave_out
 	if first:
 		say("Проведи пальцем поперёк — там и разрежет")
 	else:
@@ -504,7 +521,21 @@ func cut_done(_pieces: int) -> void:
 		_offer(_into, into_pot)
 
 
+## The line on the order is crossed out.
+func left_out(step: int) -> void:
+	_rows[step].visible = false
+	var words: Label = _rows[step].get_meta("words")
+	words.modulate.a = 0.40
+	var line := ColorRect.new()
+	line.color = INK
+	line.position = Vector2(-4, words.size.y * 0.54)
+	line.size = Vector2(words.size.x + 8, 3)
+	words.add_child(line)
+	_without.visible = false
+
+
 func show_dropping() -> void:
+	_without.visible = false
 	_offer("", Signal())
 	say("")
 

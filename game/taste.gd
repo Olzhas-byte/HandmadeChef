@@ -14,7 +14,7 @@ static func speed(heat: float, thickness: float) -> float:
 
 ## `pieces` need `thick()` and `done`. `wish` is a key of Guests.WISHES. Returns stars (1 to 3) and what the guest says.
 static func judge(pieces: Array, spills: int, recipe := {"heat": true}, wish := "any", eggs := []) -> Dictionary:
-	if pieces.is_empty():
+	if pieces.is_empty() and eggs.is_empty():
 		return {"stars": 1, "words": "Очень лёгкое блюдо. Почти воздух!", "even": 0.0, "good": 0.0, "mean": 0.0}
 	var mean := 0.0
 	var raw := 0
@@ -25,16 +25,18 @@ static func judge(pieces: Array, spills: int, recipe := {"heat": true}, wish := 
 		thickest = maxf(thickest, piece.thick())
 		raw += 1 if piece.done < RAW else 0
 		soft += 1 if piece.done > SOFT else 0
-	mean /= pieces.size()
+	# Plain eggs with nothing in them are a dish too.
+	var many := maxi(pieces.size(), 1)
+	mean = mean / many if pieces.size() else 0.3
 	var spread := 0.0
 	for piece in pieces:
 		spread += absf(piece.thick() - mean) / mean
-	var even := clampf(1.0 - spread / pieces.size(), 0.0, 1.0)
+	var even := clampf(1.0 - spread / many, 0.0, 1.0)
 	# Eggs matter as much as everything else in the pan.
 	for egg in eggs:
-		raw += roundi(pieces.size() / float(eggs.size())) if egg.done < RAW else 0
-		soft += roundi(pieces.size() / float(eggs.size())) if egg.done > SOFT else 0
-	var good := 1.0 - float(raw + soft) / (pieces.size() * (1 if eggs.is_empty() else 2)) if recipe.heat else 1.0
+		raw += maxi(roundi(many / float(eggs.size())), 1) if egg.done < RAW else 0
+		soft += maxi(roundi(many / float(eggs.size())), 1) if egg.done > SOFT else 0
+	var good := maxf(1.0 - float(raw + soft) / (many * (1 if eggs.is_empty() else 2)), 0.0) if recipe.heat else 1.0
 	var score := good * 0.65 + even * 0.45 - spills * 0.12
 	var stars := 3 if score > 0.82 else (2 if score > 0.5 else 1)
 	var pleased := Guests.pleased(wish, mean, even)

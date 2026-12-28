@@ -180,3 +180,10 @@ for start in rng.integers(0, len(rain), 260):
     np.add.at(rain, (start + np.arange(len(one))) % len(rain), one)
 save("rain", rain, 0.55)
 print(*sorted(p.name for p in OUT.glob("*.wav")))
+# A phone that lies on wood and trembles: two long buzzes with a rattle of the glass.
+t = time(1.5)
+on = ((t < 0.5) | ((t > 0.75) & (t < 1.25))).astype(float)
+on = np.convolve(on, np.ones(400) / 400, mode="same")
+hum = np.sign(np.sin(2 * np.pi * 158 * t)) * 0.5 + np.sin(2 * np.pi * 158 * t) + 0.35 * np.sin(2 * np.pi * 474 * t + 0.4)
+rattle = band(1.5, 1400, 5200) * np.maximum(np.sin(2 * np.pi * 79 * t), 0) ** 6
+save("phone", ending(on * (hum * 0.5 + rattle * 0.9)), 0.30)

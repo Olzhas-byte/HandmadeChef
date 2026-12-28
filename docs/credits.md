@@ -9,7 +9,7 @@
 Всё остальное сделано кодом в этом репозитории:
 
 - модели и материалы — `game/*.gd`, `game/shaders`;
-- поза рук повара и Томаса, цвет кожи, складки и ногти — `tools/pose_hands.py`, `tools/save_hands.gd`;
+- поза рук повара, Томаса и Эммы, цвет кожи, складки и ногти — `tools/pose_hands.py`, `tools/save_hands.gd`;
 - картинки блюд на карточках сняты в самой игре — `tools/shot.gd`, слово `icon`;
 - фон кухни — `tools/paint_room.py`, ночная улица за стойкой — `tools/paint_street.py`;
 - звуки — `tools/make_sounds.py`;

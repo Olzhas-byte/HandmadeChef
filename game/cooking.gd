@@ -109,6 +109,8 @@ var free := false
 ## How many plates the guest has asked for, and those that are ready.
 var portions := 1
 var plates := []
+## The dish goes to the counter and not into the hands of an ordinary guest.
+var to_counter := false
 var _trail := PackedVector3Array()
 var _camera_tween: Tween
 var _sour := 0
@@ -154,6 +156,7 @@ func _ready() -> void:
 	ui.sound = sound
 	add_child(ui)
 	ui.into_pot.connect(send_to_pot)
+	ui.leave_out.connect(leave_out)
 	ui.done_boiling.connect(serve)
 	ui.give.connect(praise)
 	ui.again.connect(restart)
@@ -168,6 +171,7 @@ func restart() -> void:
 	_clear()
 	free = false
 	portions = 1
+	to_counter = false
 	recipe = Recipes.find("borscht")
 	phase = Phase.LOOK
 	hands.visible = true
@@ -203,6 +207,7 @@ func leave_kitchen() -> void:
 func start_order(id: String, from: Dictionary, count: int) -> void:
 	_see("room", 0.0)
 	portions = count
+	to_counter = true
 	plates.clear()
 	ui.visible = true
 	_take(id, from)
@@ -648,12 +653,32 @@ func send_to_pot() -> void:
 	await get_tree().create_timer(wait + 2.3).timeout
 	if phase != Phase.DROP:
 		return
+	_next_step()
+
+
+func _next_step() -> void:
 	step += 1
 	if step < recipe.order.size():
 		_lay(recipe.order[step])
 		_begin_cutting()
 	else:
 		_begin_boiling()
+
+
+## This vegetable stays out of the dish. Nobody says when that is wise: the guest did, once.
+func leave_out() -> void:
+	if phase != Phase.CUT or free or not to_counter:
+		return
+	for piece in pieces:
+		piece.queue_free()
+	pieces.clear()
+	_bites.clear()
+	held = null
+	_greens = null
+	_guide.visible = false
+	mess.sweep()
+	ui.left_out(step)
+	_next_step()
 
 
 func _ware() -> Dictionary:
@@ -1117,7 +1142,7 @@ func _top_at(flat: Vector2) -> float:
 func praise() -> void:
 	if phase != Phase.SERVE:
 		return
-	if portions > 1:
+	if to_counter:
 		_set_aside()
 		return
 	phase = Phase.PRAISE
@@ -1145,18 +1170,24 @@ func _set_aside() -> void:
 	var reasons := []
 	for piece in in_bowl:
 		var body := piece.body
-		var why := Story.refusal(piece.done, piece.thick())
+		var why := Story.refusal(piece.done, piece.thick(), piece.kind, guest.get("hates", []))
 		body.reparent(bowl, true)
 		body.set_meta("centre", piece.centre)
-		body.set_meta("leave", why != "")
+		body.set_meta("why", why)
+		body.set_meta("kind", piece.kind)
 		if why != "":
 			reasons.append(why)
 		still.append(body)
 		piece.queue_free()
 	in_bowl.clear()
 	bowl.set_meta("pieces", still)
+	for egg in eggs:
+		egg.reparent(bowl, true)
+	bowl.set_meta("eggs", eggs.duplicate())
+	var fried := eggs.map(func(egg: Egg) -> float: return egg.done)
+	eggs.clear()
 	remove_child(bowl)
-	plates.append({"node": bowl, "opinion": opinion, "reasons": reasons})
+	plates.append({"node": bowl, "opinion": opinion, "reasons": reasons, "eggs": fried})
 	bowl = null
 	sound.play(Sound.PLATE, -6.0)
 	if plates.size() < portions:

@@ -17,14 +17,46 @@ const THOMAS := {
 }
 
 
+const EMMA := {
+	"title": "Ночь вторая", "when": "Понедельник, 03:20. Напротив горят окна больницы.", "guest": "Эмма", "dish": "eggs", "slip": "самое простое", "hates": ["onion"],
+	"hello": ["Открыто! На всей улице — вы да наш приёмный покой.", "В столовой сегодня был луковый пирог. А лук я не ем. Так что ужинала я кофе.", "Можно яичницу? Самую простую."],
+	"ask": ["Тяжёлая смена?", "Сейчас будет"],
+	"answer": ["Двадцать шесть часов. Дальше я перестала считать.", "Самое понятное, что мне сказали за сутки."],
+	"yawn": "Я только на секунду закрою глаза…",
+	"sleep": "Уснула. Вилку не выпустила.",
+	"care": ["Разбудить", "Пусть поспит"],
+	"woken": ["Я не сплю! Я медленно моргаю.", "Спасибо. Если бы проспала вызов, моргал бы заведующий."],
+	"slept": "Сорок минут спустя",
+	"after_sleep": ["Который час?! …Сорок минут. И вы меня не разбудили.", "За эти сутки меня впервые никто не дёргал. Я запомню."],
+	"bye": ["Половину не осилила. Это не вы. Это я уже не помню, как едят.", "Мне пора обратно. Сколько с меня?"],
+	"forgot": "А бейдж забыла. Вместо фото на нём яичница.",
+	"end": "Оставить на полке", "after": "Эмма вернётся за бейджем",
+}
+
+
 ## Why a piece is left on the plate, or "" when it is eaten.
-static func refusal(done: float, thick: float) -> String:
+static func refusal(done: float, thick: float, kind := "", hates := []) -> String:
+	if kind in hates:
+		return "hated"
 	if done < Taste.RAW:
 		return "raw"
 	return "big" if thick > 0.8 else ""
 
 
-## What he says about the cooking while he eats: his own words, not the usual ones of the guests.
+## What Emma says after the first bites. `eggs` are how far each egg is done.
+static func emma_says(opinion: Dictionary, reasons: Array, eggs: Array) -> String:
+	if "hated" in reasons:
+		return "Лук… Ничего. Я его в сторонку, он не обидится."
+	if eggs.any(func(done: float) -> bool: return done < Taste.RAW):
+		return "Белок ещё живой. Пульс есть. Ем."
+	if eggs.any(func(done: float) -> bool: return done > Taste.SOFT):
+		return "Корочка! В столовой за такую дерутся."
+	if reasons.count("raw") > 2:
+		return "Помидор бодрый. Бодрее меня."
+	return "Без лука. Я же сказала это между делом… А вы запомнили."
+
+
+## What Thomas says about the cooking while he eats: his own words, not the usual ones of the guests.
 static func verdict(opinion: Dictionary, reasons: Array) -> String:
 	if reasons.count("raw") > 2:
 		return "Хрустит. Ничего, зубы пока свои."
@@ -37,6 +69,14 @@ static func verdict(opinion: Dictionary, reasons: Array) -> String:
 	if opinion.even > 0.78:
 		return "Ровно режете. Значит, не спешите. Редкость в этом городе."
 	return "Вот это уже похоже на ужин."
+
+
+## Half of Emma's supper is left, and the onion lies apart.
+static func half_left(reasons: Array) -> String:
+	var onion := reasons.count("hated")
+	if onion == 0:
+		return "Осталась ровно половина. Сил хватило только на неё."
+	return "Половина осталась. И лук отдельно, на краю: %s." % _pieces(onion)
 
 
 ## What the cook sees on the first plate afterwards.

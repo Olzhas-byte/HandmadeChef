@@ -23,6 +23,7 @@ const ORDER := [preload("res://game/sounds/order.wav")]
 const BELL := [preload("res://game/sounds/bell.wav")]
 const PLATE := [preload("res://game/sounds/plate.wav")]
 const FORK := [preload("res://game/sounds/fork.wav")]
+const PHONE := [preload("res://game/sounds/phone.wav")]
 
 var sound_on := true
 var buzz_on := true

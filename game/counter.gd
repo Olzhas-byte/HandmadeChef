@@ -1,10 +1,11 @@
 extends Node3D
 ## The other side of the kitchen: a wooden counter at the window, where the guest sits. The top is at y = 0,
-## the cook looks towards -Z, the guest faces the cook. His face is never shown: hands, coat and things tell enough.
+## the cook looks towards -Z, the guest faces the cook. Faces are never shown: hands, clothes and things tell enough, see looks.gd.
 
 signal bitten
 
 const Shapes := preload("res://game/shapes.gd")
+const Looks := preload("res://game/looks.gd")
 const Wood := preload("res://game/shaders/wood.gdshader")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
@@ -15,6 +16,7 @@ const VIEWS := {
 	"guest": [Vector3(0.10, 3.45, 5.70), Vector3(0.10, 0.72, -0.9), 41.0],
 	"first": [Vector3(-1.70, 3.10, 3.05), Vector3(-1.70, 0.15, 0.55), 40.0],
 	"second": [Vector3(2.10, 2.55, 3.55), Vector3(2.10, 0.35, 0.40), 42.0],
+	"badge": [Vector3(1.75, 2.75, 3.35), Vector3(1.75, 0.0, 0.95), 34.0],
 }
 const PLACES := [Vector3(-1.70, 0, 0.75), Vector3(2.10, 0, 0.75)]
 const SEAT := Vector3(-1.70, 0, -2.3)
@@ -29,19 +31,30 @@ const REST_ARM := Vector3(-0.42, 0.47, 2.22)
 const FORK_ARM := Vector3(0.62, 0.62, 2.18)
 const MOUTH := Vector3(0.35, 4.6, 0.2)
 const BITES := 7
+const BADGE := Vector3(2.30, 0, 1.22)
 ## From the hand that holds the fork to its tines.
 const TINES := Vector3(-0.02, -0.30, -1.55)
 
 var plates: Array[Node3D] = []
 var guest := Node3D.new()
-var hat := Node3D.new()
+## What the guest has laid on the counter, and what is left there when the guest has gone.
+var belongings := Node3D.new()
+var badge: Node3D
+var who := ""
 var _hands := []
-var _fork_hand := Node3D.new()
-var _fork := fork()
+var _glass: MeshInstance3D
+var _second: Array[Node3D] = []
+## What has rolled off a plate and lies on the wood.
+var _loose: Array[Node3D] = []
+var _look: Dictionary
+## The guest has fallen asleep: slow breath, no small movements.
+var _asleep := 0.0
+var _fork_hand: Node3D
+var _fork := Looks.fork()
 var _fork_home := Transform3D.IDENTITY
 var _patting: Tween
-var _calm_right := Node3D.new()
-var _left := Node3D.new()
+var _calm_right: Node3D
+var _left: Node3D
 var _left_goal := LEFT_REST
 var _right_goal := RIGHT_REST
 var _fork_turn := Vector3.ZERO
@@ -54,7 +67,7 @@ var _time := 0.0
 func _ready() -> void:
 	_room()
 	_things()
-	_make_guest()
+	invite("thomas")
 	_fork_home = _fork.transform
 	guest.visible = false
 
@@ -77,6 +90,7 @@ func _room() -> void:
 	glass.material_override = Shapes.shaded(preload("res://game/shaders/rain.gdshader"), {"picture": preload("res://game/textures/street.webp"), "bright": 0.62})
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(glass, Vector3(0.6, 1.9, -8.2))
+	_glass = glass
 	var frame := Shapes.shaded(Wood, {"light_tone": Color("2b1a11"), "dark_tone": Color("170d08"), "gloss": 0.4})
 	for x: float in [-6.2, 0.35, 6.9]:
 		_put(Shapes.rounded_box(Vector3(0.34, 12.0, 0.4), 0.05, frame), Vector3(x, 2.0, -7.9))
@@ -119,10 +133,12 @@ func _things() -> void:
 	for i in 2:
 		var at: Vector3 = PLACES[i]
 		var linen := Shapes.shaded(Cloth, {"tone": Color("6d6a68")})
-		_put(Shapes.stack([[0.36, 1.05, 0.05, 0.0], [0.37, 1.06, 0.05, 0.03], [0.36, 1.05, 0.05, 0.045]], linen), at + Vector3(1.62 if i == 1 else -1.62, 0, 0.28), Vector3(0, -3, 0))
+		var napkin := _put(Shapes.stack([[0.36, 1.05, 0.05, 0.0], [0.37, 1.06, 0.05, 0.03], [0.36, 1.05, 0.05, 0.045]], linen), at + Vector3(1.62 if i == 1 else -1.62, 0, 0.28), Vector3(0, -3, 0))
+		if i == 1:
+			_second.append(napkin)
 	# Forks lie as the cook has laid them. The second one stays where it is.
 	_put(_fork, PLACES[0] + Vector3(-1.62, 0.13, -0.05), Vector3(0, 177, 0))
-	_put(fork(), PLACES[1] + Vector3(1.62, 0.13, -0.05), Vector3(0, 177, 0))
+	_second.append(_put(Looks.fork(), PLACES[1] + Vector3(1.62, 0.13, -0.05), Vector3(0, 177, 0)))
 	# Water, salt and pepper between the two places.
 	var clear := Shapes.paint(Color(0.80, 0.88, 1.0, 0.20), 0.03)
 	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -145,82 +161,70 @@ func _things() -> void:
 		_put(Shapes.lathe(Shapes.smooth(jar), Shapes.paint(Color("e6ddcf") if i == 0 else Color("2c211b"), 0.25), 40), at)
 		var cap: Array[Vector2] = [Vector2(0.16, 0.46), Vector2(0.165, 0.52), Vector2(0.12, 0.62), Vector2(0, 0.65)]
 		_put(Shapes.lathe(Shapes.smooth(cap), tin, 40), at)
-	_hat()
-
-
-## A felt hat that has seen some rain: a crease along the crown, two pinches in front, the brim turned down before the eyes.
-func _hat() -> void:
-	var felt := Shapes.shaded(Cloth, {"tone": Color("463c36")})
-	var brim := func(u: float, v: float) -> Vector3:
-		var angle := u * TAU
-		var under := v > 0.5
-		var t := 1.0 - absf(v * 2.0 - 1.0)
-		var r := lerpf(1.02, 1.78, t)
-		var y := 0.13 + t * t * (0.13 * pow(sin(angle), 2.0) - 0.10 * maxf(cos(angle), 0.0) + 0.10 * maxf(-cos(angle), 0.0))
-		return Vector3(cos(angle) * r * 1.08, y - (0.035 if under else 0.0), sin(angle) * r * 0.94)
-	hat.add_child(_sheet(brim, felt, 96, 30))
-	var crown := func(u: float, v: float) -> Vector3:
-		var angle := u * TAU
-		var side := minf(v / 0.62, 1.0)
-		var over := clampf((v - 0.62) / 0.38, 0.0, 1.0)
-		var r := (1.08 - 0.20 * side) * cos(over * PI / 2)
-		var x := cos(angle) * r * 1.10
-		var z := sin(angle) * r * 0.92
-		var y := 0.12 + side * 1.02 + 0.26 * sin(over * PI / 2)
-		# The crease, and the pinches on both sides of the front.
-		y -= 0.34 * smoothstep(0.55, 1.0, v) * exp(-pow(z / 0.30, 2.0)) * smoothstep(-1.1, -0.3, x)
-		z *= 1.0 - 0.30 * exp(-pow((x - 0.62) / 0.30, 2.0)) * smoothstep(0.25, 0.75, v)
-		return Vector3(x, y, z)
-	hat.add_child(_sheet(crown, felt, 96, 70))
-	var band := func(u: float, v: float) -> Vector3:
-		var angle := u * TAU
-		var r := 1.10 - 0.055 * v + 0.012 * sin(v * PI)
-		return Vector3(cos(angle) * r * 1.10, 0.14 + v * 0.27, sin(angle) * r * 0.93)
-	hat.add_child(_sheet(band, Shapes.shaded(Cloth, {"tone": Color("17110f")}), 96, 6))
-	hat.scale = Vector3.ONE * 0.90
-	hat.add_child(Shapes.blob(Vector2(4.8, 4.2), 0.8, 0.5))
-	hat.get_child(-1).position = Vector3(0.05, 0.01, 0.1)
-	_put(hat, Vector3(4.45, 0, -1.25), Vector3(0, -118, 0))
-
-
-## Its neck runs along -Z from the hand, the tines at the end.
-static func fork() -> Node3D:
-	var node := Node3D.new()
-	var steel := Shapes.shaded(Steel, {"tone": Color("d9d5d0"), "rough": 0.16, "brushing": 0.15})
-	var neck: Array[Vector3] = [Vector3(0, 0.02, 0.85), Vector3(0, 0.03, 0.4), Vector3(0, 0.0, -0.3), Vector3(0, -0.02, -0.85)]
-	node.add_child(Shapes.rope(neck, 0.055, steel, 0.035))
-	var palm: Array[Vector3] = [Vector3(0, -0.02, -0.80), Vector3(0, -0.06, -0.98), Vector3(0, -0.10, -1.10)]
-	var plate := Shapes.rope(palm, 0.05, steel, 0.13)
-	node.add_child(plate)
-	for i in 4:
-		var x := (i - 1.5) * 0.075
-		var tine: Array[Vector3] = [Vector3(x * 0.8, -0.09, -1.06), Vector3(x, -0.13, -1.25), Vector3(x, -0.12, -1.42), Vector3(x, -0.07, -1.58)]
-		node.add_child(Shapes.rope(tine, 0.022, steel, 0.012))
-	return node
 
 
 # --- The guest ----------------------------------------------------------------------------------
 
+## Another guest: other hands, clothes and things, and another street behind the window.
+func invite(name: String) -> void:
+	if who == name:
+		return
+	who = name
+	_look = Looks.GUESTS[who]
+	for child in guest.get_children():
+		child.free()
+	_hands.clear()
+	belongings.free()
+	if badge:
+		badge.free()
+		badge = null
+	_glass.material_override.set_shader_parameter("picture", _look.street)
+	for thing in _second:
+		thing.visible = _look.places > 1
+	belongings = Looks.belongings(who)
+	add_child(belongings)
+	if who == "emma":
+		badge = _put(Looks.badge(), BADGE, Vector3(0, 9, 0))
+	_make_guest()
+
+
 func _make_guest() -> void:
 	guest.position = SEAT
 	guest.rotation.y = PI
-	add_child(guest)
-	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"age": 1.0, "gloss": 0.62})
-	var rest: Mesh = preload("res://game/models/thomas_left_hand.res")
-	var coat := Shapes.shaded(Cloth, {"tone": Color("2a303c")})
-	for part in [[_left, rest, 1.0], [_calm_right, rest, -1.0], [_fork_hand, preload("res://game/models/thomas_right_hand.res"), 1.0]]:
+	if not guest.is_inside_tree():
+		add_child(guest)
+	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"age": _look.age, "gloss": 0.62 if _look.age > 0.5 else 0.55})
+	_left = Node3D.new()
+	_calm_right = Node3D.new()
+	_fork_hand = Node3D.new()
+	for part in [[_left, _look.rest, 1.0], [_calm_right, _look.rest, -1.0], [_fork_hand, _look.fork, 1.0]]:
 		var hand := MeshInstance3D.new()
 		hand.mesh = part[1]
 		hand.set_surface_override_material(0, skin)
 		hand.scale.x = part[2]
+		part[0].scale = Vector3.ONE * _look.size
 		part[0].add_child(hand)
 		guest.add_child(part[0])
 	_fork_hand.visible = false
-	var held := fork()
+	var held := Looks.fork()
 	held.position = Vector3(-0.02, 0.0, 0.05)
 	held.rotation_degrees = Vector3(-6, 0, 180)
 	_fork_hand.add_child(held)
-	# An old wedding ring on the left hand.
+	if _look.ring:
+		_left.add_child(_ring())
+	for side: float in [-1.0, 1.0]:
+		var sleeve := Looks.sleeve(who, FORE)
+		guest.add_child(sleeve)
+		var upper := Shapes.tube(-0.3, UPPER + 0.2, func(z: float, angle: float) -> float:
+			return (0.60 + 0.05 * z + 0.05 * sin(z * 5.0 + sin(angle) * 2.0)) * lerpf(1.0, _look.broad, 0.5), Shapes.shaded(Cloth, {"tone": _look.coat, "knit": Vector2(50, 46) if who == "emma" else Vector2.ZERO}), 60, 48)
+		guest.add_child(upper)
+		_hands.append([side, sleeve, upper])
+	guest.add_child(Looks.body(who))
+	_place_arms()
+
+
+## An old wedding ring on the left hand.
+func _ring() -> Node3D:
 	var ring := MeshInstance3D.new()
 	var band := TorusMesh.new()
 	band.inner_radius = 0.108
@@ -231,90 +235,7 @@ func _make_guest() -> void:
 	var to := Vector3(-0.200, 0.441, -0.156)
 	ring.position = from.lerp(to, 0.52) + Vector3(0, -0.015, 0)
 	ring.quaternion = Quaternion(Vector3.UP, (to - from).normalized())
-	_left.add_child(ring)
-	for side: float in [-1.0, 1.0]:
-		var sleeve := _sleeve(coat)
-		guest.add_child(sleeve)
-		var upper := Shapes.tube(-0.3, UPPER + 0.2, func(z: float, angle: float) -> float:
-			return 0.60 + 0.05 * z + 0.05 * sin(z * 5.0 + sin(angle) * 2.0), coat, 40, 40)
-		guest.add_child(upper)
-		_hands.append([side, sleeve, upper])
-	_body(coat)
-	_place_arms()
-
-
-func _sleeve(coat: Material) -> Node3D:
-	var arm := Node3D.new()
-	arm.add_child(Shapes.tube(0.0, FORE, func(z: float, angle: float) -> float:
-		var t := z / FORE
-		return 0.47 + 0.16 * t + 0.045 * smoothstep(0.05, 0.4, t) * (sin(z * 6.0 + sin(angle + 0.6) * 2.0) + 0.6 * sin(z * 11.0 - sin(angle * 2.0))) - 0.05 * smoothstep(0.03, 0.0, t), coat, 70, 48))
-	# The cuff of his jersey shows under the coat.
-	arm.add_child(Shapes.tube(-0.24, 0.06, func(z: float, angle: float) -> float:
-		return 0.362 + 0.007 * sin(angle * 30.0) + 0.03 * sqrt(maxf(0.0, 1.0 - pow((z + 0.09) / 0.16, 2.0))), Shapes.shaded(Cloth, {"tone": Color("a39c90")}), 16, 140))
-	return arm
-
-
-## Coat, jersey and buttons. Everything above the chest stays outside the picture.
-func _body(coat: Material) -> void:
-	var trunk := Node3D.new()
-	trunk.position = Vector3(0, -2.2, 2.75)
-	guest.add_child(trunk)
-	var wide := func(y: float) -> float:
-		return lerpf(2.15, 2.75, smoothstep(0.0, 5.5, y)) - 1.7 * smoothstep(6.0, 8.2, y)
-	var knit := Shapes.shaded(Cloth, {"tone": Color("a39c90")})
-	trunk.add_child(_sheet(func(u: float, v: float) -> Vector3:
-		var angle := lerpf(-0.95, 0.95, u)
-		var r: float = wide.call(v * 8.0) * 0.93 + 0.014 * sin(angle * 88.0)
-		return Vector3(sin(angle) * r, v * 8.0, -cos(angle) * r * 0.56), knit, 340, 40))
-	# How far from the middle of the chest the coat begins: closed below, open above.
-	var gap := func(y: float) -> float:
-		return 0.03 + 0.46 * pow(smoothstep(2.3, 7.4, y), 0.9)
-	for side: float in [-1.0, 1.0]:
-		var front := func(u: float, v: float) -> Vector3:
-			var y := v * 8.0
-			var off := lerpf(gap.call(y), PI, pow(u, 1.5))
-			var r: float = wide.call(y) * (1.0 - 0.10 * pow(1.0 - minf(u / 0.05, 1.0), 2.0))
-			r += 0.045 * sin(off * 6.0 + y * 0.8 + side) * smoothstep(0.6, 1.3, off) + 0.03 * sin(y * 2.4 + off * 3.0 * side)
-			return Vector3(side * sin(off) * r * 1.05, y, -cos(off) * r * 0.62)
-		trunk.add_child(_sheet(front, coat, 90, 60, side < 0.0))
-		# The lapel is a second layer that is folded back.
-		var lapel := func(u: float, v: float) -> Vector3:
-			var y := lerpf(2.45, 7.4, v)
-			var much := 0.50 * smoothstep(0.0, 0.62, v) * (1.0 - 0.45 * smoothstep(0.80, 0.84, v))
-			var off: float = gap.call(y) - 0.015 + much * u
-			var r: float = wide.call(y) + 0.02 + 0.10 * sqrt(sin(clampf(u, 0.0, 1.0) * PI * 0.93 + 0.05)) * smoothstep(0.0, 0.15, v)
-			return Vector3(side * sin(off) * r * 1.05, y, -cos(off) * r * 0.62)
-		trunk.add_child(_sheet(lapel, Shapes.shaded(Cloth, {"tone": Color("323947")}), 30, 90, side < 0.0))
-	for y: float in [2.35, 1.15]:
-		var button := Shapes.ball(0.13, Shapes.paint(Color("1a1412"), 0.25), Vector3(1, 1, 0.35))
-		button.position = Vector3(0.24, y, -wide.call(y) * 0.62 - 0.02)
-		trunk.add_child(button)
-
-
-## A soft sheet given by a formula: cloth that follows the body.
-static func _sheet(spot: Callable, material: Material, columns: int, rows: int, flip := false) -> MeshInstance3D:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var e := 0.002
-	for i in rows + 1:
-		for j in columns + 1:
-			var u := float(j) / columns
-			var v := float(i) / rows
-			var du: Vector3 = spot.call(minf(u + e, 1.0), v) - spot.call(maxf(u - e, 0.0), v)
-			var dv: Vector3 = spot.call(u, minf(v + e, 1.0)) - spot.call(u, maxf(v - e, 0.0))
-			var out := du.cross(dv).normalized()
-			tool.set_normal(out if flip else -out)
-			tool.set_uv(Vector2(u, v * 2.0))
-			tool.add_vertex(spot.call(u, v))
-	for i in rows:
-		for j in columns:
-			var a := i * (columns + 1) + j
-			var corners := [a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1]
-			if flip:
-				corners.reverse()
-			for index in corners:
-				tool.add_index(index)
-	return Shapes._instance(tool, material)
+	return ring
 
 
 ## Elbows are found from shoulders and wrists, as in a real arm.
@@ -324,7 +245,7 @@ func _place_arms() -> void:
 		var hand: Node3D = _left if side < 0.0 else (_fork_hand if _fork_hand.visible else _calm_right)
 		var arm := REST_ARM if side < 0.0 else (FORK_ARM if _fork_hand.visible else REST_ARM * Vector3(-1, 1, 1))
 		var wrist: Vector3 = hand.transform * arm
-		var shoulder := SHOULDER * Vector3(side, 1, 1)
+		var shoulder := SHOULDER * Vector3(side * _look.broad, 1, 1) - Vector3(0, 0.55, 0.25) * _asleep
 		var way := wrist - shoulder
 		var far := clampf(way.length(), 0.6, UPPER + FORE - 0.02)
 		way = way.normalized()
@@ -341,7 +262,7 @@ func _place_arms() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_time += delta
+	_time += delta * lerpf(1.0, 0.55, _asleep)
 	# He breathes, and his hands never lie quite still.
 	var sway := Vector3(0.012 * sin(_time * 0.9), 0.010 * maxf(sin(_time * 1.3), 0.0), 0.02 * sin(_time * 0.7))
 	var hidden := Vector3(0, -2.4, 2.9)
@@ -351,6 +272,8 @@ func _process(delta: float) -> void:
 	_calm_right.position = _calm_right.position.lerp(RIGHT_REST + hidden * _down + rise - sway, ease)
 	_fork_hand.position = _fork_hand.position.lerp(_right_goal, 1.0 - exp(-delta * 6.5))
 	_fork_hand.rotation = _fork_hand.rotation.lerp(_fork_turn, 1.0 - exp(-delta * 8.0))
+	guest.get_child(-1).position = Vector3(0, -2.2 + 0.02 * sin(_time * 1.3) - 0.30 * _asleep, 2.75 - 0.30 * _asleep)
+	guest.get_child(-1).rotation.x = -0.05 * _asleep
 	_place_arms()
 
 
@@ -378,9 +301,15 @@ func clear() -> void:
 	for plate in plates:
 		plate.queue_free()
 	plates.clear()
+	for piece in _loose:
+		piece.queue_free()
+	_loose.clear()
 	_steam.clear()
 	guest.visible = false
-	hat.visible = false
+	belongings.visible = false
+	_asleep = 0.0
+	if badge:
+		badge.visible = false
 	_fork.visible = true
 	_fork_hand.visible = false
 	_calm_right.visible = true
@@ -398,9 +327,13 @@ func come() -> void:
 	tween.tween_method(func(t: float) -> void:
 		guest.position = SEAT + Vector3(-9.0 * (1.0 - t), 0.10 * absf(sin(t * PI * 4.0)), -0.9 * (1.0 - smoothstep(0.7, 1.0, t))), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func() -> void:
-		hat.visible = true
-		hat.position.y = 1.2
-		create_tween().tween_property(hat, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN))
+		belongings.visible = true
+		belongings.position.y = 1.2
+		if badge:
+			badge.visible = true
+			badge.position.y = 1.2
+			create_tween().tween_property(badge, "position:y", 0.0, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		create_tween().tween_property(belongings, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN))
 	tween.tween_interval(0.5)
 	tween.tween_property(self, "_down", 0.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
@@ -409,8 +342,11 @@ func come() -> void:
 ## Already at the table, for the second half of the night.
 func sit() -> void:
 	guest.visible = true
-	hat.visible = true
-	hat.position.y = 0.0
+	belongings.visible = true
+	belongings.position.y = 0.0
+	if badge:
+		badge.visible = true
+		badge.position.y = 0.0
 	guest.position = SEAT
 	_down = 0.0
 	_left_goal = LEFT_REST
@@ -423,9 +359,10 @@ func leave() -> void:
 	_calm_right.visible = true
 	_calm_right.position = RIGHT_REST
 	_left_goal = LEFT_REST
+	_asleep = 0.0
 	var tween := create_tween()
 	tween.tween_property(self, "_down", 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(func() -> void: hat.visible = false)
+	tween.tween_callback(func() -> void: belongings.visible = false)
 	tween.tween_interval(0.3)
 	tween.tween_method(func(t: float) -> void:
 		guest.position = SEAT + Vector3(-9.0 * t, 0.10 * absf(sin(t * PI * 4.0)), -0.9 * smoothstep(0.0, 0.3, t)), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -489,43 +426,56 @@ func cool(seconds: float) -> void:
 			paint.set_shader_parameter("strength", t), 1.0, 0.0, seconds)
 
 
-## He eats what was really cut, bite after bite. What he cannot eat stays at the rim. `quick` skips the watching.
-func eat(quick := false) -> void:
+## The guest eats what was really cut, bite after bite. What is refused goes to the rim: onion that
+## was asked not to be there at once, raw and huge pieces in the end. `appetite` is how much is eaten.
+func eat(appetite := 1.0) -> void:
 	var plate := plates[0]
 	var food: Array[Node3D] = []
+	var picked: Array[Node3D] = []
 	var left: Array[Node3D] = []
 	for node: Node3D in plate.get_meta("pieces", []):
-		(left if node.get_meta("leave", false) else food).append(node)
+		var why: String = node.get_meta("why", "")
+		(food if why == "" else picked if why == "hated" else left).append(node)
 	food.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _middle(a).y > _middle(b).y)
-	var count := food.size()
-	if not quick:
-		_calm_right.visible = false
-		_fork.visible = false
-		_fork_hand.visible = true
-		_fork_hand.position = RIGHT_REST + Vector3(0, 0.6, 0)
-	for bite in BITES:
-		var share := float(bite + 1) / BITES
+	var eggs: Array = plate.get_meta("eggs", [])
+	var forkfuls := ceili(eggs.size() * 3 * appetite)
+	var bites := BITES if eggs.is_empty() else clampi(forkfuls, 3, 5)
+	var count := ceili(food.size() * appetite)
+	var eaten := 0
+	_calm_right.visible = false
+	_fork.visible = false
+	_fork_hand.visible = true
+	_fork_hand.position = RIGHT_REST + Vector3(0, 0.6, 0)
+	if picked.size():
+		await _pick_out(plate, picked)
+	for bite in bites:
+		var share := float(bite + 1) / bites
+		var egg: Node3D = eggs[bite / 3] if bite < forkfuls else null
+		var spot := Vector3(cos(bite * 2.4) * 0.4, 0.2, sin(bite * 2.4) * 0.4)
+		if egg:
+			# With an egg goes what lies on it or near it.
+			spot = egg.transform * egg.next_bite()
+			food.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _middle(a).distance_to(spot) < _middle(b).distance_to(spot))
 		var taken: Array[Node3D] = []
-		while count - food.size() < ceili(count * share) and food.size():
+		while eaten < ceili(count * share) and food.size():
 			taken.append(food.pop_front())
-		if quick:
-			for node in taken:
-				node.queue_free()
-		else:
-			var spot: Vector3 = _middle(taken[0]) if taken.size() else Vector3(0.1, 0.3, 0)
-			var angle := bite * 2.4
-			if taken.is_empty():
-				spot = Vector3(cos(angle) * 0.4, 0.2, sin(angle) * 0.4)
-			await _bite_at(plate, spot, taken)
-		_emptier(plate, share)
+			eaten += 1
+		if egg == null and taken.size():
+			spot = _middle(taken[0])
+		await _bite_at(plate, spot, taken, egg)
+		if eggs.is_empty():
+			_emptier(plate, share)
 		bitten.emit()
-	_push_aside(plate, left, 0.0 if quick else 0.5)
-	if not quick:
-		# The fork is laid down on the plate: he has finished.
-		_right_goal = guest.global_transform.affine_inverse() * plate.global_transform * Vector3(-0.55, 0, 0.2) - TINES + Vector3(0, 0.15, 0)
-		_fork_turn = Vector3(0, 0.25, 0)
-		await get_tree().create_timer(0.75).timeout
-		_calm_right.position = _fork_hand.position
+	_push_aside(plate, left, 0.5, picked.size())
+
+
+## The fork is laid down on the plate: enough.
+func lay_fork() -> void:
+	var plate := plates[0]
+	_right_goal = guest.global_transform.affine_inverse() * plate.global_transform * Vector3(-0.55, 0, 0.2) - TINES * _look.size + Vector3(0, 0.15, 0)
+	_fork_turn = Vector3(0, 0.25, 0)
+	await get_tree().create_timer(0.75).timeout
+	_calm_right.position = _fork_hand.position
 	_fork_hand.visible = false
 	_calm_right.visible = true
 	_fork.visible = true
@@ -534,6 +484,93 @@ func eat(quick := false) -> void:
 	var tip := Vector3(0.12, 0.19, 0.30)
 	var way := Vector3(-0.80, 0.13, -0.62).normalized()
 	_fork.transform = Transform3D(Basis.IDENTITY, tip + way * 1.58).looking_at(tip, Vector3.UP)
+
+
+## The fork pushes what the guest does not eat over to the rim, before the first bite.
+func _pick_out(plate: Node3D, picked: Array[Node3D]) -> void:
+	var here := guest.global_transform.affine_inverse() * plate.global_transform
+	_fork_turn = Vector3(-0.16, 0.42, 0)
+	for turn in 2:
+		_right_goal = here * Vector3(0.05, 0.22, -0.15 + turn * 0.3) - Basis.from_euler(_fork_turn) * TINES * _look.size
+		await get_tree().create_timer(0.60).timeout
+		var half := picked.slice(0, ceili(picked.size() / 2.0)) if turn == 0 else picked.slice(ceili(picked.size() / 2.0))
+		_push_aside(plate, half, 0.55, 0 if turn == 0 else ceili(picked.size() / 2.0))
+		_right_goal = here * Vector3(0.62, 0.26, 0.35 + turn * 0.25) - Basis.from_euler(_fork_turn) * TINES * _look.size
+		await get_tree().create_timer(0.62).timeout
+
+
+## Asleep with the fork in the hand. The bite that was on it drops and rolls away over the counter.
+func doze() -> void:
+	var plate := plates[0]
+	var rest: Array = plate.get_meta("pieces", []).filter(func(node: Variant) -> bool: return is_instance_valid(node) and node.get_parent() == plate and node.get_meta("why") == "")
+	# A tomato rolls best.
+	rest.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.get_meta("kind") == "tomato" and b.get_meta("kind") != "tomato")
+	var here := guest.global_transform.affine_inverse() * plate.global_transform
+	var last: Node3D = rest[0] if rest.size() else null
+	_fork_turn = Vector3(-0.22, 0.42, 0)
+	_right_goal = here * (_middle(last) if last else Vector3(0.2, 0.2, 0)) - Basis.from_euler(_fork_turn) * TINES * _look.size
+	await get_tree().create_timer(0.75).timeout
+	if last:
+		last.reparent(_fork_hand, true)
+		create_tween().tween_property(last, "position", TINES + Vector3(0, 0.12, 0.02) + _off(last), 0.25)
+	# Half way up the hand forgets where it was going.
+	_fork_turn = Vector3(0.16, 0.45, 0)
+	_right_goal = here * Vector3(0.45, 1.45, -0.55) - Basis.from_euler(_fork_turn) * TINES * _look.size
+	await get_tree().create_timer(1.5).timeout
+	var sleep := create_tween().set_parallel()
+	sleep.tween_property(self, "_asleep", 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Then it sinks to the wood beside the plate, still holding the fork.
+	var bed := Vector3(0.62, 0.30, -2.05)
+	var from := _right_goal
+	sleep.tween_method(func(t: float) -> void: _right_goal = from.lerp(bed, t), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sleep.tween_property(self, "_fork_turn", Vector3(-0.02, 0.30, -0.35), 2.0)
+	await get_tree().create_timer(0.9).timeout
+	if last:
+		await _roll(last, Vector3(0.62, 0, 1.55))
+	await get_tree().create_timer(1.2).timeout
+
+
+func wake() -> void:
+	create_tween().tween_property(self, "_asleep", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_right_goal += Vector3(0, 0.5, 0.2)
+
+
+## The phone lights up and creeps over the wood.
+func ring() -> void:
+	var phone: Node3D = belongings.get_node("phone")
+	var screen: Node3D = phone.get_node("screen")
+	screen.visible = true
+	var home := phone.rotation.y
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		var on := 1.0 if fmod(t, 0.75) < 0.5 else 0.0
+		phone.rotation.y = home + (0.014 * sin(t * 90.0) + 0.02 * t) * on, 0.0, 1.25, 1.25)
+	tween.tween_interval(3.0)
+	tween.tween_callback(func() -> void: screen.visible = false)
+
+
+## A piece falls, bounces once and rolls. It always touches the wood with its lowest corner, whatever its shape.
+func _roll(piece: Node3D, to: Vector3) -> void:
+	piece.reparent(self, true)
+	_loose.append(piece)
+	var centre: Vector3 = piece.get_meta("centre", Vector3.ZERO)
+	var size := piece.transform.basis.get_scale().x
+	var start := _middle(piece)
+	var first := piece.transform.basis.orthonormalized()
+	var corners: PackedVector3Array = piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var way := Vector3(to.x - start.x, 0, to.z - start.z)
+	var axis := Vector3.UP.cross(way.normalized())
+	var height := start.y
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		var turned := Basis(axis, way.length() / 0.30 * t) * first
+		var low := 0.0
+		for corner in corners:
+			low = minf(low, (turned * (corner - centre)).y * size)
+		var air := maxf(1.0 - pow(t / 0.22, 2.0), 0.0) * (height + low) if t < 0.22 else 0.16 * maxf(sin((t - 0.22) / 0.16 * PI), 0.0) if t < 0.38 else 0.0
+		var middle := Vector3(start.x + way.x * t, air - low, start.z + way.z * t)
+		piece.transform = Transform3D(turned.scaled(Vector3.ONE * size), middle - turned * centre * size), 0.0, 1.0, 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tween.finished
 
 
 ## A piece keeps the zero point of its vegetable, which lies far from its own middle.
@@ -545,16 +582,23 @@ static func _middle(node: Node3D) -> Vector3:
 	return node.position - _off(node)
 
 
-func _bite_at(plate: Node3D, spot: Vector3, taken: Array[Node3D]) -> void:
+func _bite_at(plate: Node3D, spot: Vector3, taken: Array[Node3D], egg: Node3D = null) -> void:
 	var here := guest.global_transform.affine_inverse() * plate.global_transform * spot
 	_fork_turn = Vector3(-0.22, 0.42, 0)
-	_right_goal = here - Basis.from_euler(_fork_turn) * TINES + Vector3(0, 0.45, 0)
+	_right_goal = here - Basis.from_euler(_fork_turn) * TINES * _look.size + Vector3(0, 0.45, 0)
 	await get_tree().create_timer(0.50).timeout
 	_right_goal.y -= 0.40
 	await get_tree().create_timer(0.35).timeout
 	# The fork turns in the fingers and winds the strands up.
 	var twirl := _twirl(plate)
-	if twirl:
+	if egg:
+		twirl = egg.bite()
+		_wipe(plate, spot, 0.28)
+		_fork_hand.add_child(twirl)
+		twirl.position = TINES + Vector3(0, 0.07, 0.08)
+		twirl.rotation = Vector3(0.12, 0.4, 0)
+		twirl.scale = egg.scale * 0.9
+	elif twirl:
 		twirl.scale = Vector3.ONE * 0.2
 		create_tween().tween_property(twirl, "scale", Vector3.ONE, 0.45)
 	for i in taken.size():
@@ -562,10 +606,10 @@ func _bite_at(plate: Node3D, spot: Vector3, taken: Array[Node3D]) -> void:
 		create_tween().tween_property(taken[i], "position", TINES + Vector3(0.03 * i, 0.10 + 0.05 * (i % 2), 0.10 * (i % 3) - 0.05) + _off(taken[i]), 0.30)
 	for roll: float in [0.45, -0.25]:
 		_fork_turn.z = roll
-		_right_goal = here - Basis.from_euler(_fork_turn) * TINES + Vector3(0, 0.05, 0)
+		_right_goal = here - Basis.from_euler(_fork_turn) * TINES * _look.size + Vector3(0, 0.05, 0)
 		await get_tree().create_timer(0.24).timeout
 	_fork_turn = Vector3(0.30, 0.55, 0)
-	_right_goal = MOUTH - Basis.from_euler(_fork_turn) * TINES
+	_right_goal = MOUTH - Basis.from_euler(_fork_turn) * TINES * _look.size
 	await get_tree().create_timer(0.72).timeout
 	for node in taken:
 		node.queue_free()
@@ -613,13 +657,20 @@ func _emptier(plate: Node3D, share: float) -> void:
 			node.visible = false
 
 
+## Herbs go together with the bite they lay on.
+func _wipe(plate: Node3D, spot: Vector3, around: float) -> void:
+	for node: MultiMeshInstance3D in plate.get_meta("toppings", []):
+		for i in node.multimesh.instance_count:
+			var at := node.multimesh.get_instance_transform(i)
+			if Vector2(at.origin.x - spot.x, at.origin.z - spot.z).length() < around:
+				node.multimesh.set_instance_transform(i, at.scaled_local(Vector3.ONE * 0.001))
+
+
 ## Raw and huge pieces are laid in a row on the rim, where the cook cannot miss them.
-func _push_aside(plate: Node3D, left: Array[Node3D], seconds: float) -> void:
+func _push_aside(plate: Node3D, left: Array[Node3D], seconds: float, before := 0) -> void:
 	for i in left.size():
-		var angle := 0.55 + i * 0.30
-		var out := 0.80 if i < 12 else 0.55
+		var place := i + before
+		var angle := 0.55 + place * 0.30
+		var out := 0.80 if place < 12 else 0.55
 		var goal := Vector3(cos(angle) * out, 0.17, sin(angle) * out) + _off(left[i])
-		if seconds <= 0.0:
-			left[i].position = goal
-		else:
-			create_tween().tween_property(left[i], "position", goal, seconds).set_trans(Tween.TRANS_SINE)
+		create_tween().tween_property(left[i], "position", goal, seconds).set_trans(Tween.TRANS_SINE)

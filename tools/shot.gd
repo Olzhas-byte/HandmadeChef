@@ -78,9 +78,12 @@ func _feel(kind: String) -> void:
 
 ## The whole first night with a finger that taps and cuts. "seat" stops as soon as the guest sits.
 func _night(night: Node) -> void:
-	await save("_n0_menu")
-	night.begin()
 	var talk: Node = night.talk
+	if "emma" in only:
+		await _emma(night, talk)
+		return
+	await save("_n0_menu")
+	night.begin("thomas")
 	while night.scene != "hello" or talk._dark.color.a > 0.9:
 		await process_frame
 		if talk._big.modulate.a > 0.95 and talk._dark.color.a >= 1.0 and not talk.has_meta("shot"):
@@ -176,6 +179,120 @@ func _night(night: Node) -> void:
 	talk.answers[0].pressed.emit()
 	await pause(2.4)
 	await save("_n16_end")
+
+
+## The second night. The word "onion" forgets what she has said about it, "wake" does not let her sleep.
+func _emma(night: Node, talk: Node) -> void:
+	if "nights" in only:
+		night.begin()
+		while talk.answers.is_empty():
+			await process_frame
+		await pause(0.3)
+		await save("_e0_nights")
+		talk.answers[1].pressed.emit()
+	else:
+		night.begin("emma")
+	await _line(talk)
+	await pause(2.0)
+	await save("_e1_seat")
+	if "seat" in only:
+		return
+	while talk.answers.is_empty():
+		await _next(talk)
+	await save("_e2_choice")
+	talk.answers[0].pressed.emit()
+	await _next(talk)
+	while night.scene != "cook" or talk._dark.color.a > 0.1:
+		await process_frame
+	for kind in cooking.recipe.order:
+		if kind == "onion" and not "onion" in only:
+			await pause(1.4)
+			await save("_e3_onion")
+			cooking.ui._without.pressed.emit()
+			await pause(1.2)
+			await save("_e4_pan")
+			continue
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for i in 5:
+			for piece in cooking.pieces.duplicate():
+				var x := lerpf(ends.x, ends.y, (i + 1) / 6.0)
+				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x + 0.02 * i, 0.5, -0.6))
+		for z in [0.58, 0.26]:
+			for piece in cooking.pieces.duplicate():
+				cooking.cut(piece, Vector3(2.6, 0.5, z), Vector3(-1.6, 0.5, z))
+		cooking.send_to_pot()
+		while cooking.phase == cooking.Phase.DROP:
+			await process_frame
+	await pause(1.2)
+	for spot in [Vector3(-0.45, 0, 0.1), Vector3(0.45, 0, 0.0)]:
+		var pan: Vector3 = Vector3(cooking.Kitchen.POT_AT.x, cooking.Kitchen.PAN_FLOOR, cooking.Kitchen.POT_AT.z)
+		cooking._break_egg(cooking.camera.unproject_position(pan + spot))
+		await pause(0.6)
+	for piece in cooking.in_pot:
+		piece.done = 1.0
+	for egg in cooking.eggs:
+		egg.cook(1.05 - egg.done)
+	cooking._boil(0.2)
+	await save("_e5_eggs")
+	cooking.serve()
+	await pause(3.4)
+	for spot in [Vector3(0.25, 0.7, 0.35), Vector3(0.7, 0.7, 0.6)]:
+		var at: Vector2 = cooking.camera.unproject_position(spot)
+		touch(at, true)
+		touch(at, false)
+		await pause(0.3)
+	await save("_e6_plate")
+	cooking.praise()
+	while night.scene != "eat":
+		await process_frame
+	await pause(0.3)
+	await save("_e7_served")
+	for i in 7:
+		await pause(0.30)
+		await save("_e8_bite_%d" % i)
+	await _next(talk)
+	await _line(talk)
+	await pause(1.2)
+	await save("_e9_half")
+	await _next(talk)
+	for i in 6:
+		await pause(0.75)
+		await save("_e10_doze_%d" % i)
+	await _line(talk)
+	await pause(1.0)
+	await save("_e11_asleep")
+	while talk.answers.is_empty():
+		await _next(talk)
+	await save("_e12_care")
+	talk.answers[0 if "wake" in only else 1].pressed.emit()
+	while not night.counter.belongings.get_node("phone/screen").visible:
+		await process_frame
+	await pause(0.4)
+	await save("_e13_phone")
+	await _line(talk)
+	await pause(1.4)
+	await save("_e14_awake")
+	await _next(talk)
+	await _next(talk)
+	while night.scene != "bye":
+		await process_frame
+	await _line(talk)
+	await pause(1.4)
+	await save("_e15_bye")
+	await _next(talk)
+	await _next(talk)
+	while night.scene != "plates":
+		await process_frame
+	await pause(1.6)
+	RenderingServer.render_loop_enabled = true
+	await _line(talk)
+	RenderingServer.render_loop_enabled = false
+	await pause(1.4)
+	await save("_e16_half")
+	await _next(talk)
+	await _line(talk)
+	await pause(1.4)
+	await save("_e17_badge")
 
 
 ## Waits until something is said, and answers with a tap.

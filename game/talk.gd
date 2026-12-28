@@ -93,7 +93,9 @@ func _arrange() -> void:
 	_area.position = safe.position
 	_area.size = safe.size
 	var wide := minf(safe.size.x, 1180.0)
-	_words.custom_minimum_size = Vector2(wide - 60, 0)
+	# Room for "дальше" stays free on the right.
+	_words.custom_minimum_size = Vector2(wide - 170, 0)
+	_panel.custom_minimum_size = Vector2(wide, 0)
 	_panel.reset_size()
 	# Above, where his face would be: the plates below stay in sight.
 	_panel.position = Vector2((safe.size.x - _panel.size.x) / 2, 0)

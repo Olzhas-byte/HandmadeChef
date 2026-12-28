@@ -2,6 +2,7 @@ shader_type spatial;
 // White cook's jacket: a fine weave and light that sinks in.
 uniform vec3 tone : source_color = vec3(0.60, 0.56, 0.57);
 
+uniform vec2 knit = vec2(0.0); // stitches across and along: a woollen thing
 uniform float stripes = 0.0; // 1: a kitchen towel with red lines
 varying vec3 spot;
 
@@ -12,6 +13,16 @@ void fragment() {
 	float weave = sin(w.x) * sin(w.y);
 	float fade = 1.0 - smoothstep(0.3, 1.5, max(fwidth(w.x), fwidth(w.y)));
 	ALBEDO = tone * (1.0 + weave * 0.05 * fade);
+	if (knit.x > 0.0) {
+		// Rows of small slanted loops, two to a stitch.
+		vec2 q = UV * knit;
+		float side = abs(fract(q.x) - 0.5) * 2.0;
+		float row = fract(q.y + side * 0.55);
+		float loop = sin(row * 3.14159) * (1.0 - 0.75 * pow(abs(side - 0.5) * 2.0, 3.0));
+		float near = 1.0 - smoothstep(0.35, 0.9, max(fwidth(q.x), fwidth(q.y)));
+		ALBEDO *= mix(1.0, 0.62 + 0.55 * loop, near);
+		NORMAL = normalize(NORMAL - vec3(dFdx(loop), dFdy(loop), 0.0) * 0.55 * near);
+	}
 	if (stripes > 0.0) {
 		vec2 q = abs(fract(spot.xz * vec2(1.55, 1.75) + vec2(0.23, 0.35)) - 0.5);
 		float wide = 1.0 - smoothstep(0.045, 0.055, min(q.x, q.y));

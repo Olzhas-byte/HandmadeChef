@@ -1,5 +1,5 @@
 """Puts real anatomy on the carrot and on the knife.
-   python3 tools/pose_hands.py <folder of MakeHuman> [left right thomas_left thomas_right]      (needs numpy and scipy)
+   python3 tools/pose_hands.py <folder of MakeHuman> [left right thomas_left thomas_right emma_left emma_right]      (needs numpy and scipy)
 The body, its bones and weights come from MakeHuman and are CC0, see docs/credits.md.
 The arm is cut off below the elbow, its fingers are bent joint by joint until they reach the points in POSES,
 the skin follows the bones (dual quaternions, so knuckles keep their volume), is smoothed twice
@@ -46,10 +46,20 @@ POSES = {
     },
 }
 POSES["thomas_right"] = dict(POSES["right"], elbow=(1.50, 0.95, 4.10))
-OLD = ("thomas_left", "thomas_right")
+# Emma, a young doctor. Her hand lies looser, the fingers closer together.
+POSES["emma_left"] = {
+    "wrist": (0.00, 0.40, 1.22), "elbow": (-1.10, 0.62, 4.10),
+    "fingers": [
+        [(0.24, 0.35, 0.90), (0.42, 0.27, 0.62), (0.50, 0.18, 0.36), (0.52, 0.11, 0.14)],
+        [(0.25, 0.49, 0.32), (0.27, 0.52, -0.10), (0.27, 0.32, -0.40), (0.26, 0.10, -0.54)],
+        [(0.06, 0.53, 0.24), (0.06, 0.58, -0.23), (0.05, 0.36, -0.56), (0.04, 0.11, -0.72)],
+        [(-0.13, 0.49, 0.30), (-0.15, 0.53, -0.14), (-0.17, 0.33, -0.44), (-0.18, 0.10, -0.60)],
+        [(-0.30, 0.42, 0.42), (-0.35, 0.43, 0.10), (-0.38, 0.27, -0.12), (-0.39, 0.09, -0.26)]],
+}
+POSES["emma_right"] = POSES["thomas_right"]
 
 
-def read_body(old):
+def read_body(who):
     points, uvs, faces, body = [], [], [], False
     for line in open(f"{ROOT}/3dobjs/base.obj"):
         part = line.split()
@@ -73,7 +83,9 @@ def read_body(old):
     # Thomas is a lean old man.
     aged = [("macrodetails/caucasian-male-old", 1.0), ("macrodetails/universal-male-old-averagemuscle-averageweight", 0.45),
             ("macrodetails/universal-male-old-averagemuscle-minweight", 0.55)]
-    for name, much in aged if old else young:
+    her = [("macrodetails/caucasian-female-young", 0.7), ("macrodetails/asian-female-young", 0.3),
+           ("macrodetails/universal-female-young-averagemuscle-averageweight", 0.6), ("macrodetails/universal-female-young-averagemuscle-minweight", 0.4)]
+    for name, much in {"thomas": aged, "emma": her}.get(who, young):
         for line in open(f"{ROOT}/targets/{name}.target"):
             part = line.split()
             if len(part) == 4 and part[0][0] != "#":
@@ -350,7 +362,7 @@ if __name__ == "__main__":
     rig = json.load(open(f"{ROOT}/rigs/default.mhskel"))
     weights = json.load(open(f"{ROOT}/rigs/default_weights.mhw"))
     os.makedirs("build", exist_ok=True)
-    result = {side: pose(side, *read_body(side in OLD), rig, weights) for side in sys.argv[2:] or POSES}
+    result = {side: pose(side, *read_body(side.split("_")[0]), rig, weights) for side in sys.argv[2:] or POSES}
     for side in result:
         print(side, len(result[side]["points"]) // 3, "corners")
     json.dump(result, open("build/hands.json", "w"))

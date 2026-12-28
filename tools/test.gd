@@ -29,6 +29,7 @@ func _initialize() -> void:
 	await check_free_board()
 	check_story()
 	await check_night()
+	await check_emma()
 	await check_cooking()
 	for dish in Recipes.ALL:
 		await check_dish(dish.id)
@@ -183,20 +184,16 @@ func check_night() -> void:
 	var cooking: Node3D = kitchen.cooking
 	var night: Node = kitchen.night
 	var before := Book.dishes().size()
+	# Earlier runs on this machine leave their memory behind.
+	Story.remember({"nights": 0, "asked": false, "onion": false})
 	cooking.ui._night_button.pressed.emit()
 	expect(night.running and cooking.phase == cooking.Phase.AWAY and not cooking.ui.visible, "the kitchen is left for the counter")
-	night.begin()
+	night.begin("thomas")
 	await tap_until(night, "cook")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "pasta" and cooking.portions == 2 and cooking.ui.visible, "two portions of pasta are ordered")
 	expect(not night.counter.visible, "only one of the two places is drawn")
 	for kind in cooking.recipe.order:
-		var ends: Vector2 = cooking._reach(cooking.held)
-		for t in [0.75, 0.5, 0.25]:
-			for piece in cooking.pieces.duplicate():
-				cooking.cut(piece, Vector3(lerpf(ends.x, ends.y, t), 0.5, 1.6), Vector3(lerpf(ends.x, ends.y, t), 0.5, -0.6))
-		cooking.send_to_pot()
-		while cooking.phase == cooking.Phase.DROP:
-			await process_frame
+		await cut_all(cooking)
 	for piece in cooking.in_pot:
 		piece.done = 1.0
 	cooking.serve()
@@ -218,7 +215,7 @@ func check_night() -> void:
 	expect(plates.size() == 2 and plates[0].get_meta("pieces").size() == made[0], "the very pieces lie on the plates")
 	await tap_until(night, "bye")
 	var left: Array = plates[0].get_meta("pieces").filter(func(node: Variant) -> bool: return is_instance_valid(node))
-	expect(left.size() == 1 and left.all(func(node: Node) -> bool: return node.get_meta("leave")), "he has eaten everything but what he refused, %d left" % left.size())
+	expect(left.size() == 1 and left.all(func(node: Node) -> bool: return node.get_meta("why") != ""), "he has eaten everything but what he refused, %d left" % left.size())
 	expect(plates[1].get_meta("pieces").all(func(node: Node) -> bool: return node.get_parent() == plates[1]), "nobody has touched the second plate")
 	await tap_until(night, "plates")
 	expect(not night.counter.guest.visible, "he has gone")
@@ -228,6 +225,87 @@ func check_night() -> void:
 	expect(Story.memory().get("nights") == 1 and Story.memory().get("asked") == true, "he will remember what was asked")
 	cooking.start("salad")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.plates.is_empty(), "ordinary orders go on after it")
+	kitchen.free()
+
+
+## The held vegetable in four parts, into the pot.
+func cut_all(cooking: Node3D) -> void:
+	var ends: Vector2 = cooking._reach(cooking.held)
+	for t in [0.75, 0.5, 0.25]:
+		for piece in cooking.pieces.duplicate():
+			cooking.cut(piece, Vector3(lerpf(ends.x, ends.y, t), 0.5, 1.6), Vector3(lerpf(ends.x, ends.y, t), 0.5, -0.6))
+	cooking.send_to_pot()
+	while cooking.phase == cooking.Phase.DROP:
+		await process_frame
+
+
+func fry(cooking: Node3D) -> void:
+	var pan := Vector3(cooking.Kitchen.POT_AT.x, cooking.Kitchen.PAN_FLOOR, cooking.Kitchen.POT_AT.z)
+	await create_timer(1.2).timeout
+	for x: float in [-0.45, 0.45]:
+		cooking._break_egg(cooking.camera.unproject_position(pan + Vector3(x, 0, 0)))
+	for one in cooking.in_pot:
+		one.done = 1.0
+	for egg in cooking.eggs:
+		egg.cook(1.0)
+	cooking.serve()
+	await create_timer(3.4).timeout
+
+
+## The second night: onion that she does not eat comes back, half of the eggs is left, and she falls asleep.
+func check_emma() -> void:
+	expect(Story.refusal(1.0, 0.3, "onion", ["onion"]) == "hated" and Story.refusal(1.0, 0.3, "tomato", ["onion"]) == "", "Emma leaves the onion and nothing else")
+	expect(Taste.judge([], 0, {"heat": true}, "any", [FakePiece.new(0.3, 1.0)]).stars == 3, "plain eggs are a dish too")
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	var night: Node = kitchen.night
+	var before := Book.dishes().size()
+	cooking.ui._night_button.pressed.emit()
+	while not night.talk.waiting:
+		await process_frame
+	expect(night.talk.answers.size() == 3, "both nights are offered")
+	night.talk.answers[1].pressed.emit()
+	await tap_until(night, "cook")
+	expect(cooking.recipe.id == "eggs" and cooking.ui._without.visible, "Emma wants eggs, and a vegetable may be left out")
+	await cut_all(cooking)
+	await cut_all(cooking)
+	await fry(cooking)
+	var onions: int = cooking.in_bowl.filter(func(piece: Node3D) -> bool: return piece.kind == "onion").size()
+	var others: int = cooking.in_bowl.size() - onions
+	expect(onions > 0 and others > 0 and cooking.eggs.size() == 2, "onion, tomato and two eggs are on the plate")
+	cooking.praise()
+	expect(cooking.phase == cooking.Phase.AWAY, "and go to the counter")
+	await tap_until(night, "eat")
+	var plate: Node3D = night.counter.plates[0]
+	expect(plate.get_meta("eggs").size() == 2 and plate.get_meta("pieces").size() == onions + others, "the very eggs and pieces lie there")
+	await tap_until(night, "sleep")
+	var there: Array = plate.get_meta("pieces").filter(func(node: Variant) -> bool: return is_instance_valid(node) and not node.is_queued_for_deletion())
+	var apart: Array = there.filter(func(node: Node) -> bool: return node.get_meta("why") == "hated")
+	expect(apart.size() == onions and there.size() - onions == others - ceili(others * 0.5), "all the onion and half of the rest are left, %d and %d" % [apart.size(), there.size() - onions])
+	expect(plate.get_meta("eggs")[0]._bitten == 3 and plate.get_meta("eggs")[1]._bitten == 0, "one egg of two is eaten")
+	await tap_until(night, "bye")
+	expect(night.counter._asleep < 0.1, "the phone has woken her")
+	await tap_until(night, "plates")
+	expect(not night.counter.guest.visible and night.counter.badge.visible and not night.counter.belongings.visible, "she has gone and forgotten her badge")
+	await tap_until(night, "")
+	expect(cooking.phase == cooking.Phase.LOOK and not cooking.to_counter and Book.dishes().size() == before + 1, "the kitchen is back, the night is in the album")
+	expect(night.counter._loose.is_empty() and night.counter.plates.is_empty(), "the counter is clean again")
+	expect(Story.memory().get("onion") == true and Story.memory().get("nights") == 2, "the onion is remembered")
+	# And now without the onion.
+	var got := []
+	cooking.plated.connect(func(served: Array) -> void: got.append_array(served))
+	cooking.leave_kitchen()
+	cooking.start_order("eggs", {"guest": "Эмма", "wish": "any", "slip": "", "hates": ["onion"], "choosy": true}, 1)
+	await cut_all(cooking)
+	cooking.ui._without.pressed.emit()
+	expect(cooking.phase == cooking.Phase.BOIL and cooking.pieces.is_empty() and not cooking.ui._without.visible, "the onion stays out")
+	await fry(cooking)
+	cooking.praise()
+	expect(got.size() == 1 and got[0].node.get_meta("pieces").all(func(node: Node) -> bool: return node.get_meta("kind") == "tomato"), "there is none on the plate")
+	expect("запомнили" in Story.emma_says(got[0].opinion, got[0].reasons, got[0].eggs), "and she has noticed")
+	got[0].node.free()
 	kitchen.free()
 
 

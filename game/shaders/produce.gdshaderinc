@@ -4,6 +4,7 @@ uniform int kind; // see KINDS in game/produce.gd
 uniform float span = 1.0;
 uniform float outline[17];
 uniform float cooked = 0.0;
+uniform float red = 0.0; // a red onion, only as decoration
 // Dough only: how far it is fried (as Piece.done), how much sugar lies on it, and the ball it swells towards.
 uniform float fry = 0.0;
 uniform float sugar = 0.0;

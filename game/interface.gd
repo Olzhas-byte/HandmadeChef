@@ -19,12 +19,14 @@ const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "�
 const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
 const PRIVACY := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/privacy.md"
 const SUPPORT := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/support.md"
-const GLASS := Color(0.09, 0.065, 0.05, 0.80)
-const LINE := Color(1.0, 0.86, 0.66, 0.24)
+const GLASS := Color(0.055, 0.040, 0.032, 0.88)
+const LINE := Color(0.86, 0.66, 0.36, 0.62)
 const GOLD := Color("ffc53d")
 const INK := Color("3b2415")
 const CREAM := Color("fff3df")
 const SLIP := 254
+const DISHES := {"borscht": preload("res://game/textures/dishes/borscht.webp"), "soup": preload("res://game/textures/dishes/soup.webp"), "salad": preload("res://game/textures/dishes/salad.webp"),
+	"eggs": preload("res://game/textures/dishes/eggs.webp"), "pasta": preload("res://game/textures/dishes/pasta.webp"), "baursak": preload("res://game/textures/dishes/baursak.webp")}
 const PAPER := Color("f3dfb8")
 const FAINT := Color("7d5a3a")
 const RED := Color("b3261c")
@@ -40,6 +42,9 @@ var _hint := PanelContainer.new()
 var _hint_text := Label.new()
 var _action := Button.new()
 var _book_button := Button.new()
+## Who the player is by now: a rank and the way to the next one.
+var _rank := PanelContainer.new()
+var _title := Control.new()
 var _boil := Control.new()
 var _slider := VSlider.new()
 var _scale: Control
@@ -68,7 +73,11 @@ func _ready() -> void:
 	_action.pressed.connect(func() -> void: _pending.emit())
 	_style_button(_book_button, false)
 	_book_button.text = "Мои блюда"
-	_book_button.custom_minimum_size = Vector2(220, 88)
+	_book_button.custom_minimum_size = Vector2(264, 88)
+	_book_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var sign := _mark(Marks.BOOK, Rect2(26, 22, 44, 44))
+	_book_button.add_child(sign)
+	_make_title()
 	_area.add_child(_book_button)
 	_book_button.pressed.connect(_open_book)
 	get_viewport().size_changed.connect(_arrange)
@@ -89,6 +98,7 @@ func _arrange() -> void:
 	_note.position = Vector2(4, 8)
 	_hint.reset_size()
 	_hint.position = Vector2((safe.size.x - _hint.size.x) / 2, 0)
+	_title.position = Vector2((safe.size.x - _title.size.x) / 2, 14)
 	_action.reset_size()
 	_action.position = safe.size - _action.size - Vector2(8, 6)
 	_book_button.reset_size()
@@ -190,42 +200,112 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_boil.visible = false
 	_book_button.visible = true
 	_offer("", Signal())
-	say("Чей заказ возьмём?")
+	say("")
+	_title.visible = true
+	_show_rank()
 	_menu = HBoxContainer.new()
 	_menu.add_theme_constant_override("separation", 16)
 	for recipe in recipes:
-		_menu.add_child(_slip(recipe, orders[recipe.id]))
+		_menu.add_child(_slip(recipe, orders[recipe.id], recipe == recipes[0]))
 	_area.add_child(_menu)
 	_arrange()
 
 
-func _slip(recipe: Dictionary, order: Dictionary) -> Button:
+func _mark(kind: int, place: Rect2) -> Control:
+	var mark := Marks.new()
+	mark.kind = kind
+	mark.position = place.position
+	mark.size = place.size
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return mark
+
+
+## The question over the kitchen, dressed as the head of a menu.
+func _make_title() -> void:
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.size = Vector2(500, 84)
+	var plate := Panel.new()
+	plate.add_theme_stylebox_override("panel", _glass(22, LINE, GLASS, 2))
+	plate.size = _title.size
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_child(plate)
+	_title.add_child(_mark(Marks.LAURELS, Rect2(Vector2.ZERO, _title.size)))
+	var words := _label("Чей заказ возьмём?", 33, CREAM)
+	words.size = Vector2(500, 90)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.add_child(words)
+	_title.add_child(_mark(Marks.HAT, Rect2(228, -24, 44, 44)))
+	_area.add_child(_title)
+	_rank.add_theme_stylebox_override("panel", _glass(28))
+	_rank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_area.add_child(_rank)
+
+
+func _show_rank() -> void:
+	for child in _rank.get_children():
+		child.queue_free()
+	var stars := Book.stars()
+	var inside := Control.new()
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.custom_minimum_size = Vector2(250, 52)
+	inside.add_child(_mark(Marks.HAT, Rect2(-8, 2, 48, 48)))
+	var words := _label(Taste.rank(stars), 25, CREAM)
+	words.position = Vector2(56, -5)
+	inside.add_child(words)
+	var bar := _mark(Marks.BAR, Rect2(56, 36, 186, 12))
+	bar.part = Taste.way_up(stars)
+	inside.add_child(bar)
+	_rank.add_child(inside)
+	_rank.reset_size()
+	_rank.visible = true
+
+
+func _slip(recipe: Dictionary, order: Dictionary, best := false) -> Button:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed"]:
-		button.add_theme_stylebox_override(state, _glass(8, Color(0.55, 0.38, 0.2, 0.35), PAPER if state != "pressed" else PAPER.darkened(0.12), 1))
-	button.custom_minimum_size = Vector2(SLIP, 160)
+		button.add_theme_stylebox_override(state, _card(best, state == "pressed"))
+	button.custom_minimum_size = Vector2(SLIP, 176)
+	var picture := TextureRect.new()
+	picture.texture = DISHES[recipe.id]
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size = Vector2(170, 112)
+	picture.position = Vector2((SLIP - 170) / 2.0, -52)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(picture)
 	button.pressed.connect(func() -> void: chosen.emit(recipe.id))
-	var y := 14
-	for line in [[recipe.name, 34, INK], [order.guest, 25, FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 25, RED]]:
+	var y := 56
+	for line in [[recipe.name, 32, CREAM if best else INK], [order.guest, 23, Color("d8b98c") if best else FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 24, GOLD if best else RED]]:
 		var words := _label(line[0], line[1], line[2])
 		words.position = Vector2(0, y)
 		words.size = Vector2(SLIP, 40)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_child(words)
-		y += 52 if y == 14 else 38
-	var pin := Marks.new()
-	pin.kind = Marks.PIN
-	pin.position = Vector2(SLIP / 2.0 - 14, -14)
-	pin.size = Vector2(28, 28)
-	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(pin)
+		y += 43 if y == 56 else 32
+	if best:
+		button.add_child(_mark(Marks.CROWN, Rect2(SLIP - 40, -20, 50, 50)))
 	return button
+
+
+## A card of thick paper; the first one is dark with a golden edge that glows.
+func _card(best: bool, pressed: bool) -> StyleBoxFlat:
+	var box := _glass(18, GOLD if best else Color("fff3d6"), Color(0.16, 0.085, 0.045, 0.94) if best else PAPER, 4 if best else 2)
+	if pressed:
+		box.bg_color = box.bg_color.darkened(0.15)
+	if best:
+		box.shadow_color = Color(1.0, 0.62, 0.14, 0.42)
+		box.shadow_size = 18
+		box.shadow_offset = Vector2.ZERO
+	return box
 
 
 func start(recipe: Dictionary, guest: Dictionary) -> void:
 	var order: Array = recipe.order
 	_close_sheet()
+	_title.visible = false
+	_rank.visible = false
 	if _menu:
 		_menu.queue_free()
 		_menu = null

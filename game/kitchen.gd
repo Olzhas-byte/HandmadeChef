@@ -5,9 +5,12 @@ extends Node3D
 
 const Shapes := preload("res://game/shapes.gd")
 const Produce := preload("res://game/produce.gd")
+const Solid := preload("res://game/solid.gd")
 const Cooking := preload("res://game/cooking.gd")
 const Wood := preload("res://game/shaders/wood.gdshader")
 const Steel := preload("res://game/shaders/steel.gdshader")
+const Stone := preload("res://game/shaders/stone.gdshader")
+const Cloth := preload("res://game/shaders/cloth.gdshader")
 
 const BOARD_AT := Vector3(0.45, 0, 0.55)
 const BOARD_SIZE := Vector3(4.7, 0.22, 2.35)
@@ -24,6 +27,8 @@ var wares := {"pot": Node3D.new(), "wooden": Node3D.new(), "pan": Node3D.new(), 
 var gas := Node3D.new()
 ## A pot with spaghetti on the left burner, for pasta only.
 var side_pot := Node3D.new()
+## A ready borscht that greets the cook while he chooses what to make.
+var feast := Node3D.new()
 
 
 func _ready() -> void:
@@ -57,7 +62,7 @@ func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D
 func _light() -> void:
 	# The lamp over the table: warm, from behind on the left, so things get a bright edge.
 	var lamp := DirectionalLight3D.new()
-	lamp.light_color = Color("ffe0bd")
+	lamp.light_color = Color("ffead4")
 	lamp.light_energy = 1.3
 	lamp.light_specular = 0.6
 	lamp.shadow_enabled = true
@@ -70,7 +75,7 @@ func _light() -> void:
 	# A little light from the cook's side, or hands would be black against it.
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("ffe2cc")
-	fill.light_energy = 0.40
+	fill.light_energy = 0.30
 	fill.light_specular = 0.3
 	add_child(fill)
 	fill.look_at_from_position(Vector3(2.0, 3.4, 5.0), Vector3.ZERO)
@@ -88,8 +93,8 @@ func _light() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("d8b8a6")
-	environment.ambient_light_energy = 0.40
+	environment.ambient_light_color = Color("c9bcb6")
+	environment.ambient_light_energy = 0.34
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 0.62
@@ -106,16 +111,16 @@ func _light() -> void:
 
 
 func _room() -> void:
+	# The picture leans so that it faces the cook's eyes: round things in it stay round.
 	var picture := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(25.0, 8.79)
+	quad.size = Vector2(26.0, 9.14)
 	picture.mesh = quad
 	picture.material_override = Shapes.shaded(preload("res://game/shaders/room.gdshader"), {"picture": preload("res://game/textures/room.webp")})
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_put(picture, Vector3(0.6, -2.35, -7.6))
-	var steel := Shapes.shaded(Steel, {"tone": Color("8f8b88"), "rough": 0.31, "brushing": 0.55})
-	_put(Shapes.stack([[9.0, 3.2, 0.1, -0.5], [9.0, 3.2, 0.1, -0.05], [8.96, 3.16, 0.1, -0.01], [8.92, 3.12, 0.1, 0.0]], steel), Vector3(0, 0, -0.35))
-	_put(Shapes.stack([[9.0, 0.09, 0.03, 0.0], [9.0, 0.09, 0.03, 0.2], [8.97, 0.06, 0.03, 0.23]], steel), Vector3(0, 0, -3.42))
+	_put(picture, Vector3(0.45, -2.18, -6.95), Vector3(-30, 0, 0))
+	var stone := Shapes.shaded(Stone, {"tone": Color("3a302b")})
+	_put(Shapes.stack([[9.0, 3.2, 0.1, -0.5], [9.0, 3.2, 0.1, -0.05], [8.96, 3.16, 0.1, -0.01], [8.92, 3.12, 0.1, 0.0]], stone), Vector3(0, 0, -0.35))
 
 
 func _stove() -> void:
@@ -143,6 +148,7 @@ func _stove() -> void:
 	_pan()
 	_kazan()
 	_spaghetti_pot()
+	_feast()
 	# Gas under the pot.
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
@@ -236,9 +242,41 @@ func _spaghetti_pot() -> void:
 		side_pot.add_child(Shapes.limb(foot, head, 0.016, pasta))
 
 
+## Cubes of vegetables, beet strips and herbs that show above the broth.
+func _feast() -> void:
+	feast.position = Vector3(POT_AT.x, SOUP_LEVEL, POT_AT.z)
+	add_child(feast)
+	var random := RandomNumberGenerator.new()
+	random.seed = 4
+	var paint := Shapes.paint(Color.WHITE, 0.22)
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	var cube := Shapes.rounded_box(Vector3(0.20, 0.13, 0.17), 0.035, paint).mesh
+	var places: Array[Transform3D] = []
+	var tones: Array[Color] = []
+	for i in 70:
+		var angle := i * 2.4
+		var out := sqrt((i + 0.5) / 70.0) * 1.02
+		var size := random.randf_range(0.65, 1.1)
+		var turn := Basis.from_euler(Vector3(random.randf_range(-0.4, 0.4), random.randf() * TAU, random.randf_range(-0.4, 0.4)))
+		places.append(Transform3D(turn.scaled(Vector3.ONE * size), Vector3(cos(angle) * out, random.randf_range(-0.075, -0.015), sin(angle) * out)))
+		tones.append([Color("c98f4c"), Color("c4601f"), Color("7d1a1c"), Color("cf9c5c"), Color("9a2a1c"), Color("b84a1c")][random.randi() % 6])
+	feast.add_child(Shapes.crowd(cube, places, paint, tones))
+	var green: Array[Transform3D] = []
+	for i in 230:
+		var angle := random.randf() * TAU
+		var out := random.randf() * (0.40 if i < 170 else 0.95)
+		var way := Vector3(random.randf_range(-1, 1), random.randf_range(-0.1, 0.7), random.randf_range(-1, 1)).normalized()
+		var side := way.cross(Vector3.UP).normalized()
+		var size := random.randf_range(0.07, 0.13)
+		var heap := maxf(0.0, 1.0 - out / 0.42) * 0.13 * random.randf()
+		green.append(Transform3D(Basis(side * size, side.cross(way) * size, way * size), Vector3(cos(angle) * out, 0.03 + heap, sin(angle) * out * 0.8)))
+	feast.add_child(_leaves(green, [Color("3a7a20"), Color("5c9a34"), Color("2a6016")]))
+
+
 func _board() -> void:
 	_put(Shapes.blob(Vector2(BOARD_SIZE.x + 0.7, BOARD_SIZE.z + 0.7), 0.85, 0.8), BOARD_AT + Vector3(0.07, 0.008, 0.05))
-	var wood := Shapes.shaded(Wood, {"light_tone": Color("bd8048"), "dark_tone": Color("85491f"), "plank": 0.47, "gloss": 0.42})
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("9a6236"), "dark_tone": Color("633618"), "plank": 0.294, "gloss": 0.40, "used": 1.0})
 	var w := BOARD_SIZE.x / 2
 	var d := BOARD_SIZE.z / 2
 	var h := BOARD_SIZE.y
@@ -246,17 +284,20 @@ func _board() -> void:
 
 
 func _left_side() -> void:
-	_salt_and_pepper()
-	_oil(Vector3(-2.62, 0, -2.45))
-	_herb(Vector3(-3.95, 0, -2.75))
+	_herb(Vector3(-4.75, 0, -2.25))
+	_oil(Vector3(-3.55, 0, -2.75))
+	_mill(Vector3(-2.88, 0, -2.45))
+	_jar(Vector3(-2.52, 0, -1.72))
 	# A steel bowl with potatoes that wait for their turn.
-	var bowl := Vector3(-3.15, 0, -0.75)
+	var bowl := Vector3(-3.45, 0, -0.95)
 	_steel_bowl(bowl)
-	for p in [Vector3(-0.28, 0.42, 0.12), Vector3(0.26, 0.44, 0.2), Vector3(0.05, 0.46, -0.3), Vector3(0.02, 0.66, 0.0)]:
-		_whole("potato", bowl + p, Vector3(p.x * 40, p.z * 260 + 30, p.x * 60), 0.52)
-	_whole("carrot", Vector3(-3.35, 0.24, 0.62), Vector3(0, 24, 0), 0.66)
-	_whole("carrot", Vector3(-3.2, 0.24, 1.18), Vector3(0, 15, 0), 0.66)
-	_put(Shapes.blob(Vector2(2.4, 1.6), 0.5, 0.3), Vector3(-3.2, 0.007, 0.92), Vector3(0, 20, 0))
+	for p in [Vector3(-0.34, 0.50, 0.14), Vector3(0.31, 0.52, 0.22), Vector3(0.03, 0.58, -0.32), Vector3(0.02, 0.40, 0.05)]:
+		_whole("potato", bowl + p, Vector3(p.x * 40, p.z * 200 + 20, p.x * 40), 0.52)
+	_tomatoes(Vector3(-4.75, 0, -0.10))
+	_garlic(Vector3(-3.28, 0, 0.36))
+	_whole("carrot", Vector3(-4.05, 0.24, 0.86), Vector3(0, 22, 0), 0.66)
+	_whole("carrot", Vector3(-3.72, 0.24, 1.32), Vector3(0, 17, 0), 0.66)
+	_put(Shapes.blob(Vector2(2.4, 1.6), 0.5, 0.3), Vector3(-3.9, 0.007, 1.10), Vector3(0, 20, 0))
 
 
 func _whole(kind: String, at: Vector3, turn: Vector3, size: float) -> void:
@@ -278,37 +319,33 @@ static func greens(seed_value: int) -> Node3D:
 	random.seed = seed_value
 	var top := Node3D.new()
 	var stem := Shapes.paint(Color("6f9a3a"), 0.5)
-	var leaf := SphereMesh.new()
-	leaf.radius = 0.5
-	leaf.height = 1.0
-	leaf.radial_segments = 8
-	leaf.rings = 5
 	var places: Array[Transform3D] = []
-	for i in 7:
-		var way := Vector3(-1.0, random.randf_range(-0.05, 0.75), random.randf_range(-0.8, 0.8))
-		var reach := random.randf_range(0.42, 0.72)
-		var line: Array[Vector3] = [Vector3(0.04, 0.0, 0.0), way * reach * 0.5 + Vector3(0, 0.06, 0), way * reach + Vector3(-0.08, -0.05, 0)]
-		top.add_child(Shapes.rope(line, 0.032, stem, 0.012))
-		for k in 13:
-			var t := 0.32 + 0.68 * k / 12.0
+	for i in 9:
+		var way := Vector3(-1.0, random.randf_range(-0.05, 0.60), random.randf_range(-0.75, 0.75))
+		var reach := random.randf_range(0.50, 0.85)
+		var line: Array[Vector3] = [Vector3(0.05, 0.0, way.z * 0.05), way * reach * 0.5 + Vector3(0, 0.06, 0), way * reach + Vector3(-0.08, -0.05, 0)]
+		top.add_child(Shapes.rope(line, 0.036, stem, 0.014))
+		for k in 9:
+			var t := 0.42 + 0.58 * k / 8.0
 			var at := line[0].lerp(line[2], t) + Vector3(0, 0.07 * sin(t * PI), 0)
-			var out := Vector3(random.randf_range(-1.0, 0.2), random.randf_range(-0.4, 0.8), 1.0 if k % 2 else -1.0).normalized()
-			var size := random.randf_range(0.10, 0.17) * (1.25 - t * 0.5)
+			var out := Vector3(random.randf_range(-1.2, -0.3), random.randf_range(-0.3, 0.6), 1.0 if k % 2 else -1.0).normalized()
+			var size := random.randf_range(0.12, 0.20) * (1.25 - t * 0.45)
 			var side := out.cross(Vector3.UP).normalized()
-			places.append(Transform3D(Basis(side * size * 0.55, out.cross(side) * size * 0.16, out * size), at + out * size * 0.5))
-	var paint := Shapes.paint(Color.WHITE, 0.55)
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	var tones: Array[Color] = [Color("4f8a2f"), Color("6ea63c"), Color("3d7428"), Color("83b84a")]
-	top.add_child(Shapes.crowd(leaf, places, paint, tones))
+			var up := side.cross(out)
+			# A feathery leaf: small tongues along a thin stalk.
+			for tongue in [-1.0, 0.0, 1.0]:
+				var there := out.rotated(up, tongue * 0.75)
+				places.append(Transform3D(Basis(side.rotated(up, tongue * 0.75) * size, up * size, there * size), at + out * size * (0.25 if tongue != 0.0 else 0.45)))
+	var tones: Array[Color] = [Color("3f7a25"), Color("5c9632"), Color("2f661d"), Color("6fa83e")]
+	top.add_child(_leaves(places, tones, 0.24))
 	return top
 
 
 func _steel_bowl(at: Vector3) -> void:
 	_put(Shapes.blob(Vector2(2.3, 2.2), 0.75, 0.3), at + Vector3(0.06, 0.006, 0.05))
 	var steel := Shapes.shaded(Steel, {"tone": Color("c9c2bb"), "rough": 0.17, "brushing": 0.35})
-	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.42, 0), Vector2(0.66, 0.16), Vector2(0.82, 0.46), Vector2(0.86, 0.62), Vector2(0.905, 0.64),
-		Vector2(0.90, 0.665), Vector2(0.84, 0.655), Vector2(0.79, 0.46), Vector2(0.62, 0.18), Vector2(0, 0.05)]
+	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.58, 0), Vector2(0.72, 0.10), Vector2(0.88, 0.48), Vector2(0.93, 0.74), Vector2(0.985, 0.76),
+		Vector2(0.98, 0.785), Vector2(0.92, 0.775), Vector2(0.85, 0.48), Vector2(0.68, 0.13), Vector2(0, 0.06)]
 	_put(Shapes.lathe(Shapes.smooth(body), steel, 72), at)
 
 
@@ -321,99 +358,231 @@ func _glass(tone: Color) -> StandardMaterial3D:
 	return glass
 
 
-func _salt_and_pepper() -> void:
-	var at := Vector3(-3.42, 0, -1.95)
-	_put(Shapes.blob(Vector2(1.1, 1.0), 0.7, 0.3), at + Vector3(0.04, 0.006, 0.03))
-	var salt: Array[Vector2] = [Vector2(0, 0.03), Vector2(0.25, 0.03), Vector2(0.27, 0.1), Vector2(0.27, 0.55), Vector2(0.2, 0.57), Vector2(0, 0.6)]
-	_put(Shapes.lathe(Shapes.smooth(salt), Shapes.paint(Color("e9e2d6"), 0.9)), at)
-	var glass: Array[Vector2] = [Vector2(0, 0), Vector2(0.27, 0), Vector2(0.30, 0.06), Vector2(0.30, 0.78), Vector2(0.24, 0.9)]
-	_put(Shapes.lathe(Shapes.smooth(glass), _glass(Color(0.9, 0.95, 1.0, 0.18))), at)
-	var steel := Shapes.shaded(Steel, {"tone": Color("bdb5ad"), "rough": 0.2, "brushing": 0.3})
-	var lid: Array[Vector2] = [Vector2(0.25, 0.86), Vector2(0.28, 0.88), Vector2(0.28, 1.03), Vector2(0.22, 1.12), Vector2(0.06, 1.16), Vector2(0.05, 1.2), Vector2(0.07, 1.25), Vector2(0, 1.28)]
-	_put(Shapes.lathe(Shapes.smooth(lid), steel), at)
-	var mill := Vector3(-1.98, 0, -2.75)
-	_put(Shapes.blob(Vector2(0.95, 0.9), 0.7, 0.3), mill + Vector3(0.03, 0.006, 0.03))
-	var turned: Array[Vector2] = [Vector2(0, 0), Vector2(0.27, 0), Vector2(0.28, 0.12), Vector2(0.19, 0.3), Vector2(0.17, 0.55), Vector2(0.23, 0.8), Vector2(0.24, 0.92), Vector2(0.15, 0.98),
-		Vector2(0.16, 1.02), Vector2(0.24, 1.14), Vector2(0.2, 1.32), Vector2(0.07, 1.4), Vector2(0.07, 1.45), Vector2(0.05, 1.5), Vector2(0, 1.51)]
-	_put(Shapes.lathe(Shapes.smooth(turned), Shapes.paint(Color("5a2411"), 0.18)), mill)
+func _mill(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.0, 0.95), 0.75, 0.3), at + Vector3(0.03, 0.006, 0.03))
+	var turned: Array[Vector2] = [Vector2(0, 0), Vector2(0.29, 0), Vector2(0.30, 0.10), Vector2(0.25, 0.17), Vector2(0.27, 0.24), Vector2(0.20, 0.36), Vector2(0.17, 0.62), Vector2(0.22, 0.86), Vector2(0.27, 0.93),
+		Vector2(0.26, 1.02), Vector2(0.17, 1.06), Vector2(0.18, 1.10), Vector2(0.27, 1.22), Vector2(0.26, 1.36), Vector2(0.14, 1.48), Vector2(0, 1.50)]
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("4f2814"), "dark_tone": Color("2a1209"), "gloss": 0.16})
+	_put(Shapes.lathe(Shapes.smooth(turned), wood), at)
+	_put(Shapes.ball(0.065, Shapes.shaded(Steel, {"tone": Color("d8d2cc"), "rough": 0.14, "brushing": 0.1})), at + Vector3(0, 1.55, 0))
 
 
-func _oil(at: Vector3) -> void:
-	_put(Shapes.blob(Vector2(1.05, 1.0), 0.65, 0.3), at + Vector3(0.03, 0.006, 0.03))
-	var oil := Shapes.paint(Color(0.80, 0.50, 0.05, 0.86), 0.05)
-	oil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	oil.emission_enabled = true
-	oil.emission = Color("8a4c00")
-	oil.emission_energy_multiplier = 0.5
-	var fill: Array[Vector2] = [Vector2(0, 0.03), Vector2(0.28, 0.03), Vector2(0.31, 0.08), Vector2(0.31, 0.72), Vector2(0, 0.725)]
-	_put(Shapes.lathe(Shapes.smooth(fill), oil), at)
-	var glass: Array[Vector2] = [Vector2(0, 0), Vector2(0.29, 0), Vector2(0.32, 0.06), Vector2(0.32, 0.82), Vector2(0.24, 1.04), Vector2(0.11, 1.2), Vector2(0.10, 1.5), Vector2(0.14, 1.52), Vector2(0.14, 1.6), Vector2(0.09, 1.61)]
-	_put(Shapes.lathe(Shapes.smooth(glass), _glass(Color(0.85, 0.95, 0.85, 0.20))), at)
-	var cork: Array[Vector2] = [Vector2(0.08, 1.5), Vector2(0.09, 1.72), Vector2(0.07, 1.76), Vector2(0, 1.76)]
-	_put(Shapes.lathe(Shapes.smooth(cork), Shapes.paint(Color("a5713f"), 0.9)), at)
-
-
-func _herb(at: Vector3) -> void:
-	_put(Shapes.blob(Vector2(1.5, 1.4), 0.65, 0.3), at + Vector3(0.03, 0.006, 0.03))
-	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.34, 0), Vector2(0.44, 0.55), Vector2(0.50, 0.56), Vector2(0.51, 0.72), Vector2(0.45, 0.73), Vector2(0.43, 0.65), Vector2(0, 0.64)]
-	_put(Shapes.lathe(Shapes.smooth(body, 5), Shapes.paint(Color("b0603c"), 0.8)), at)
+## Peppercorns behind glass.
+func _jar(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.0, 0.95), 0.7, 0.3), at + Vector3(0.03, 0.006, 0.03))
 	var random := RandomNumberGenerator.new()
-	random.seed = 21
-	var leaf := SphereMesh.new()
-	leaf.radius = 0.5
-	leaf.height = 1.0
-	leaf.radial_segments = 8
-	leaf.rings = 4
+	random.seed = 8
+	var corn := SphereMesh.new()
+	corn.radius = 0.035
+	corn.height = 0.07
+	corn.radial_segments = 8
+	corn.rings = 4
 	var places: Array[Transform3D] = []
-	var stem := Shapes.paint(Color("6b9a3c"), 0.6)
-	for i in 26:
-		var angle := i * 2.4
-		var spread := sqrt(random.randf()) * 0.62
-		var foot := at + Vector3(cos(angle) * 0.2, 0.62, sin(angle) * 0.2)
-		var head := at + Vector3(cos(angle) * spread, random.randf_range(1.25, 1.95) - spread * 0.35, sin(angle) * spread)
-		var line: Array[Vector3] = [foot, foot.lerp(head, 0.55) + Vector3(0, 0.08, 0), head]
-		_put(Shapes.rope(line, 0.018, stem, 0.01))
-		for k in 9:
-			var out := Vector3(random.randf_range(-1, 1), random.randf_range(-0.3, 0.8), random.randf_range(-1, 1)).normalized()
-			var size := random.randf_range(0.13, 0.22)
-			var side := out.cross(Vector3.UP).normalized()
-			places.append(Transform3D(Basis(side * size * 0.75, out.cross(side) * size * 0.14, out * size), head.lerp(foot, random.randf() * 0.45) + out * size * 0.5))
+	for i in 420:
+		var angle := random.randf() * TAU
+		# Mostly against the glass, where they are seen.
+		var out := 0.205 * pow(random.randf(), 0.22)
+		places.append(Transform3D(Basis(), at + Vector3(cos(angle) * out, 0.06 + random.randf() * 0.42, sin(angle) * out)))
 	var paint := Shapes.paint(Color.WHITE, 0.5)
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	var tones: Array[Color] = [Color("4c8a2c"), Color("6fae3e"), Color("39701f"), Color("8bc152"), Color("5b9a34")]
-	_put(Shapes.crowd(leaf, places, paint, tones))
+	var tones: Array[Color] = [Color("2a1a14"), Color("5a2c1c"), Color("8a2f1f"), Color("3a221a"), Color("b08a5c"), Color("1d1310")]
+	_put(Shapes.crowd(corn, places, paint, tones), Vector3.ZERO)
+	var glass: Array[Vector2] = [Vector2(0, 0), Vector2(0.23, 0), Vector2(0.255, 0.05), Vector2(0.255, 0.58), Vector2(0.21, 0.66), Vector2(0.21, 0.70)]
+	_put(Shapes.lathe(Shapes.smooth(glass), _glass(Color(0.9, 0.95, 1.0, 0.16))), at)
+	var lid: Array[Vector2] = [Vector2(0.23, 0.66), Vector2(0.245, 0.68), Vector2(0.245, 0.83), Vector2(0.22, 0.85), Vector2(0, 0.855)]
+	_put(Shapes.lathe(Shapes.smooth(lid), Shapes.shaded(Steel, {"tone": Color("b08d5e"), "rough": 0.24, "brushing": 0.3})), at)
+
+
+## Four tomatoes on one branch.
+func _tomatoes(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(2.6, 2.3), 0.7, 0.35), at + Vector3(0.05, 0.007, 0.05))
+	var green := Shapes.paint(Color("4f7d2c"), 0.5)
+	var branch: Array[Vector3] = [at + Vector3(-0.75, 0.86, -0.25), at + Vector3(-0.1, 0.96, 0.02), at + Vector3(0.50, 0.88, -0.10)]
+	_put(Shapes.rope(branch, 0.035, green, 0.022))
+	var item := 0
+	for p in [Vector3(-0.46, 0.0, 0.32), Vector3(0.36, 0.0, 0.40), Vector3(-0.32, 0.0, -0.46), Vector3(0.44, 0.0, -0.40)]:
+		var size: float = [0.76, 0.80, 0.74, 0.70][item]
+		var lean := Vector3(p.z * -16.0, item * 70.0, -90.0 + p.x * 14.0)
+		var high: float = Produce.LENGTH.tomato * size / 2
+		_whole("tomato", at + p + Vector3(0, high, 0), lean, size)
+		var top: Vector3 = at + p + Vector3(0, high * 1.93, 0)
+		for k in 6:
+			var way := Vector3(cos(TAU * k / 6 + item), 0, sin(TAU * k / 6 + item))
+			var leaf: Array[Vector3] = [top, top + way * 0.13 + Vector3(0, 0.035, 0), top + way * 0.27 + Vector3(0, -0.02 + 0.04 * (k % 2), 0)]
+			_put(Shapes.rope(leaf, 0.026, green, 0.006))
+		var hook := branch[1].lerp(branch[0] if p.x < 0.0 else branch[2], absf(p.x) * 1.1)
+		var stalk: Array[Vector3] = [top, top.lerp(hook, 0.5) + Vector3(0, 0.06, 0), hook]
+		_put(Shapes.rope(stalk, 0.028, green, 0.026))
+		item += 1
+
+
+## A head of garlic and one clove.
+func _garlic(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.1, 1.0), 0.65, 0.3), at + Vector3(0.03, 0.006, 0.03))
+	var skin := Shapes.paint(Color("cfc0b2"), 0.42)
+	for i in 9:
+		var angle := TAU * i / 9.0
+		var clove := Shapes.ball(0.17, skin, Vector3(0.80, 1.30, 1.0))
+		clove.rotation = Vector3(0, -angle, 0.0)
+		_put(clove, at + Vector3(cos(angle) * 0.15, 0.215, sin(angle) * 0.15))
+	var neck: Array[Vector2] = [Vector2(0.20, 0.26), Vector2(0.17, 0.38), Vector2(0.075, 0.47), Vector2(0.05, 0.56), Vector2(0.062, 0.63), Vector2(0, 0.635)]
+	_put(Shapes.lathe(Shapes.smooth(neck), skin), at)
+	var one := Shapes.ball(0.14, Shapes.paint(Color("d3bfb0"), 0.36), Vector3(1.75, 0.95, 0.95))
+	_put(Shapes.blob(Vector2(0.75, 0.5), 0.6, 0.3), at + Vector3(0.66, 0.006, 0.36))
+	_put(one, at + Vector3(0.64, 0.12, 0.34), Vector3(0, 35, 8))
+
+
+func _oil(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.2, 1.15), 0.65, 0.3), at + Vector3(0.03, 0.006, 0.03))
+	var oil := Shapes.paint(Color(0.74, 0.47, 0.04, 0.90), 0.05)
+	oil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	oil.emission_enabled = true
+	oil.emission = Color("8a4c00")
+	oil.emission_energy_multiplier = 0.35
+	var fill: Array[Vector2] = [Vector2(0, 0.03), Vector2(0.33, 0.03), Vector2(0.385, 0.14), Vector2(0.37, 0.34), Vector2(0.31, 0.47), Vector2(0, 0.475)]
+	_put(Shapes.lathe(Shapes.smooth(fill), oil), at)
+	var clear := _glass(Color(0.90, 0.95, 0.95, 0.17))
+	var glass: Array[Vector2] = [Vector2(0, 0), Vector2(0.34, 0), Vector2(0.41, 0.12), Vector2(0.395, 0.36), Vector2(0.29, 0.58), Vector2(0.15, 0.80), Vector2(0.115, 1.05), Vector2(0.13, 1.28), Vector2(0.18, 1.36), Vector2(0.15, 1.365)]
+	_put(Shapes.lathe(Shapes.smooth(glass), clear), at)
+	var ear: Array[Vector3] = [Vector3(-0.13, 1.24, 0.02), Vector3(-0.36, 1.27, 0.04), Vector3(-0.44, 1.02, 0.05), Vector3(-0.30, 0.62, 0.03)]
+	_put(Shapes.rope(ear, 0.032, _glass(Color(0.92, 0.96, 0.96, 0.34))), at)
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("a5642f"), "dark_tone": Color("6d3716"), "gloss": 0.35})
+	var cork: Array[Vector2] = [Vector2(0.10, 1.22), Vector2(0.115, 1.36), Vector2(0.17, 1.40), Vector2(0.16, 1.56), Vector2(0.10, 1.66), Vector2(0, 1.68)]
+	_put(Shapes.lathe(Shapes.smooth(cork), wood), at)
+
+
+## A big-leaved basil in a concrete pot.
+func _herb(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.9, 1.8), 0.7, 0.3), at + Vector3(0.03, 0.006, 0.03))
+	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.50, 0), Vector2(0.54, 0.04), Vector2(0.64, 0.86), Vector2(0.64, 0.92), Vector2(0.58, 0.92), Vector2(0.56, 0.82), Vector2(0, 0.80)]
+	_put(Shapes.lathe(Shapes.smooth(body, 5), Shapes.shaded(Stone, {"tone": Color("a29b94"), "matt": 1.0})), at)
+	var random := RandomNumberGenerator.new()
+	random.seed = 21
+	var places: Array[Transform3D] = []
+	var stem := Shapes.paint(Color("5f8a34"), 0.6)
+	for i in 19:
+		var angle := i * 2.4
+		var spread := sqrt((i + 0.4) / 19.0)
+		var foot := at + Vector3(cos(angle) * 0.36 * spread, 0.80, sin(angle) * 0.36 * spread)
+		var head := at + Vector3(cos(angle) * 0.86 * spread, 2.10 - 0.72 * spread * spread + random.randf_range(-0.1, 0.1), sin(angle) * 0.80 * spread)
+		var line: Array[Vector3] = [foot, foot.lerp(head, 0.55) + Vector3(0, 0.10, 0), head]
+		_put(Shapes.rope(line, 0.026, stem, 0.014))
+		# Leaves in crossed pairs, the smallest at the top.
+		for k in 4:
+			var root := head.lerp(foot, k * 0.24)
+			for side in [0.0, PI]:
+				var turn: float = angle + side + k * PI / 2 + random.randf_range(-0.35, 0.35)
+				var out := Vector3(cos(turn), random.randf_range(0.05, 0.55) - k * 0.12, sin(turn)).normalized()
+				var size := (0.36 + 0.09 * k) * random.randf_range(0.85, 1.15)
+				var across := out.cross(Vector3.UP).normalized()
+				places.append(Transform3D(Basis(across * size, across.cross(out) * size, out * size), root))
+	_put(_leaves(places, [Color("2f6b1c"), Color("44842a"), Color("245815"), Color("5c9a38"), Color("387623")], 0.36, 9, 3))
+
+
+## Leaves of `places`: X across, Y up from the leaf, Z from the stalk to the tip.
+## `rows` and `half`: how finely a leaf is made; small ones need little.
+static func _leaves(places: Array[Transform3D], tones: Array[Color], wide := 0.36, rows := 4, half := 1) -> Node3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows + 1:
+		var t := float(i) / rows
+		var w := wide * pow(sin(PI * pow(t, 0.72)), 0.8) if i > 0 and i < rows else 0.0
+		for j in range(-half, half + 1):
+			var s := float(j) / half
+			# A full, domed leaf with a groove along the middle and a tip that hangs.
+			var y := 0.16 * sin(PI * t) - 0.30 * t * t + (0.16 * absf(s) - 0.22 * s * s) * sin(PI * t) + 0.012 * sin(t * 30.0) * absf(s)
+			tool.set_uv(Vector2(s, t))
+			tool.set_color(Color.WHITE.lerp(Color(1.25, 1.25, 1.1), 1.0 - minf(absf(s) * 4.0, 1.0)))
+			tool.add_vertex(Vector3(s * w, y, t))
+	var columns := half * 2 + 1
+	for i in rows:
+		for j in columns - 1:
+			var a := i * columns + j
+			for index in [a, a + 1, a + columns, a + 1, a + columns + 1, a + columns]:
+				tool.add_index(index)
+	tool.generate_normals()
+	var paint := Shapes.paint(Color.WHITE, 0.36)
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.backlight_enabled = true
+	paint.backlight = Color("1c3a0c")
+	return Shapes.crowd(tool.commit(), places, paint, tones)
 
 
 func _right_side() -> void:
-	_cabbage(Vector3(4.15, 0, 0.15))
-	# Soup plates and beets.
-	var plates := Vector3(4.75, 0, -2.1)
-	_put(Shapes.blob(Vector2(2.4, 2.3), 0.7, 0.4), plates + Vector3(0.05, 0.006, 0.05))
-	var china := Shapes.paint(Color("b9b0a3"), 0.12)
+	var plates := Vector3(5.0, 0, -2.25)
+	_put(Shapes.blob(Vector2(2.8, 2.7), 0.7, 0.4), plates + Vector3(0.05, 0.006, 0.05))
+	var china := Shapes.paint(Color("9d9a96"), 0.10)
+	var gilt := Shapes.shaded(Steel, {"tone": Color("c9a25c"), "rough": 0.2, "brushing": 0.0})
 	for i in 5:
-		var plate: Array[Vector2] = [Vector2(0, 0), Vector2(0.5, 0), Vector2(0.62, 0.05), Vector2(0.92, 0.13), Vector2(0.925, 0.155), Vector2(0.62, 0.09), Vector2(0, 0.05)]
-		_put(Shapes.lathe(Shapes.smooth(plate), china, 64), plates + Vector3(0.012 * (i % 3), i * 0.09, 0.01 * (i % 2)))
-	_put(Shapes.blob(Vector2(1.5, 1.3), 0.6, 0.3), Vector3(3.55, 0.007, 1.5))
-	_whole("onion", Vector3(3.52, 0.31, 1.48), Vector3(0, 60, 18), 0.6)
+		var plate: Array[Vector2] = [Vector2(0, 0), Vector2(0.58, 0), Vector2(0.72, 0.05), Vector2(1.08, 0.14), Vector2(1.085, 0.165), Vector2(0.72, 0.10), Vector2(0.60, 0.05), Vector2(0, 0.045)]
+		var shift := plates + Vector3(0.014 * (i % 3), i * 0.105, 0.012 * (i % 2))
+		_put(Shapes.lathe(Shapes.smooth(plate), china, 72), shift)
+		var line: Array[Vector2] = [Vector2(1.078, 0.139), Vector2(1.092, 0.150), Vector2(1.090, 0.168), Vector2(1.072, 0.166)]
+		_put(Shapes.lathe(PackedVector2Array(line), gilt, 72), shift)
+	_towel(Vector3(4.42, 0, -0.92))
+	_tray(Vector3(4.75, 0, 0.42))
+
+
+## A folded kitchen towel.
+func _towel(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(1.7, 1.2), 0.7, 0.5), at + Vector3(0.04, 0.006, 0.04), Vector3(0, -14, 0))
+	var cloth := Shapes.shaded(Cloth, {"tone": Color("cfc8c4"), "stripes": 1.0})
+	for i in 3:
+		_put(Shapes.rounded_box(Vector3(1.36 - 0.03 * i, 0.105, 0.86 - 0.02 * i), 0.05, cloth), at + Vector3(0.012 * i, 0.055 + 0.095 * i, -0.01 * i), Vector3(0, -14 + 1.2 * i, 0))
+
+
+## A steel tray with shredded cabbage, half a red onion and some parsley.
+func _tray(at: Vector3) -> void:
+	_put(Shapes.blob(Vector2(3.2, 2.5), 0.8, 0.6), at + Vector3(0.05, 0.007, 0.04))
+	var steel := Shapes.shaded(Steel, {"tone": Color("b9b4b0"), "rough": 0.20, "brushing": 0.5})
+	_put(Shapes.stack([[1.12, 0.84, 0.20, 0.0], [1.20, 0.92, 0.24, 0.06], [1.23, 0.95, 0.26, 0.42], [1.31, 1.03, 0.30, 0.44], [1.31, 1.03, 0.30, 0.465], [1.21, 0.93, 0.25, 0.45], [1.17, 0.89, 0.23, 0.08], [1.10, 0.82, 0.20, 0.05]], steel), at)
+	_cabbage(at + Vector3(-0.10, 0.10, -0.18))
+	var whole: Solid = Produce.whole("onion")
+	var half: Solid = whole.split(Plane(Vector3(0, 0, 1), 0.0))[1]
+	var paints := []
+	for paint: ShaderMaterial in Produce.paints("onion"):
+		paints.append(paint.duplicate())
+		paints[-1].set_shader_parameter("red", 1.0)
+	var onion := MeshInstance3D.new()
+	onion.mesh = half.mesh(paints[0], paints[1])
+	onion.scale = Vector3.ONE * 0.74
+	_put(onion, at + Vector3(-0.42, 0.50, 0.62), Vector3(-42, -14, 14))
+	var random := RandomNumberGenerator.new()
+	random.seed = 12
+	var places: Array[Transform3D] = []
+	for i in 150:
+		var turn := random.randf() * TAU
+		var far := sqrt(random.randf())
+		var root := at + Vector3(0.62 + cos(turn) * far * 0.50, 0.30 + (1.0 - far * far) * 0.42 * random.randf_range(0.6, 1.0), 0.42 + sin(turn) * far * 0.40)
+		var out := Vector3(cos(turn) + random.randf_range(-0.7, 0.7), random.randf_range(0.0, 0.9), sin(turn) + random.randf_range(-0.7, 0.7)).normalized()
+		var across := out.cross(Vector3.UP).normalized()
+		# Parsley: every leaf is three small ones.
+		for bend in [-0.8, 0.0, 0.8]:
+			var way := out.rotated(across.cross(out), bend)
+			var side := across.rotated(across.cross(out), bend)
+			var size := random.randf_range(0.13, 0.19)
+			places.append(Transform3D(Basis(side * size, side.cross(way) * size, way * size), root))
+	_put(_leaves(places, [Color("2f6d1e"), Color("4a8d2b"), Color("255a17"), Color("5fa038")], 0.42))
 
 
 func _cabbage(at: Vector3) -> void:
-	_put(Shapes.blob(Vector2(2.6, 2.1), 0.7, 0.3), at + Vector3(0.05, 0.007, 0.04))
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
 	var line: Array[Vector3] = [Vector3(-0.46, -0.04, 0.10), Vector3(-0.24, 0.12, -0.05), Vector3(0.02, 0.02, -0.10), Vector3(0.24, 0.13, 0.02), Vector3(0.44, -0.02, 0.14)]
-	var strip := Shapes.rope(line, 0.085, Shapes.paint(Color.WHITE), 0.05).mesh
+	var strip := Shapes.rope(line, 0.085, Shapes.paint(Color.WHITE), 0.05, 2, 5).mesh
 	var places: Array[Transform3D] = []
-	for i in 420:
+	for i in 620:
 		var angle := random.randf() * TAU
 		var out := sqrt(random.randf())
 		var height := (1.0 - out * out) * 0.62 * random.randf_range(0.55, 1.0)
 		var turn := Basis.from_euler(Vector3(random.randf_range(-0.5, 0.5), random.randf() * TAU, random.randf_range(-0.5, 0.5)))
 		var size := random.randf_range(0.34, 0.62)
-		places.append(Transform3D(turn.scaled_local(Vector3(size, size * 0.9, size * 0.26)), at + Vector3(cos(angle) * out * 0.95, 0.04 + height, sin(angle) * out * 0.72)))
+		places.append(Transform3D(turn.scaled_local(Vector3(size * 1.1, size * 0.55, size * 0.19)), at + Vector3(cos(angle) * out * 0.84, 0.04 + height, sin(angle) * out * 0.56)))
 	var paint := Shapes.paint(Color.WHITE, 0.4)
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	var tones: Array[Color] = [Color("d3da98"), Color("e6e9c4"), Color("b3c86f"), Color("dfe2b0"), Color("c2d184")]
+	var tones: Array[Color] = [Color("c3cc84"), Color("d5d9ae"), Color("a3ba5c"), Color("ccd29a"), Color("b1c270")]
 	_put(Shapes.crowd(strip, places, paint, tones))

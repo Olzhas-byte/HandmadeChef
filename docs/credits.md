@@ -3,12 +3,14 @@
 | Что | Откуда | Лицензия |
 |---|---|---|
 | Шрифт Nunito ExtraBold, `game/fonts` | [Google Fonts](https://fonts.google.com/specimen/Nunito), авторы The Nunito Project, пакет npm `@expo-google-fonts/nunito` | SIL Open Font License 1.1, текст в `game/fonts/OFL.txt` |
+| Форма рук, `game/models`: тело, кости и веса | [MakeHuman](https://github.com/makehumancommunity/makehuman), файлы `makehuman/data`, снимок репозитория `a8bc2d5` | CC0 1.0, `LICENSE.ASSETS.md` там же. Программа MakeHuman под AGPL в игру не входит |
 | Движок Godot 4.8 | [godotengine.org](https://godotengine.org) | MIT, текст показан в настройках игры |
 
 Всё остальное сделано кодом в этом репозитории:
 
 - модели и материалы — `game/*.gd`, `game/shaders`;
-- руки — `tools/bake_hands.gd`;
+- поза рук на морковке и ноже, цвет кожи, складки и ногти — `tools/pose_hands.py`, `tools/save_hands.gd`;
+- картинки блюд на карточках сняты в самой игре — `tools/shot.gd`, слово `icon`;
 - фон кухни — `tools/paint_room.py`;
 - звуки — `tools/make_sounds.py`;
 - иконка — `tools/icon.gd`.

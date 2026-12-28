@@ -4,6 +4,7 @@ uniform vec3 tone : source_color = vec3(0.62, 0.60, 0.58);
 uniform float rough = 0.34;
 uniform float brushing = 1.0;
 uniform float metal = 0.85;
+uniform float hammered = 0.0; // 1: dents on the upper half of a forged blade
 uniform vec2 along = vec2(1.0, 0.0);
 varying vec3 spot;
 varying vec3 face;
@@ -23,6 +24,19 @@ void fragment() {
 	float lines = noise(vec2(u * 2.0, v * 160.0)) * 0.6 + noise(vec2(u * 5.0, v * 380.0)) * 0.4;
 	float smudge = noise(p * 1.3 + 4.0) * 0.6 + noise(p * 4.1) * 0.4;
 	ALBEDO = tone * (0.90 + (lines - 0.5) * 0.22 * brushing) * (0.92 + smudge * 0.12);
+	if (hammered > 0.0) {
+		vec2 q = spot.zy * vec2(15.0, 17.0);
+		vec2 cell = floor(q);
+		float near = 9.0;
+		for (int i = -1; i <= 1; i++) { for (int j = -1; j <= 1; j++) {
+			vec2 c = cell + vec2(float(i), float(j));
+			vec2 at = c + 0.2 + 0.6 * vec2(hash(c), hash(c + 5.3));
+			near = min(near, distance(q, at));
+		} }
+		float upper = smoothstep(-0.10, -0.03, spot.y) * hammered;
+		NORMAL = normalize(NORMAL + vec3(dFdx(near), dFdy(near), 0.0) * 1.1 * upper);
+		ALBEDO *= mix(1.12, 0.62 + near * 0.35, upper);
+	}
 	METALLIC = metal;
 	ROUGHNESS = clamp(rough + (lines - 0.5) * 0.16 * brushing + (smudge - 0.5) * 0.16, 0.04, 1.0);
 	SPECULAR = 0.5;

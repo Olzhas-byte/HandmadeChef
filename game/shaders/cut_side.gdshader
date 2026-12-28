@@ -69,6 +69,13 @@ void fragment() {
 		vec3 up_way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		colour = crust(up_way, noise(rest.xz * 7.0 + rest.y * 5.0), noise(rest.xz * 42.0 + rest.yx * 27.0));
 		rough = mix(0.75, 0.34, smoothstep(0.1, 0.8, fry)) + sugar * 0.3;
+	} else if (red > 0.0) { // red onion: white rings between purple skins
+		float layer = radius * 7.0 + wave * 1.8;
+		float line = exp(-pow((fract(layer) - 0.5) * 5.5, 2.0));
+		colour = mix(vec3(0.74, 0.60, 0.66), vec3(0.66, 0.46, 0.56), rays * 0.6);
+		colour = mix(colour, vec3(0.36, 0.045, 0.16), line * 0.85);
+		colour = mix(colour, vec3(0.25, 0.02, 0.09), smoothstep(0.92, 0.98, radius));
+		rough = 0.20;
 	} else {
 		float layer = radius * 6.0 + wave * 1.5;
 		float line = exp(-pow((fract(layer) - 0.5) * 7.5, 2.0));

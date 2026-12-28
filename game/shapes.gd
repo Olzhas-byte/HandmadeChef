@@ -144,13 +144,12 @@ static func _instance(tool: SurfaceTool, material: Material) -> MeshInstance3D:
 
 
 ## A smooth round tube through the given points: pot handles, stems. Sizes may differ from point to point.
-static func rope(through: Array[Vector3], radius: float, material: Material, end_radius := -1.0) -> MeshInstance3D:
+static func rope(through: Array[Vector3], radius: float, material: Material, end_radius := -1.0, steps := 6, sides := 12) -> MeshInstance3D:
 	var path := PackedVector3Array()
 	for i in through.size() - 1:
-		for s in 6:
-			path.append(through[i].cubic_interpolate(through[i + 1], through[maxi(i - 1, 0)], through[mini(i + 2, through.size() - 1)], s / 6.0))
+		for s in steps:
+			path.append(through[i].cubic_interpolate(through[i + 1], through[maxi(i - 1, 0)], through[mini(i + 2, through.size() - 1)], float(s) / steps))
 	path.append(through[-1])
-	var sides := 12
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var side := Vector3.ZERO

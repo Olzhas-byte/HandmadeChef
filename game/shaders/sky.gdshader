@@ -7,8 +7,10 @@ vec3 lamp(vec3 d, vec3 way, float size, vec3 colour) {
 
 void sky() {
 	vec3 d = EYEDIR;
-	vec3 colour = mix(vec3(0.10, 0.045, 0.02), vec3(0.34, 0.17, 0.075), smoothstep(-0.2, 0.55, d.y));
+	vec3 colour = mix(vec3(0.20, 0.13, 0.09), vec3(0.30, 0.17, 0.09), smoothstep(-0.2, 0.55, d.y));
 	colour += vec3(0.40, 0.18, 0.06) * smoothstep(0.35, 0.0, abs(d.y - 0.22));
+	// The bright room behind the cook: steel turned to us is silver, not black.
+	colour += vec3(0.42, 0.38, 0.35) * smoothstep(-0.25, 0.9, d.z) * smoothstep(-1.4, -0.3, d.y);
 	vec3 way = normalize(vec3(-0.75, 0.42, -0.62));
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), way));
 	vec2 q = vec2(dot(d, side), dot(d, cross(way, side))) / max(dot(d, way), 0.001);

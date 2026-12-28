@@ -60,10 +60,21 @@ static func judge(pieces: Array, spills: int, recipe := {"heat": true}, wish := 
 	return {"stars": stars, "words": words, "even": even, "good": good, "mean": mean}
 
 
+const RANKS := [[0, "Новичок"], [6, "Помощник повара"], [18, "Повар"], [40, "Су-шеф"], [80, "Шеф"]]
+
+
 ## Every star counts towards the cook's rank.
 static func rank(stars: int) -> String:
-	var name := "Новичок"
-	for level in [[6, "Помощник повара"], [18, "Повар"], [40, "Су-шеф"], [80, "Шеф"]]:
+	var name := ""
+	for level in RANKS:
 		if stars >= level[0]:
 			name = level[1]
 	return name
+
+
+## How much of the way to the next rank is behind, 0 to 1.
+static func way_up(stars: int) -> float:
+	for i in RANKS.size() - 1:
+		if stars < RANKS[i + 1][0]:
+			return float(stars - RANKS[i][0]) / (RANKS[i + 1][0] - RANKS[i][0])
+	return 1.0

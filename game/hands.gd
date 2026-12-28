@@ -5,9 +5,9 @@ extends Node3D
 const Shapes := preload("res://game/shapes.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 
-## Where the sleeves begin; keep in step with "arm" in tools/bake_hands.gd.
-const LEFT_ARM := Vector3(-1.40, 0.76, 2.30)
-const RIGHT_ARM := Vector3(0.90, 0.50, 2.36)
+## Where the sleeves begin; a point on the forearms of tools/pose_hands.py.
+const LEFT_ARM := Vector3(-1.17, 0.67, 1.80)
+const RIGHT_ARM := Vector3(0.50, 0.555, 1.97)
 const BLADE := 2.05
 const EDGE := -0.33
 
@@ -25,13 +25,11 @@ var _arms := []
 
 func _ready() -> void:
 	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"))
-	var nail := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"gloss": 0.25, "shine": 0.45})
 	for side in [[left, preload("res://game/models/left_hand.res"), LEFT_ARM, Vector3(-2.6, 1.0, 5.4)], [right, preload("res://game/models/right_hand.res"), RIGHT_ARM, Vector3(3.3, 1.1, 5.9)]]:
 		add_child(side[0])
 		var hand := MeshInstance3D.new()
 		hand.mesh = side[1]
 		hand.set_surface_override_material(0, skin)
-		hand.set_surface_override_material(1, nail)
 		side[0].add_child(hand)
 		var arm := _arm()
 		add_child(arm)
@@ -69,20 +67,20 @@ func _arm() -> Node3D:
 	var folds := func(z: float, angle: float, much: float) -> float:
 		return much * (sin(z * 9.0 + sin(angle + 0.6) * 2.2) * 0.5 + sin(z * 15.0 - sin(angle * 2.0) * 1.4 + 1.0) * 0.3 + sin(angle * 3.0 + z * 4.0) * 0.35)
 	arm.add_child(Shapes.tube(0.05, 4.2, func(z: float, angle: float) -> float:
-		return 0.36 + z * 0.07 + folds.call(z, angle, 0.055 * smoothstep(0.25, 0.7, z)), cloth, 90, 56))
+		return 0.40 + z * 0.085 + folds.call(z, angle, 0.055 * smoothstep(0.25, 0.7, z)), cloth, 90, 56))
 	# Turned-up cuff: a thick rolled edge, open towards the hand.
 	arm.add_child(Shapes.tube(-0.20, 0.32, func(z: float, angle: float) -> float:
 		var t := (z + 0.20) / 0.52
-		return 0.33 + 0.085 * sqrt(clampf(1.0 - pow(t * 2.0 - 1.0, 6.0), 0.0, 1.0)) + folds.call(z, angle, 0.016) + 0.012 * t, cloth, 24, 56))
+		return 0.365 + 0.075 * sqrt(clampf(1.0 - pow(t * 2.0 - 1.0, 6.0), 0.0, 1.0)) + folds.call(z, angle, 0.016) + 0.012 * t, cloth, 24, 56))
 	arm.add_child(Shapes.tube(-0.22, -0.14, func(z: float, _angle: float) -> float:
-		return lerpf(0.27, 0.35, smoothstep(-0.22, -0.17, z)), Shapes.shaded(preload("res://game/shaders/cloth.gdshader"), {"tone": Color("a59c9c")}), 6, 40))
+		return lerpf(0.30, 0.38, smoothstep(-0.22, -0.17, z)), Shapes.shaded(preload("res://game/shaders/cloth.gdshader"), {"tone": Color("a59c9c")}), 6, 40))
 	return arm
 
 
 ## A cook's knife. The handle runs along +Z from the origin, the blade along -Z with its edge down.
 static func knife() -> Node3D:
 	var node := Node3D.new()
-	var steel := Shapes.shaded(Steel, {"tone": Color("e6e4e2"), "rough": 0.24, "brushing": 0.35, "metal": 0.7, "along": Vector2(0, 1)})
+	var steel := Shapes.shaded(Steel, {"tone": Color("bfc0c5"), "rough": 0.24, "brushing": 0.30, "metal": 0.62, "along": Vector2(0, 1), "hammered": 1.0})
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := 28
@@ -116,7 +114,7 @@ static func knife() -> Node3D:
 	node.add_child(Shapes._instance(tool, steel))
 	node.add_child(_at(Shapes.stack([[0.05, 0.10, 0.05, -0.05], [0.075, 0.13, 0.06, 0.02], [0.075, 0.13, 0.06, 0.10]], steel), Vector3(0, 0.02, -0.06)))
 	var black := Shapes.paint(Color("17130f"), 0.32)
-	node.add_child(_at(Shapes.stack([[0.07, 0.125, 0.06, 0.0], [0.082, 0.135, 0.07, 0.15], [0.078, 0.115, 0.07, 0.5], [0.085, 0.14, 0.07, 0.95], [0.08, 0.15, 0.07, 1.08], [0.05, 0.11, 0.05, 1.14]], black), Vector3(0, 0.02, 0.04)))
+	node.add_child(_at(Shapes.stack([[0.07, 0.125, 0.06, 0.0], [0.082, 0.135, 0.07, 0.15], [0.078, 0.115, 0.07, 0.45], [0.085, 0.14, 0.07, 0.82], [0.08, 0.15, 0.07, 0.94], [0.05, 0.11, 0.05, 1.0]], black), Vector3(0, 0.02, 0.04)))
 	return node
 
 

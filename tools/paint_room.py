@@ -38,65 +38,130 @@ def lens(r):
         light[..., c] = np.fft.irfft2(np.fft.rfft2(pad, (h, w)) * kf, (h, w))[2 * r:2 * r + H, 2 * r:2 * r + W]
 
 
+def leaves(x, y, spread, count, long, tones, down=0.0):
+    """A plant: a bunch of pointed leaves round one place."""
+    for _ in range(count):
+        turn = rng.uniform(-np.pi, 0) if down == 0 else rng.uniform(0, np.pi) * down + rng.uniform(-np.pi, 0) * (1 - down)
+        far = rng.uniform(0.1, 1) * spread
+        cx, cy = x + np.cos(turn) * far, y + np.sin(turn) * far
+        dx, dy = np.cos(turn) * long, np.sin(turn) * long + long * 0.25
+        shape("polygon", [(cx, cy), (cx + dx * .5 - dy * .22, cy + dy * .5 + dx * .22), (cx + dx, cy + dy), (cx + dx * .5 + dy * .22, cy + dy * .5 - dx * .22)],
+              tones[rng.integers(len(tones))], float(rng.uniform(0.6, 1.3)))
+
+
+def candle(x, y, w, h):
+    """A candle in a glass."""
+    shape("rounded_rectangle", (x - w, y - h, x + w, y), "5a3a24", 0.8, radius=8)
+    shape("rectangle", (x - w * .62, y - h * .55, x + w * .62, y - 3), "e0a060", 0.55)
+    shape("ellipse", (x - w * .28, y - h * .95, x + w * .28, y - h * .5), "ffd890", 4.0)
+    glow(x, y - h * .6, w * 3.0, "ff8a30", 0.16)
+
+
+# Only the upper part of this picture is seen above the table: rows 20 to 330.
 # Dark wooden wall.
 x = 0
 while x < W:
-    w = int(rng.integers(60, 96))
-    shape("rectangle", (x, 0, x + w, H), ["4a2c1b", "54321f", "422617", "5b3823"][rng.integers(4)], float(rng.uniform(0.75, 1.1)))
-    shape("rectangle", (x, 0, x + 3, H), "1a0e08")
+    w = int(rng.integers(58, 92))
+    shape("rectangle", (x, 0, x + w, H), ["2a1a12", "301e14", "24160f", "35221a"][rng.integers(4)], float(rng.uniform(0.7, 1.1)))
+    shape("rectangle", (x, 0, x + 3, H), "0d0705")
     x += w
 
-# The window on the left: blue dusk, trees, a few lights far away.
-X0, X1, Y0, Y1 = 60, 760, -10, 470
+# A tall window into the night: far lights of the city.
+X0, X1, Y1 = 560, 1330, 268
 for y in range(0, Y1):
-    t = y / Y1
-    light[y, X0:X1] = lin("5f86c4") * (0.75 + 0.55 * t)
-for k in range(30):
-    x = rng.integers(X0, X1 - 40)
-    h = rng.integers(140, 330)
-    shape("polygon", [(x - 46, Y1), (x + 46, Y1), (x, Y1 - h)], ["28405f", "33507a", "1f3350"][k % 3], 1.0)
-for _ in range(16):
-    x, y = rng.integers(X0 + 10, X1 - 10), rng.integers(250, 430)
-    shape("ellipse", (x, y, x + 6, y + 6), ["ffbe6a", "ffd9a0"][rng.integers(2)], 14.0)
-lens(9)
-for x in range(X0, X1 + 1, 140):
-    shape("rectangle", (x - 9, 0, x + 9, Y1), "20130d")
-for y in (150, 320):
-    shape("rectangle", (X0, y - 7, X1, y + 7), "20130d")
-shape("rectangle", (X0 - 26, 0, X0 + 6, Y1 + 24), "3a2215")
-shape("rectangle", (X1 - 6, 0, X1 + 26, Y1 + 24), "3a2215")
-shape("rectangle", (X0 - 40, Y1, X1 + 40, Y1 + 30), "6b4128", 1.2)
+    light[y, X0:X1] = lin("26344a") * (0.55 + 0.6 * y / Y1)
+for k in range(26):
+    x, h = int(rng.integers(X0, X1 - 60)), int(rng.integers(40, 190))
+    shape("rectangle", (x, Y1 - h, x + int(rng.integers(34, 80)), Y1), ["141a26", "1a2231", "10151f"][k % 3], 1.0)
+for _ in range(70):
+    x, y, r = rng.integers(X0 + 10, X1 - 10), rng.integers(30, 250), rng.integers(2, 5)
+    shape("ellipse", (x - r, y - r, x + r, y + r), ["ffb45a", "ffd9a0", "ff8f3c", "9fc4ff"][rng.integers(4)], float(rng.uniform(2, 11)))
+lens(11)
+for x in range(X0, X1 + 1, 192):
+    shape("rectangle", (x - 11, 0, x + 11, Y1), "140c08")
+shape("rectangle", (X0, 96, X1, 108), "140c08")
+shape("rectangle", (X0 - 34, Y1, X1 + 34, Y1 + 26), "4a2f1f", 1.0)
 
-# Shelves with jars, plates and copper pans.
-for y, a, b in ((250, 900, 1960), (430, 900, 1960)):
-    shape("rectangle", (a, y, b, y + 16), "8a5533", 1.3)
-    x = a + 26
-    while x < b - 70:
-        w, h = int(rng.integers(34, 66)), int(rng.integers(56, 118))
-        colour = ["d9a860", "b5482f", "e9dcc3", "7d8a4a", "c97a3a", "8fa9ad", "e3c07c"][rng.integers(7)]
-        shape("rounded_rectangle", (x, y - h, x + w, y), colour, float(rng.uniform(0.55, 1.0)), radius=9)
-        shape("rounded_rectangle", (x + 3, y - h - 12, x + w - 3, y - h + 6), ["caa05a", "4a2c1b"][rng.integers(2)], 1.0, radius=5)
-        shape("rectangle", (x + 7, y - h + 16, x + 12, y - 12), "ffe9c8", 1.5)
-        x += w + int(rng.integers(8, 46))
-for i, x in enumerate((1010, 1130, 1260, 1700, 1820)):
-    r = 34 + i * 4 % 13
-    shape("rectangle", (x - 4, 446, x + 4, 500), "c97a4a", 0.8)
-    shape("ellipse", (x - r, 490, x + r, 490 + 2 * r), "c96f3e", 1.1)
-    shape("ellipse", (x - r * .5, 500, x + r * .1, 500 + r * .8), "ffd2a0", 1.4)
-shape("rectangle", (0, 610, W, H), "3a2417", 1.0)
+# On the left a shelf with bottles and a lantern.
+shape("rectangle", (0, 262, 560, 276), "4d3120", 1.0)
+x = 14
+while x < 520:
+    w, h = int(rng.integers(20, 38)), int(rng.integers(60, 130))
+    colour = ["3d2416", "5b2f1a", "2d3a26", "5a4326", "3a3f45"][rng.integers(5)]
+    shape("rounded_rectangle", (x, 262 - h, x + w, 262), colour, float(rng.uniform(0.7, 1.4)), radius=8)
+    shape("rectangle", (x + w * .34, 262 - h - 26, x + w * .66, 262 - h + 6), colour, 1.0)
+    shape("rectangle", (x + 5, 262 - h + 12, x + 9, 250), "d9a266", 0.7)
+    x += w + int(rng.integers(8, 40))
+for x, y in ((96, 60), (300, 44), (468, 78)):
+    glow(x, y, 80, "ff8a34", 0.10)
+    shape("rectangle", (x - 1, 0, x + 1, y - 14), "0f0805")
+    shape("ellipse", (x - 13, y - 13, x + 13, y + 13), "ffc070", 7.0)
+leaves(640, 40, 130, 90, 62, ["2f4a22", "456a2c", "1f3317", "5a7d35"], 0.8)
+leaves(700, 236, 46, 46, 60, ["2f4a22", "456a2c", "1f3317"])
+shape("polygon", [(668, 236), (734, 236), (726, 268), (676, 268)], "6b4028", 1.0)
+candle(806, 268, 22, 62)
+candle(592, 268, 18, 48)
+candle(1290, 268, 18, 50)
 
-# Bulbs on cords, the warm light of the room.
-bulbs = [(830, 120, 24), (1180, 70, 28), (1520, 130, 25), (1870, 80, 28), (420, 60, 22)]
-for x, y, r in bulbs:
-    glow(x, y, r * 9, "ff8a34", 0.22)
-    glow(x, y, r * 3.2, "ffa040", 0.55)
-    shape("rectangle", (x - 2, 0, x + 2, y - r), "0f0805")
-    shape("ellipse", (x - r, y - r, x + r, y + r), "ffcf87", 9.0)
-lens(12)
-lens(5)
+# A brick column.
+B0, B1 = 1400, 1600
+shape("rectangle", (B0, 0, B1, H), "2c1a13", 1.0)
+for row in range(0, 24):
+    y = row * 25
+    for k in range(-1, 5):
+        x = B0 + k * 52 + (26 if row % 2 else 0)
+        a, b = max(x + 3, B0), min(x + 49, B1)
+        if b > a:
+            shape("rectangle", (a, y + 3, b, y + 22), ["7a4531", "86503a", "6a3a29", "935c42"][rng.integers(4)], float(rng.uniform(0.55, 1.0)))
+light[:, B0:B1] *= (0.45 + 0.75 * np.exp(-((XX[:, B0:B1] - B0 - 60) / 90) ** 2) * np.exp(-((YY[:, B0:B1] - 60) / 170) ** 2))[..., None]
 
-edge = 1 - 0.45 * np.clip(np.abs(XX / W - 0.5) * 2, 0, 1) ** 2.4
-picture = light * 1.1 * edge[..., None]
+# A table with candles and plates by the wall.
+glow(1840, 170, 190, "ff7a28", 0.16)
+shape("rectangle", (1650, 236, 2048, 252), "8a5530", 1.2)
+shape("rectangle", (1660, 252, 2048, 330), "2e1c12", 1.0)
+for i in range(3):
+    shape("rounded_rectangle", (1722, 226 - i * 9, 1796, 234 - i * 9), "cdbfae", 0.8, radius=4)
+candle(1822, 236, 16, 40)
+candle(1862, 236, 20, 60)
+candle(1915, 236, 24, 84)
+candle(1972, 236, 20, 54)
+leaves(2030, 150, 60, 50, 60, ["2f4a22", "456a2c", "1f3317"])
+lens(6)
+
+# A brass lamp over the table, closer to us and so sharper.
+glow(1490, 92, 210, "ff9a40", 0.26)
+shape("rectangle", (1487, 0, 1493, 20), "120a06")
+shape("pieslice", (1370, -22, 1610, 178), "8a5a2c", 0.9, start=180, end=360)
+shape("pieslice", (1384, -14, 1500, 164), "e0a860", 0.9, start=180, end=262)
+shape("ellipse", (1370, 66, 1610, 92), "ffbf6a", 3.2)
+shape("ellipse", (1440, 70, 1540, 90), "ffe2b0", 9.0)
+
+# The neon sign: a cook's hat, drawn with one glowing line.
+def neon(points, wide, tone, much):
+    mask = Image.new("L", (W, H))
+    pen = ImageDraw.Draw(mask)
+    pen.line(points, fill=255, width=wide, joint="curve")
+    light[:] += (np.asarray(mask, np.float32) / 255)[..., None] * lin(tone) * much
+
+
+def hat(cx, cy, s):
+    line = [(-.55, .75), (-.60, .10)]
+    for ox, oy, r, a, b in ((-.62, -.22, .36, 100, 285), (0, -.52, .42, 195, 345), (.62, -.22, .36, 255, 440)):
+        line += [(ox + r * np.cos(np.radians(t)), oy + r * np.sin(np.radians(t))) for t in np.linspace(a, b, 24)]
+    line += [(.60, .10), (.55, .75), (-.55, .75)]
+    return [(cx + x * s, cy + y * s) for x, y in line], [(cx - .52 * s, cy + .48 * s), (cx + .52 * s, cy + .48 * s)]
+
+
+glow(1660, 176, 62, "ff7a1c", 0.42)
+for part in hat(1660, 176, 40):
+    neon(part, 9, "ff8a1e", 2.6)
+    neon(part, 4, "ffd98a", 5.0)
+lens(3)
+for part in hat(1660, 176, 40):
+    neon(part, 3, "ffc870", 1.6)
+
+edge = 1 - 0.30 * np.clip(np.abs(XX / W - 0.5) * 2, 0, 1) ** 2.4
+picture = light * 1.25 * edge[..., None]
 picture = np.clip(picture / (1 + picture * 0.35), 0, 1) ** (1 / 2.2)
 picture += rng.normal(0, 0.004, picture.shape)
 Image.fromarray((np.clip(picture, 0, 1) * 255).astype(np.uint8)).save("game/textures/room.webp", quality=90)

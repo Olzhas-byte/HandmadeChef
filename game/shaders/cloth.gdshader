@@ -2,11 +2,25 @@ shader_type spatial;
 // White cook's jacket: a fine weave and light that sinks in.
 uniform vec3 tone : source_color = vec3(0.60, 0.56, 0.57);
 
+uniform float stripes = 0.0; // 1: a kitchen towel with red lines
+varying vec3 spot;
+
+void vertex() { spot = VERTEX; }
+
 void fragment() {
 	vec2 w = UV * vec2(900.0, 700.0);
 	float weave = sin(w.x) * sin(w.y);
 	float fade = 1.0 - smoothstep(0.3, 1.5, max(fwidth(w.x), fwidth(w.y)));
 	ALBEDO = tone * (1.0 + weave * 0.05 * fade);
+	if (stripes > 0.0) {
+		vec2 q = abs(fract(spot.xz * vec2(1.55, 1.75) + vec2(0.23, 0.35)) - 0.5);
+		float wide = 1.0 - smoothstep(0.045, 0.055, min(q.x, q.y));
+		vec2 r = abs(q - 0.085);
+		float thin = 1.0 - smoothstep(0.008, 0.014, min(r.x, r.y));
+		ALBEDO = mix(ALBEDO, vec3(0.42, 0.035, 0.03), max(wide * 0.75, thin * 0.8));
+		float thread = sin(spot.x * 260.0) * sin(spot.z * 260.0);
+		ALBEDO *= 1.0 + thread * 0.05;
+	}
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.15;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);

@@ -1,7 +1,7 @@
 extends Control
 ## Small drawn signs: tick boxes, a pin, stars, the fire slider and the scale of readiness.
 
-enum { BOX, PIN, STARS, FIRE, SCALE }
+enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR }
 
 const Taste := preload("res://game/taste.gd")
 
@@ -16,6 +16,8 @@ var font: Font
 ## [how done, vegetable] for every piece in the pot.
 var dots := []
 var over := "разварилось"
+## BAR: how far to the next rank, 0 to 1.
+var part := 0.0
 
 
 func _draw() -> void:
@@ -36,6 +38,21 @@ func _draw() -> void:
 			_fire()
 		SCALE:
 			_readiness()
+		HAT:
+			_hat(size / 2, size.x / 2)
+		BOOK:
+			_book(size / 2, size.x / 2)
+		CROWN:
+			_crown(size / 2, size.x / 2)
+		LAURELS:
+			_laurels()
+		BAR:
+			var box := StyleBoxFlat.new()
+			box.set_corner_radius_all(int(size.y / 2))
+			box.bg_color = Color(1, 1, 1, 0.14)
+			draw_style_box(box, Rect2(Vector2.ZERO, size))
+			box.bg_color = GOLD
+			draw_style_box(box, Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * part), size.y)))
 
 
 func _star(at: Vector2, r: float, tone: Color) -> void:
@@ -45,6 +62,48 @@ func _star(at: Vector2, r: float, tone: Color) -> void:
 	draw_colored_polygon(points, tone)
 	points.append(points[0])
 	draw_polyline(points, tone.darkened(0.12), 3.0, true)
+
+
+func _hat(at: Vector2, r: float) -> void:
+	var white := Color("fff6e6")
+	var shade := Color("d9c3a2")
+	for lump in [Vector3(-0.50, -0.18, 0.40), Vector3(0.50, -0.18, 0.40), Vector3(0, -0.42, 0.46)]:
+		draw_circle(at + Vector2(lump.x, lump.y) * r, lump.z * r, white, true, -1.0, true)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-0.62, 0.0) * r, at + Vector2(0.62, 0.0) * r, at + Vector2(0.52, 0.80) * r, at + Vector2(-0.52, 0.80) * r]), white)
+	draw_line(at + Vector2(-0.55, 0.50) * r, at + Vector2(0.55, 0.50) * r, shade, r * 0.09, true)
+	for x in [-0.24, 0.0, 0.24]:
+		draw_line(at + Vector2(x, 0.02) * r, at + Vector2(x * 0.9, 0.36) * r, shade, r * 0.07, true)
+
+
+func _book(at: Vector2, r: float) -> void:
+	for side in [-1.0, 1.0]:
+		var page := PackedVector2Array([at + Vector2(0, -0.50) * r, at + Vector2(side * 0.45, -0.66) * r, at + Vector2(side * 0.95, -0.55) * r, at + Vector2(side * 0.95, 0.52) * r, at + Vector2(side * 0.45, 0.42) * r, at + Vector2(0, 0.62) * r])
+		draw_colored_polygon(page, Color("f2d9a4") if side < 0 else Color("fbe8c2"))
+		page.append(page[0])
+		draw_polyline(page, Color("a8742c"), r * 0.10, true)
+		for y in [-0.22, 0.04, 0.28]:
+			draw_line(at + Vector2(side * 0.24, y - 0.03) * r, at + Vector2(side * 0.72, y - 0.09) * r, Color("b98a48"), r * 0.08, true)
+
+
+func _crown(at: Vector2, r: float) -> void:
+	draw_circle(at, r, Color("8a5a14"), true, -1.0, true)
+	draw_circle(at, r * 0.90, GOLD, true, -1.0, true)
+	draw_circle(at, r * 0.76, Color("4a2c10"), true, -1.0, true)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-0.48, 0.32) * r, at + Vector2(-0.54, -0.24) * r, at + Vector2(-0.24, 0.02) * r, at + Vector2(0, -0.44) * r, at + Vector2(0.24, 0.02) * r, at + Vector2(0.54, -0.24) * r, at + Vector2(0.48, 0.32) * r]), GOLD)
+
+
+## Two golden branches at the sides and a thin line between them, as on an old menu.
+func _laurels() -> void:
+	var tone := Color("dba94e")
+	for side in [-1.0, 1.0]:
+		var middle := Vector2(size.x / 2 + side * (size.x / 2 - 46), size.y / 2)
+		for i in 6:
+			var angle := lerpf(-1.15, 1.15, i / 5.0)
+			var root := middle + Vector2(side * cos(angle) * 21.0, sin(angle) * 29.0)
+			for lean in [-0.75, 0.75]:
+				var way := Vector2(side * sin(angle) * 1.0, -cos(angle)).rotated(lean * side)
+				var across := way.orthogonal() * 3.4
+				draw_colored_polygon(PackedVector2Array([root, root + way * 6 + across, root + way * 13, root + way * 6 - across]), tone)
 
 
 func _track(area: Rect2) -> void:

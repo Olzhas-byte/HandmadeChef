@@ -29,7 +29,7 @@
 - `game/piece.gd`: кусок; плавает и держится в посуде по формулам, а не стенками.
 - `game/recipes.gd`: блюдо описано здесь целиком: что режем, в чём готовим, на чём подаём, слова на кнопках. Размеры посуды — `WARES` и `DISHES` в `cooking.gd`.
 - `game/recipes.gd`, `game/guests.gd`, `game/taste.gd`: блюда, пожелания, оценка.
-- Готовые файлы и чем они сделаны: руки `tools/bake_hands.gd`, фон `tools/paint_room.py`, звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
+- Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, фон `tools/paint_room.py`, звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
 - `tools/`: проверки и снимок, в приложение не попадают.
 
 ## Правила

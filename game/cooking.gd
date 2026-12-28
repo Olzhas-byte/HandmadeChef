@@ -39,7 +39,7 @@ const BROTH_LEVEL := 0.47
 const MOST_EGGS := 3
 ## Where the camera stands and what it looks at, and how wide it sees.
 const VIEWS := {
-	"room": [Vector3(0.45, 4.35, 4.95), Vector3(0.45, 0.35, -0.75), 46.0],
+	"room": [Vector3(0.45, 3.95, 5.05), Vector3(0.45, 0.30, -0.70), 46.0],
 	"board": [Vector3(0.30, 3.75, 3.35), Vector3(0.30, 0.25, 0.30), 41.0],
 	"pot": [Vector3(0.75, 3.95, 0.55), Vector3(0.75, 1.0, -1.85), 42.0],
 	"pan": [Vector3(0.80, 3.55, 0.35), Vector3(0.80, 0.42, -1.90), 41.0],
@@ -151,7 +151,12 @@ func restart() -> void:
 	hands.visible = true
 	_set_vessel()
 	_see("room", 0.8)
+	get_parent().feast.visible = true
+	soup_paint.set_shader_parameter("beet", _redness())
 	_lay("carrot")
+	# Higher than usual, so that the cards below do not hide the hand.
+	hands.right_goal = Vector3(1.85, 1.05, 1.12)
+	hands.right_turn = Vector3(0.10, 0.12, 0)
 	_orders.clear()
 	var made := Book.dishes().size()
 	for i in Recipes.ALL.size():
@@ -169,6 +174,8 @@ func start(id: String) -> void:
 		_clear()
 		_lay(recipe.order[0])
 	guest = _orders[id]
+	get_parent().feast.visible = false
+	soup_paint.set_shader_parameter("beet", 0.0)
 	sound.play(Sound.ORDER, -4.0)
 	ui.start(recipe, guest)
 	_begin_cutting()
@@ -615,6 +622,8 @@ func _broth() -> Color:
 
 ## The broth takes its colour from the beet that is really in it.
 func _redness() -> float:
+	if get_parent().feast.visible:
+		return 0.62
 	var amount := 0.0
 	for piece in in_pot + in_bowl:
 		if piece.kind == "beet" and not piece.flying:

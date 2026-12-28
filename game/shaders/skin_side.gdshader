@@ -9,14 +9,19 @@ void fragment() {
 	float rough = 0.42;
 	vec3 edge_tint = vec3(0.0);
 	if (kind == 0) { // carrot: short creases that run part of the way round
-		float cell = floor(rest.x * 7.0);
-		float at = (cell + 0.2 + hash(cell) * 0.6) / 7.0;
-		float reach = smoothstep(0.35, 0.8, sin(angle + hash(cell + 9.0) * 6.28) * 0.5 + 0.5) * (0.4 + 0.6 * hash(cell + 4.0));
-		float gap = rest.x - at - sin(angle * 2.0 + cell) * 0.006;
-		float crease = exp(-gap * gap * 9000.0) * reach;
-		colour = mix(vec3(0.86, 0.21, 0.004), vec3(0.92, 0.29, 0.010), mottled);
+		float crease = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float many = 6.0 + float(i) * 5.0;
+			float cell = floor(rest.x * many) + float(i) * 31.0;
+			float at = (floor(rest.x * many) + 0.2 + hash(cell) * 0.6) / many;
+			float reach = smoothstep(0.45, 0.9, sin(angle + hash(cell + 9.0) * 6.28) * 0.5 + 0.5) * (0.35 + 0.65 * hash(cell + 4.0));
+			float gap = rest.x - at - sin(angle * 2.0 + cell) * 0.008;
+			crease = max(crease, exp(-gap * gap * (9000.0 + float(i) * 12000.0)) * reach * (1.0 - float(i) * 0.22));
+		}
+		float strands = noise(vec2(rest.x * 1.6, angle * 9.0));
+		colour = mix(vec3(0.80, 0.215, 0.010), vec3(0.90, 0.34, 0.030), mottled * 0.6 + strands * 0.4);
 		colour = mix(colour, vec3(0.45, 0.24, 0.04), smoothstep(0.16, 0.0, rest.x) * 0.55);
-		colour = mix(colour, vec3(0.50, 0.12, 0.015), crease * 0.55) * (0.93 + fine * 0.12);
+		colour = mix(colour, vec3(0.42, 0.11, 0.018), crease * 0.6) * (0.90 + fine * 0.18);
 		rough = 0.36 + mottled * 0.12 + crease * 0.3;
 		edge_tint = vec3(1.0, 0.25, 0.03) * 0.10;
 	} else if (kind == 1) { // peeled beet: smooth, dark, wet
@@ -54,6 +59,11 @@ void fragment() {
 		colour = crust(up_way, noise(rest.xz * 7.0 + rest.y * 5.0), noise(rest.xz * 42.0 + rest.yx * 27.0));
 		rough = mix(0.75, 0.34, smoothstep(0.1, 0.8, fry)) + sugar * 0.3;
 		edge_tint = vec3(0.9, 0.6, 0.25) * 0.08;
+	} else if (red > 0.0) { // red onion
+		float veins = pow(abs(sin(angle * 15.0 + mottled * 0.8)), 10.0);
+		colour = mix(vec3(0.20, 0.018, 0.065), vec3(0.34, 0.06, 0.13), veins * 0.6 + mottled * 0.3);
+		rough = 0.24;
+		edge_tint = vec3(0.6, 0.2, 0.35) * 0.10;
 	} else { // peeled onion: pearly, with veins from end to end
 		float veins = pow(abs(sin(angle * 15.0 + mottled * 0.8)), 14.0);
 		colour = mix(vec3(0.86, 0.80, 0.62), vec3(0.62, 0.66, 0.36), veins * 0.45);

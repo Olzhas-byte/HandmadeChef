@@ -2,6 +2,7 @@ extends SceneTree
 ## Draws the kitchen and saves a picture. Run it through scripts/shot.sh.
 ## Second argument "play" plays a whole dish with a pretend finger and saves a picture of every step.
 ## Third argument: a dish (borscht, soup, salad), or a vegetable to stop after.
+## "icon" as the fourth argument draws the served dish for its card, see icon().
 ## Fourth argument: only the pictures whose names hold one of these words, like "knife,bowl". Faster.
 
 var target := "build/shot.png"
@@ -143,6 +144,9 @@ func _play(until: String) -> void:
 		await pause(0.3)
 	await pause(0.5)
 	await save("_8_bowl")
+	if "icon" in only:
+		await icon()
+		return
 	RenderingServer.render_loop_enabled = true
 	cooking.praise()
 	for i in 6:
@@ -156,3 +160,31 @@ func _play(until: String) -> void:
 	await save("_10_book")
 	cooking.ui._open_about(true)
 	await save("_11_about")
+
+
+## The dish alone on nothing: the little picture on its order card, game/textures/dishes.
+func icon() -> void:
+	for node in cooking.get_parent().get_children():
+		if node is WorldEnvironment:
+			node.environment.background_mode = Environment.BG_CLEAR_COLOR
+			node.environment.glow_enabled = false
+		elif node is Node3D and node != cooking and not node is Light3D:
+			node.visible = false
+	for node in [cooking.hands, cooking.soup, cooking.film, cooking.gravy, cooking._flour, cooking.bowl.get_child(0)] + cooking._puffs + cooking.in_pot:
+		node.visible = false
+	cooking.spoon.visible = false
+	cooking.ui.visible = false
+	root.transparent_bg = true
+	var middle: Vector3 = cooking.bowl.global_position + Vector3(0, 0.25, 0)
+	cooking.camera.fov = 24.0
+	cooking.camera.look_at_from_position(middle + Vector3(0, 4.3, 5.6), middle)
+	RenderingServer.render_loop_enabled = true
+	for i in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := root.get_texture().get_image()
+	picture = picture.get_region(picture.get_used_rect())
+	picture.resize(320, int(320.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
+	DirAccess.make_dir_recursive_absolute("res://game/textures/dishes")
+	picture.save_webp("res://game/textures/dishes/%s.webp" % cooking.recipe.id, true, 0.92)
+	print("Saved icon ", picture.get_size())

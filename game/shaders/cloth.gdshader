@@ -6,7 +6,16 @@ uniform vec2 knit = vec2(0.0); // stitches across and along: a woollen thing
 uniform float stripes = 0.0; // 1: a kitchen towel with red lines
 varying vec3 spot;
 
-void vertex() { spot = VERTEX; }
+// Clothes of somebody who walks: how far the left and the right leg lean for every unit below the hip, and how high the hip is.
+uniform vec3 stride = vec3(0.0);
+
+void vertex() {
+	spot = VERTEX;
+	// The leg that goes ahead carries the cloth before it, the one that stays behind the cloth at the back.
+	float low = max(stride.z - VERTEX.y, 0.0);
+	float lean = mix(stride.x, stride.y, smoothstep(-0.45, 0.45, VERTEX.x)) * low;
+	VERTEX.z += min(lean, 0.0) * smoothstep(0.0, 0.40, -VERTEX.z) + max(lean, 0.0) * smoothstep(0.0, 0.40, VERTEX.z);
+}
 
 void fragment() {
 	vec2 w = UV * vec2(900.0, 700.0);

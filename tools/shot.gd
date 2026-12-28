@@ -47,6 +47,9 @@ func _initialize() -> void:
 		if args.size() > 2:
 			only = args[2].split(",")
 		await _feast(kitchen.night)
+	if args.size() > 1 and args[1] == "models":
+		for who in (args[2] if args.size() > 2 else ",".join(cooking.Regulars.ALL.keys())).split(","):
+			await _model(kitchen.night, who)
 	if args.size() > 1 and args[1] == "guests":
 		await _guests()
 	if args.size() > 1 and args[1] == "spices":
@@ -521,6 +524,60 @@ func _night(night: Node) -> void:
 	talk.answers[0].pressed.emit()
 	await pause(2.4)
 	await save("_n16_end")
+
+
+## One guest from places where the player never looks: how clothes, sleeves and hands hold together.
+## Walking from the front, the side and behind at two moments of a step, hands that hang, and both cuffs at the counter.
+func _model(night: Node, who: String) -> void:
+	var counter: Node3D = night.counter
+	cooking.leave_kitchen()
+	night._move(true)
+	counter.invite(who)
+	counter.clear()
+	counter.guest.visible = true
+	counter._chair.visible = false
+	var camera: Camera3D = cooking.camera
+	var look := func(from: Vector3, to: Vector3, fov: float) -> void:
+		camera.fov = fov
+		camera.global_transform = counter.global_transform * Transform3D(Basis.IDENTITY, from).looking_at(to)
+	counter.set_process(false)
+	counter._rise = 1.0
+	counter._hang_left = 1.0
+	counter._hang_right = 1.0
+	counter._pace = 1.0
+	counter._yaw = 0.0
+	counter._where = Vector3(-1.7, 6.0, 4.0)
+	for moment in 2:
+		counter._stride = PI / 2.0 + moment * PI
+		counter._place(0.0)
+		var middle: Vector3 = counter.guest.position + counter.guest.basis * Vector3(0, -1.6, 2.75)
+		for side in [["front", Vector3(0.8, 1.0, 11.0)], ["side", Vector3(11.0, 1.0, 1.0)], ["back", Vector3(-0.8, 1.0, -11.0)]]:
+			look.call(middle + side[1], middle, 44.0)
+			await save("_m_%s_%d_%s" % [who, moment, side[0]])
+	for hand in [["left", counter._left], ["right", counter._calm_right]]:
+		var at: Vector3 = counter.guest.transform * hand[1].transform * Vector3(0, 0.4, 1.6)
+		look.call(at + Vector3(2.6, 0.5, 4.2), at, 34.0)
+		await save("_m_%s_hang_%s" % [who, hand[0]])
+	counter.sit()
+	counter._place(0.0)
+	for hand in [["left", counter._left, -1.0], ["right", counter._calm_right, 1.0]]:
+		var at: Vector3 = counter.guest.transform * hand[1].transform * Vector3(0, 0.4, 1.6)
+		look.call(at + Vector3(0.4, 1.4, 5.0), at, 34.0)
+		await save("_m_%s_rest_%s" % [who, hand[0]])
+		look.call(at + Vector3(hand[2] * -4.6, 1.2, 1.6), at, 34.0)
+		await save("_m_%s_rest_%s_side" % [who, hand[0]])
+	counter._calm_right.visible = false
+	counter._fork_hand.visible = true
+	for moment in 2:
+		counter._right_goal = [Vector3(1.0, 0.7, -3.4), counter.MOUTH][moment]
+		counter._fork_turn = [Vector3(-0.22, 0.42, 0), Vector3(0.30, 0.55, 0)][moment]
+		for i in 90:
+			counter._place(1.0 / 60.0)
+		var at: Vector3 = counter.guest.transform * counter._fork_hand.transform * Vector3(0, 0.4, 1.6)
+		look.call(at + Vector3(0.4, 1.2, 5.6), at, 34.0)
+		await save("_m_%s_eat_%d" % [who, moment])
+	counter.set_process(true)
+	counter._chair.visible = true
 
 
 ## How a guest comes in and goes: a picture every 0.4 seconds. "leave" shows the way out,

@@ -11,6 +11,8 @@ godot --headless --path . --import 2>&1 | tee build/check.log
 part() {
   local name="${*// /-}"
   name="${name//.gd/}"
+  # Always a new game: otherwise the spices run out after a few runs.
+  rm -rf "build/saves/${name:?}"
   mkdir -p "build/saves/$name"
   XDG_DATA_HOME="$PWD/build/saves/$name" godot --headless --fixed-fps 60 --path . --script "res://tools/$1" -- "${@:2}" > "build/check-$name.log" 2>&1 < /dev/null || true
   grep -q "All checks passed" "build/check-$name.log" || echo "FAIL  the part $name did not pass" >> "build/check-$name.log"
@@ -39,6 +41,7 @@ touching.gd emma
 touching.gd sofi mei
 touching.gd leo nora
 touching.gd oscar aya
+touching.gd feast
 touching.gd borscht soup
 touching.gd salad eggs
 touching.gd pasta baursak

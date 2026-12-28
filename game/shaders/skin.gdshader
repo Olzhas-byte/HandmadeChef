@@ -8,6 +8,14 @@ uniform float age = 0.0; // 1: thin old skin with spots and more lines
 uniform vec3 nail = vec3(1.0, 0.66, 0.56);
 uniform vec4 polish : source_color = vec4(0.0); // of the nails; alpha 0: none
 varying vec3 spot;
+// The wrist: its middle, the way of the forearm, and round what axis and how far the forearm is bent. See arm.gd.
+uniform vec3 wrist = vec3(0.0, 0.4, 1.4);
+uniform vec3 along = vec3(0.0, 0.0, 1.0);
+uniform vec4 bend = vec4(1.0, 0.0, 0.0, 0.0);
+
+vec3 turned(vec3 v, vec3 axis, float angle) {
+	return v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1.0 - cos(angle));
+}
 
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 p) {
@@ -16,7 +24,12 @@ float noise(vec3 p) {
 		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-void vertex() { spot = VERTEX; }
+void vertex() {
+	spot = VERTEX;
+	float angle = bend.w * smoothstep(-0.30, 0.26, dot(VERTEX - wrist, along));
+	VERTEX = wrist + turned(VERTEX - wrist, bend.xyz, angle);
+	NORMAL = turned(NORMAL, bend.xyz, angle);
+}
 
 // Colour comes with the corners (linear light). UV: folds over a joint. UV2: across and along the nail.
 void fragment() {

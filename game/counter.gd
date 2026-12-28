@@ -10,6 +10,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Looks := preload("res://game/looks.gd")
 const Wear := preload("res://game/wear.gd")
 const Hands := preload("res://game/hands.gd")
+const Arm := preload("res://game/arm.gd")
 const Wood := preload("res://game/shaders/wood.gdshader")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
@@ -44,24 +45,22 @@ const CHAIR_IN := [Vector3(-1.70, 0, -6.95), 0.0]
 const LEFT_REST := Vector3(-1.80, 0.0, -1.95)
 const RIGHT_REST := Vector3(1.80, 0.0, -1.85)
 const SHOULDER := Vector3(2.55, 4.3, 2.5)
-## The wrist of a hand that hangs down beside the body, and the point that draws it up and over the edge of the counter.
-const HANG := Vector3(2.60, -2.53, 1.90)
+## The wrist of a hand that hangs down beside the body, for shoulders of 1 (and a hand's breadth more, clear of the clothes), and the point that draws it up and over the edge of the counter.
+const HANG := Vector3(2.47, -3.25, 1.90)
 const OVER := Vector3(3.2, 3.6, 2.6)
 const UPPER := 4.0
 ## The edge of the counter on the side of the guest.
 const EDGE_BEHIND := -2.58
-const FORE := 3.5
-## A point on the forearm of tools/pose_hands.py, where the sleeve begins.
-const REST_ARM := Vector3(-0.42, 0.47, 2.22)
-const FORK_ARM := Vector3(0.62, 0.62, 2.18)
+const FORE := 4.2
+## A glass of water, always there.
+const GLASS := Vector3(-5.14, 0, -0.82)
 const MOUTH := Vector3(0.35, 4.6, 0.2)
 const BITES := 7
 ## From the hand that holds the fork to its tines.
 const TINES := Vector3(-0.02, -0.30, -1.55)
 const SPOON := Vector3(-0.02, -0.24, -1.33)
-## Where thumb and fingers meet in a hand that eats without either, and where its sleeve begins.
+## Where thumb and fingers meet in a hand that eats without either.
 const PINCH := Vector3(-0.13, -0.10, -0.06)
-const PINCH_ARM := Vector3(0.36, 0.73, 2.22)
 ## So many bites are eaten with the fingers.
 const BY_HAND := 7
 ## The inside of a bowl: height and radius.
@@ -191,7 +190,7 @@ func _room() -> void:
 	_put(Shapes.stack([[8.0, 2.55, 0.25, -0.42], [8.05, 2.60, 0.28, -0.36], [8.05, 2.60, 0.28, -0.07], [8.02, 2.57, 0.26, -0.02], [7.95, 2.50, 0.22, 0.0]], top), Vector3(0, 0, 0.05))
 	# The stool beside him: nobody sits there.
 	var dark := Shapes.shaded(Wood, {"light_tone": Color("6b3d20"), "dark_tone": Color("351b0c"), "gloss": 0.3})
-	for x: float in [5.2, 9.0, -8.2, 0.0]:
+	for x: float in [5.2, 9.0, -8.75, 0.0]:
 		var stool := _put(_stool(dark), Vector3(x, 0, -4.8))
 		_chairs.append(stool)
 		if x == 0.0:
@@ -248,7 +247,7 @@ func _things() -> void:
 	clear.metallic_specular = 0.9
 	clear.rim_enabled = true
 	clear.rim = 0.7
-	for at: Vector3 in [Vector3(-4.95, 0, -1.30)]:
+	for at: Vector3 in [GLASS]:
 		_tumbler.append(_put(Shapes.blob(Vector2(1.5, 1.4), 0.6, 0.3), at + Vector3(0.04, 0.006, 0.04)))
 		var side: Array[Vector2] = [Vector2(0, 0.02), Vector2(0.36, 0.02), Vector2(0.42, 0.08), Vector2(0.47, 1.25), Vector2(0.485, 1.27), Vector2(0.47, 1.29), Vector2(0.44, 1.25), Vector2(0.39, 0.12), Vector2(0, 0.10)]
 		_tumbler.append(_put(Shapes.lathe(Shapes.smooth(side), clear, 48), at))
@@ -308,6 +307,7 @@ func invite(name: String, leaves_ := true) -> void:
 func _make_guest() -> void:
 	if not guest.is_inside_tree():
 		add_child(guest)
+	# Every wrist bends in its own way, so every hand has its own paint.
 	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"age": _look.age, "gloss": 0.62 if _look.age > 0.5 else 0.55, "young": _look.skin, "nail": _look.nail, "polish": _look.polish if _look.polish else Color(0, 0, 0, 0)})
 	_left = Node3D.new()
 	_calm_right = Node3D.new()
@@ -320,7 +320,7 @@ func _make_guest() -> void:
 	for part in [[_left, _look.rest, 1.0], [_calm_right, _look.rest, -1.0], [_fork_hand, _look.fork, 1.0]]:
 		var hand := MeshInstance3D.new()
 		hand.mesh = part[1]
-		hand.set_surface_override_material(0, skin)
+		hand.set_surface_override_material(0, skin.duplicate())
 		hand.scale.x = part[2]
 		hand.position.y = lift if part[0] != _fork_hand else 0.0
 		part[0].scale = Vector3.ONE * _look.size
@@ -334,7 +334,10 @@ func _make_guest() -> void:
 	if _look.ring:
 		_left.add_child(_ring())
 	for side: float in [-1.0, 1.0]:
-		var sleeve := Looks.sleeve(who, FORE)
+		var half: Vector2 = Arm.measure(_look.rest).half
+		if side > 0.0:
+			half = half.max(Arm.measure(_look.fork).half)
+		var sleeve := Looks.sleeve(who, FORE, half * _look.size)
 		guest.add_child(sleeve)
 		var upper := Shapes.tube(-0.3, UPPER + 0.2, func(z: float, angle: float) -> float:
 			return (0.60 + 0.05 * z + 0.05 * sin(z * 5.0 + sin(angle) * 2.0)) * lerpf(1.0, _look.broad, 0.5), Shapes.shaded(Cloth, {"tone": _look.coat, "knit": Vector2(50, 46) if _look.soft else Vector2.ZERO}), 60, 48)
@@ -368,7 +371,11 @@ func _place_arms(swing: float) -> void:
 	for item in _hands:
 		var side: float = item[0]
 		var hand: Node3D = _left if side < 0.0 else (_fork_hand if _fork_hand.visible else _calm_right)
-		var arm := REST_ARM if side < 0.0 else ((PINCH_ARM if _look.tool == "hand" else FORK_ARM) if _fork_hand.visible else REST_ARM * Vector3(-1, 1, 1))
+		var model: MeshInstance3D = hand.get_child(0)
+		var joint := Arm.measure(model.mesh)
+		var arm: Vector3 = model.transform * joint.at
+		# Where the forearm goes on from the wrist, seen from the hand.
+		var along: Vector3 = model.transform.basis * joint.along
 		var wrist: Vector3 = hand.transform * arm
 		var hang := _hang_left if side < 0.0 else _hang_right
 		if hand == _fork_hand:
@@ -380,16 +387,17 @@ func _place_arms(swing: float) -> void:
 		var way := wrist - shoulder
 		var far := clampf(way.length(), 0.6, UPPER + FORE - 0.02)
 		way = way.normalized()
-		var along := (UPPER * UPPER - FORE * FORE + far * far) / (2.0 * far)
-		# On the counter the elbows look down, along the body they look back.
-		var pole := Vector3(side * 0.55, -1.0, 0.35).lerp(Vector3(side * 0.30, 0.0, 1.0), hang)
-		var out := (pole - way * pole.dot(way)).normalized()
-		var elbow := shoulder + way * along + out * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
+		var share := (UPPER * UPPER - FORE * FORE + far * far) / (2.0 * far)
+		var middle := shoulder + way * share
+		var elbow := middle + _elbow(side, middle, way, sqrt(maxf(UPPER * UPPER - share * share, 0.0)), wrist, (hand.basis * along).normalized(), hang)
 		if hang > 0.0:
 			# A raised or hanging hand goes on where the arm ends, so that the cuff never leaves the wrist.
 			var ahead := (wrist - elbow).normalized()
 			var across := (Vector3.RIGHT - ahead * ahead.x).normalized()
-			var straight := Basis(across, across.cross(ahead), -ahead).get_rotation_quaternion()
+			if not (side < 0.0 and _look.has("hold")):
+				# Beside the body the back of the hand looks outwards.
+				across = across.rotated(ahead, side * 1.05 * smoothstep(0.3, 1.0, hang))
+			var straight := (Basis(across, across.cross(ahead), -ahead) * Basis(Quaternion(along.normalized(), Vector3.BACK).slerp(Quaternion.IDENTITY, 0.35))).get_rotation_quaternion()
 			var flat := hand.basis.get_rotation_quaternion()
 			hand.basis = Basis(flat.slerp(straight, smoothstep(0.0, 0.45, hang))).scaled(Vector3.ONE * _look.size)
 			hand.position = wrist - hand.basis * arm
@@ -408,9 +416,42 @@ func _place_arms(swing: float) -> void:
 			wrist += back
 		item[3] = [shoulder, elbow, wrist]
 		var sleeve: Node3D = item[1]
-		sleeve.transform = Transform3D(Basis.IDENTITY, wrist).looking_at(wrist + (wrist - elbow), hand.basis.y.normalized())
+		sleeve.set_meta("hand", hand)
+		sleeve.transform = Arm.bend(model, model.get_surface_override_material(0), hand.transform * model.transform, elbow)
 		var upper: Node3D = item[2]
 		upper.transform = Transform3D(Basis.IDENTITY, elbow).looking_at(elbow + (elbow - shoulder), Vector3.RIGHT)
+
+
+## Which way the elbow goes from the line between shoulder and wrist: every way round is weighed, so that it moves evenly.
+func _elbow(side: float, middle: Vector3, way: Vector3, far: float, wrist: Vector3, along: Vector3, hang: float) -> Vector3:
+	# On the counter the elbows look down, along the body they look back.
+	var pole := Vector3(side * 0.75, -1.0, 0.35).lerp(Vector3(side * 0.45, 0.0, 1.0), hang).normalized()
+	if bare:
+		# Shoulder to shoulder at the feast: everybody keeps the elbows to themselves.
+		pole = Vector3(-side * 0.10, -1.0, 0.75).normalized()
+	var u := way.cross(Vector3.UP).normalized()
+	var v := u.cross(way)
+	var sum := Vector3.ZERO
+	var place := guest.transform
+	for i in 24:
+		var out := u * cos(i * TAU / 24.0) + v * sin(i * TAU / 24.0)
+		var cost := (4.0 if bare else 0.9) * (1.0 - out.dot(pole))
+		var fore := middle + out * far - wrist
+		if hang < 1.0:
+			# A wrist bends a little easily and much not at all.
+			var bend := along.angle_to(fore)
+			var bad := 0.10 * bend * bend + 14.0 * pow(maxf(bend - 0.96, 0.0), 2.0)
+			# The sleeve lies on the wood and not in it, and beside the glass and the salt.
+			for k in 5:
+				var p := place * (wrist + fore * (0.2 + 0.2 * k))
+				if p.z > EDGE_BEHIND - 0.1:
+					bad += 16.0 * pow(maxf(0.56 - p.y, 0.0), 2.0)
+				for thing: Vector3 in [] if bare else [Vector3(GLASS.x, GLASS.z, 1.05), Vector3(_look.salt.x + 0.24, _look.salt.z + 0.05, 0.85)]:
+					if p.y < 1.8:
+						bad += 5.0 * pow(maxf(thing.z - Vector2(p.x, p.z).distance_to(Vector2(thing.x, thing.y)), 0.0), 2.0)
+			cost += bad * (1.0 - hang)
+		sum += out * exp(-9.0 * cost)
+	return sum.normalized() * far
 
 
 ## The outermost points of a hand in many directions, up to the sleeve.
@@ -418,7 +459,7 @@ static func _outermost(mesh: Mesh) -> Array[Vector3]:
 	var all: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var some := PackedVector3Array()
 	for i in range(0, all.size(), maxi(all.size() / 900, 1)):
-		if all[i].z < 1.7:
+		if all[i].z < 1.25:
 			some.append(all[i])
 	var found := {}
 	for i in 40:
@@ -451,9 +492,7 @@ func _place(delta: float) -> void:
 	# He breathes, and his hands never lie quite still.
 	var breath := Vector3(0, 0.02 * sin(_time * 1.3) - 0.30 * _asleep, -0.30 * _asleep)
 	_trunk.transform = Transform3D(Basis.from_euler(Vector3(-_lean - 0.05 * _asleep - 0.03 * _pace, -0.10 * swing, 0.035 * swing)), BODY + breath)
-	var legs: Array = _trunk.get_meta("legs", [])
-	for i in legs.size():
-		legs[i].rotation.x = swing * (0.42 if i == 0 else -0.42)
+	Looks.sway(_trunk, swing)
 	var sway := Vector3(0.012 * sin(_time * 0.9), 0.010 * maxf(sin(_time * 1.3), 0.0), 0.02 * sin(_time * 0.7))
 	# A hand on the counter takes its time.
 	var slow := 1.0 - exp(-delta * 7.0) if delta > 0.0 else 1.0
@@ -461,8 +500,10 @@ func _place(delta: float) -> void:
 	_left.position = _left_at
 	_right_at = _right_at.lerp(RIGHT_REST - sway, slow)
 	_calm_right.position = _right_at
-	_left.rotation = Vector3(0, _left_turn, 0)
-	_calm_right.rotation = Vector3.ZERO
+	# Elbows that are kept close turn the fingers inwards.
+	var inwards := 0.34 if bare else 0.0
+	_left.rotation = Vector3(0, _left_turn + inwards, 0)
+	_calm_right.rotation = Vector3(0, -inwards, 0)
 	_fork_hand.position = _fork_hand.position.lerp(_right_goal, 1.0 - exp(-delta * 6.5))
 	_fork_hand.rotation = _fork_hand.rotation.lerp(_fork_turn, 1.0 - exp(-delta * 8.0))
 	_place_arms(swing)
@@ -476,15 +517,16 @@ func _place(delta: float) -> void:
 
 ## The way of a wrist from the side of the body, up along it and over the edge of the counter to its goal.
 func _reach(side: float, goal: Vector3, hang: float, swing: float) -> Vector3:
-	var from := HANG * Vector3(side * _look.broad, 1, 1) + Vector3(0, 0.35 * absf(swing), -1.5 * swing)
+	var from := HANG * Vector3(side * _look.broad, 1, 1) + Vector3(side * 0.55, 0.35 * absf(swing), -1.5 * swing)
 	var over := OVER * Vector3(side * _look.broad, 1, 1)
 	if side < 0.0:
 		# Full hands go higher.
 		over.y += 0.9 * _carry
 	if side < 0.0 and _look.has("hold"):
 		# What is seen on the way is held before the body, clear of the clothes and of the wood.
-		from = _look.hold + Vector3(0.10 * swing, 0.06 * absf(swing) - 0.25 * _pace, 0.65 * _pace)
-		over = Vector3(lerpf(from.x, goal.x, 0.5), 3.4, -0.3)
+		# It stays as high while the guest still sits or already sits down.
+		from = _look.hold + Vector3(0.10 * swing, 0.06 * absf(swing) + 0.12 * _pace + STANDING * (1.0 - _rise), 0.65 * _pace)
+		over = Vector3(lerpf(from.x, goal.x, 0.85), 4.4, -0.3)
 	var t := 1.0 - hang
 	return from * hang * hang + over * 2.0 * t * hang + goal * t * t
 
@@ -588,10 +630,9 @@ func taste(share: float, many: int) -> void:
 
 func _hold_spoon(t: float, a: Basis, b: Basis, from: Vector3, to: Vector3) -> void:
 	_mine.transform = Transform3D(Basis(a.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), t)), from.lerp(to, t))
-	var wrist := _mine.transform * FORK_ARM
-	var elbow := Vector3(3.3, 1.0, 7.0)
+	var hand: MeshInstance3D = _mine.get_child(0)
 	_my_sleeve.visible = true
-	_my_sleeve.transform = Transform3D(Basis.looking_at(wrist - elbow), wrist)
+	_my_sleeve.transform = Arm.bend(hand, hand.get_surface_override_material(0), _mine.transform, Vector3(3.3, 1.0, 7.0)).translated_local(Vector3(0, 0, Arm.MOUTH + 0.22))
 
 
 func _take_spoon() -> void:

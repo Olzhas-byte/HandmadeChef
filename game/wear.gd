@@ -33,7 +33,7 @@ static func dress(trunk: Node3D, look: Dictionary) -> void:
 		var r: float = wide.call(y) * 0.95 + 0.035 * sin(angle * 7.0 + y * 0.35) * smoothstep(5.5, 1.5, y) + 0.02 * sin(y * 1.7 + angle * 4.0)
 		return Vector3(sin(angle) * r, y, -cos(angle) * r * 0.58)
 	trunk.add_child(Looks.sheet(func(u: float, v: float) -> Vector3: return front.call(lerpf(-PI, PI, u), lerpf(-1.3, 8.0, v)), shirt, 150, 66))
-	Looks._legs(trunk, wear.legs, 0.78 * k, 0.86)
+	Looks._legs(trunk, wear.legs, 0.74 * k, 0.72 * lerpf(1.0, k, 0.6))
 	if wear.has("over"):
 		_over(trunk, wear, wide, front)
 	match look.get("extra", ""):
@@ -94,7 +94,7 @@ static func _over(trunk: Node3D, wear: Dictionary, wide: Callable, front: Callab
 		for i in 24:
 			var y := lerpf(-1.8, 5.2, i / 23.0)
 			line.append(out.call(1.0, 0.0, y, 0.09))
-		trunk.add_child(Shapes.rope(line, 0.035, Shapes.paint(Color("20242a"), 0.5)))
+		trunk.add_child(Shapes.rope(line, 0.035, cloth(Color("20242a"))))
 		on(Shapes.rounded_box(Vector3(0.09, 0.26, 0.05), 0.02, Shapes.shaded(Steel, {"tone": Color("d9d5d0"), "rough": 0.2, "brushing": 0.1})), line[-1] + Vector3(0, -0.16, -0.06), trunk)
 
 

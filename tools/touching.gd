@@ -30,7 +30,9 @@ func _initialize() -> void:
 	load("res://game/progress.gd").pretend = 10
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if load("res://game/looks.gd").GUESTS.has(args[0]):
+	if args[0] == "feast":
+		await feast()
+	elif load("res://game/looks.gd").GUESTS.has(args[0]):
 		for who in args:
 			await guest(who)
 	elif Recipes.ALL.any(func(dish: Dictionary) -> bool: return dish.id == args[0]):
@@ -91,7 +93,33 @@ func lie(all: Array, where: String) -> void:
 	touch_.note("%s, %d pieces / each other" % [where, all.size()], least[0], least[1])
 
 
+## Everybody at the last supper, side by side, while each of them speaks.
+func feast() -> void:
+	var bar: Node3D = load("res://game/counter.gd").new()
+	root.add_child(bar)
+	bar.invite("thomas")
+	bar.clear()
+	bar.lay_feast(true)
+	var bowl := Node3D.new()
+	bowl.set_meta("pieces", [])
+	bowl.set_meta("deep", true)
+	bar.serve(bowl, 2)
+	await create_timer(1.2).timeout
+	for names in load("res://game/feast.gd").ROUNDS:
+		bar.seat(names)
+		for who in names:
+			if who == "":
+				continue
+			bar.speak(who)
+			for i in 110:
+				await process_frame
+				if i % 5 == 4:
+					touch_.company(bar, who + " speaks")
+	bar.free()
+
+
 func guest(who: String) -> void:
+	touch_.clothes(who)
 	var bar: Node3D = load("res://game/counter.gd").new()
 	root.add_child(bar)
 	bar.invite(who)

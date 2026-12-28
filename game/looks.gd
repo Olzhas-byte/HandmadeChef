@@ -6,6 +6,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
 const Wear := preload("res://game/wear.gd")
+const Arm := preload("res://game/arm.gd")
 const Letters := preload("res://game/fonts/Nunito-ExtraBold.ttf")
 
 ## `size` is that of the hands, `broad` that of the shoulders, `age` is for the skin. `places`: how many are laid.
@@ -15,8 +16,8 @@ const Letters := preload("res://game/fonts/Nunito-ExtraBold.ttf")
 const GUESTS := {
 	"thomas": {"rest": preload("res://game/models/thomas_left_hand.res"), "fork": preload("res://game/models/thomas_right_hand.res"), "street": preload("res://game/textures/street.webp"),
 		"size": 1.0, "broad": 1.0, "age": 1.0, "ring": Color("e0a94a"), "coat": Color("2a303c"), "places": 2, "brim": true,
-		"grip": Vector3(-5.85, 1.22, -0.72), "grip_turn": 0.62, "in_hand": true, "hold": Vector3(-2.5, 0.95, 1.15), "walk": 3.3},
-	"emma": {"rest": preload("res://game/models/emma_left_hand.res"), "fork": preload("res://game/models/emma_right_hand.res"), "street": preload("res://game/textures/hospital.webp"),
+		"grip": Vector3(-5.85, 1.22, -0.72), "grip_turn": 0.62, "in_hand": true, "hold": Vector3(-2.5, 0.70, 0.45), "walk": 3.3},
+	"emma": {"salt": Vector3(4.60, 0, -2.00), "rest": preload("res://game/models/emma_left_hand.res"), "fork": preload("res://game/models/emma_right_hand.res"), "street": preload("res://game/textures/hospital.webp"),
 		"size": 0.88, "broad": 0.84, "age": 0.0, "coat": Color("85704f"), "soft": true, "places": 1, "left_early": true,
 		"grip": Vector3(-4.65, 0.12, -2.20), "grip_turn": 0.42, "in_hand": false, "walk": 2.9},
 	"emma2": {"like": "emma", "coat": Color("c08a2c"), "wear": {"shirt": Color("c08a2c"), "knit": true, "legs": Color("39465e")}, "grip": Vector3(-4.33, 0.13, -2.05)},
@@ -40,7 +41,7 @@ const GUESTS := {
 ## Everything about a guest, with what is taken over from another one filled in.
 static func of(who: String) -> Dictionary:
 	var look: Dictionary = GUESTS[who]
-	var whole := {"skin": Vector3(0.90, 0.585, 0.465), "polish": null, "nail": Vector3(1.0, 0.66, 0.56), "ring": null, "tool": "fork", "soft": false, "brim": false, "left_early": false, "salt": Vector3(1.55, 0, -1.75), "cuff": Color("a39c90")}
+	var whole := {"skin": Vector3(0.90, 0.585, 0.465), "polish": null, "nail": Vector3(1.0, 0.66, 0.56), "ring": null, "tool": "fork", "soft": false, "brim": false, "left_early": false, "salt": Vector3(-0.02, 0, 1.00), "cuff": Color("a39c90")}
 	if look.has("like"):
 		whole.merge(of(look.like), true)
 		# The hands of the later guests go where the salt stood.
@@ -114,17 +115,47 @@ static func _hat() -> Node3D:
 	return hat
 
 
-## Trousers, seen only while the guest walks. The body moves them: see "legs" in counter.gd.
+## Where the legs begin to swing.
+const HIP := 0.1
+
+
+## Everything of cloth that hangs over the legs goes with them. Leans are what stride() gives.
+static func sway(trunk: Node3D, swing: float) -> void:
+	var legs: Array = trunk.get_meta("legs", [])
+	for i in legs.size():
+		legs[i].rotation.x = swing * (0.42 if i == 0 else -0.42)
+	if not trunk.has_meta("cloth"):
+		var paints := []
+		for node in trunk.get_children():
+			if node is MeshInstance3D and node.material_override is ShaderMaterial and node.material_override.shader == Cloth and not node.material_override in paints:
+				paints.append(node.material_override)
+		trunk.set_meta("cloth", paints)
+	var lean := stride(swing)
+	for paint: ShaderMaterial in trunk.get_meta("cloth"):
+		paint.set_shader_parameter("stride", lean)
+
+
+static func stride(swing: float) -> Vector3:
+	return Vector3(-tan(swing * 0.42), tan(swing * 0.42), HIP)
+
+
+## The same as cloth.gdshader does, for the checks.
+static func swayed(p: Vector3, lean: Vector3) -> Vector3:
+	var much := lerpf(lean.x, lean.y, smoothstep(-0.45, 0.45, p.x)) * maxf(lean.z - p.y, 0.0)
+	return p + Vector3(0, 0, minf(much, 0.0) * smoothstep(0.0, 0.40, -p.z) + maxf(much, 0.0) * smoothstep(0.0, 0.40, p.z))
+
+
+## Trousers, seen only while the guest walks. The body moves them: see sway().
 static func _legs(trunk: Node3D, tone: Color, apart: float, thick: float) -> void:
 	var cloth := Shapes.shaded(Cloth, {"tone": tone})
 	var legs := []
 	for side: float in [-1.0, 1.0]:
 		var leg := Node3D.new()
-		var tube := Shapes.tube(-0.6, 6.5, func(z: float, angle: float) -> float:
+		var tube := Shapes.tube(-0.05, 6.5, func(z: float, angle: float) -> float:
 			return thick * (1.0 - 0.045 * z) + 0.04 * sin(z * 2.6 + sin(angle + side) * 2.0), cloth, 40, 36)
 		tube.rotation.x = PI / 2.0
 		leg.add_child(tube)
-		leg.position = Vector3(side * apart, 0.1, 0)
+		leg.position = Vector3(side * apart, HIP, 0)
 		trunk.add_child(leg)
 		legs.append(leg)
 	trunk.set_meta("legs", legs)
@@ -142,7 +173,7 @@ static func _coat(trunk: Node3D, coat: Material) -> void:
 	# How far from the middle of the chest the coat begins: closed below, open above.
 	var gap := func(y: float) -> float:
 		return 0.03 + 0.46 * pow(smoothstep(2.3, 7.4, y), 0.9)
-	_legs(trunk, Color("1d1f26"), 0.85, 0.85)
+	_legs(trunk, Color("1d1f26"), 0.80, 0.78)
 	for side: float in [-1.0, 1.0]:
 		var front := func(u: float, v: float) -> Vector3:
 			# It ends at the knees and opens a little towards the hem.
@@ -177,7 +208,7 @@ static func _scrubs(trunk: Node3D, knit: Material) -> void:
 		var r: float = wide.call(y) * 0.95 + 0.035 * sin(angle * 7.0 + y * 0.35) * smoothstep(5.5, 1.5, y) + 0.02 * sin(y * 1.7 + angle * 4.0)
 		return Vector3(sin(angle) * r, y, -cos(angle) * r * 0.58)
 	trunk.add_child(sheet(func(u: float, v: float) -> Vector3: return front.call(lerpf(-PI, PI, u), lerpf(-1.3, 8.0, v)), shirt, 150, 66))
-	_legs(trunk, Color("2c7178"), 0.78, 0.86)
+	_legs(trunk, Color("2c7178"), 0.74, 0.72)
 	# The pocket on her left side, with a pen in it.
 	var pocket := func(u: float, v: float) -> Vector3:
 		var spot: Vector3 = front.call(lerpf(-0.47, -0.12, u), lerpf(3.60, 4.75, v))
@@ -318,29 +349,50 @@ static func badge() -> Node3D:
 	return all
 
 
-## A sleeve from the wrist (z = 0) to the elbow, with the cuff that shows under it.
-static func sleeve(who: String, long: float) -> Node3D:
+## A sleeve from the wrist (z = 0) to the elbow, with the cuff that shows under it. `half`: of the wrist that it goes round.
+static func sleeve(who: String, long: float, half: Vector2) -> Node3D:
 	var arm := Node3D.new()
 	var look := of(who)
 	var cloth := Shapes.shaded(Cloth, {"tone": look.coat, "knit": Vector2(50, 46) if look.soft else Vector2.ZERO})
+	var from := Arm.MOUTH
+	# The cuff lies close round the wrist, whatever its shape, and gets round further on.
+	var near := half + Vector2(0.015, 0.015)
 	if look.soft:
 		# A big soft cardigan: deep folds, a ribbed cuff that slides down to the hand.
-		arm.add_child(Shapes.tube(-0.02, long, func(z: float, angle: float) -> float:
-			var t := z / long
-			return 0.40 + 0.21 * smoothstep(0.0, 0.16, t) + 0.05 * t + 0.055 * smoothstep(0.03, 0.3, t) * (sin(z * 7.0 + sin(angle + 0.4) * 2.4) + 0.5 * sin(z * 13.0 - sin(angle * 2.0) * 1.5)), cloth, 90, 48))
+		arm.add_child(Shapes.tube(from + 0.40, long, func(z: float, angle: float) -> float:
+			var t := (z - from - 0.40) / (long - from - 0.40)
+			return minf((0.40 + 0.05 * (z - from)) / maxf(-sin(angle), 0.01), 0.38 + 0.23 * smoothstep(0.0, 0.16, t) + 0.05 * t + 0.055 * smoothstep(0.03, 0.3, t) * (sin(z * 7.0 + sin(angle + 0.4) * 2.4) + 0.5 * sin(z * 13.0 - sin(angle * 2.0) * 1.5))), cloth, 90, 48))
 		var ribs := Shapes.shaded(Cloth, {"tone": look.coat})
-		arm.add_child(Shapes.tube(-0.46, 0.14, func(z: float, angle: float) -> float:
+		arm.add_child(Shapes.tube(from, from + 0.56, func(z: float, angle: float) -> float:
+			var t := z - from
 			# The end turns inwards, so that no thin edge is seen.
-			var end := smoothstep(-0.46, -0.36, z)
-			return 0.215 + 0.135 * sqrt(end) + 0.05 * smoothstep(-0.40, 0.10, z) + 0.013 * sin(angle * 24.0) * end + 0.012 * sin(z * 9.0 + angle), ribs, 40, 168))
+			var end := smoothstep(0.0, 0.09, t)
+			return lerpf(Arm.oval(near, angle), 0.41, smoothstep(0.08, 0.50, t)) - 0.055 * (1.0 - sqrt(end)) + 0.045 * end + 0.012 * sin(angle * 24.0) * end + 0.010 * sin(z * 9.0 + angle), ribs, 40, 168))
+		arm.add_child(_plug(near, from + 0.10, look.coat))
 		return arm
-	arm.add_child(Shapes.tube(0.0, long, func(z: float, angle: float) -> float:
-		var t := z / long
-		return 0.47 + 0.16 * t + 0.045 * smoothstep(0.05, 0.4, t) * (sin(z * 6.0 + sin(angle + 0.6) * 2.0) + 0.6 * sin(z * 11.0 - sin(angle * 2.0))) - 0.05 * smoothstep(0.03, 0.0, t), cloth, 70, 48))
-	# The cuff of his jersey shows under the coat.
-	arm.add_child(Shapes.tube(-0.24, 0.06, func(z: float, angle: float) -> float:
-		return 0.362 + 0.007 * sin(angle * 30.0) + 0.03 * sqrt(maxf(0.0, 1.0 - pow((z + 0.09) / 0.16, 2.0))), Shapes.shaded(Cloth, {"tone": look.cuff}), 16, 140))
+	arm.add_child(Shapes.tube(from + 0.20, long, func(z: float, angle: float) -> float:
+		var t := (z - from - 0.20) / (long - from - 0.20)
+		# Below it is flat, as cloth is that lies on a table.
+		var flat := (0.37 + 0.06 * (z - from)) / maxf(-sin(angle), 0.01)
+		return minf(flat, lerpf(Arm.oval(near + Vector2(0.13, 0.13), angle), 0.50, smoothstep(0.0, 0.12, t)) + 0.13 * t + 0.045 * smoothstep(0.05, 0.4, t) * (sin(z * 6.0 + sin(angle + 0.6) * 2.0) + 0.6 * sin(z * 11.0 - sin(angle * 2.0))) - 0.05 * smoothstep(0.03, 0.0, t)), cloth, 70, 48))
+	# What is worn under the coat shows as a cuff.
+	arm.add_child(Shapes.tube(from, from + 0.34, func(z: float, angle: float) -> float:
+		var t := z - from
+		return Arm.oval(near, angle) - 0.05 * (1.0 - sqrt(smoothstep(0.0, 0.07, t))) + 0.035 + 0.007 * sin(angle * 30.0), Shapes.shaded(Cloth, {"tone": look.cuff}), 16, 140))
+	arm.add_child(_plug(near, from + 0.10, look.cuff))
+	arm.add_child(_plug(near + Vector2(0.13, 0.13), from + 0.30, look.coat))
 	return arm
+
+
+## Inside a sleeve there is cloth, not a hole, from wherever one looks in.
+static func _plug(half: Vector2, z: float, tone: Color) -> Node3D:
+	var both := Node3D.new()
+	for flip: bool in [false, true]:
+		both.add_child(sheet(func(u: float, v: float) -> Vector3:
+			var angle := u * TAU
+			var r := Arm.oval(half + Vector2(0.03, 0.03), angle) * lerpf(0.3, 1.0, v)
+			return Vector3(cos(angle) * r, sin(angle) * r, z), Shapes.shaded(Cloth, {"tone": tone.darkened(0.55)}), 40, 2, flip))
+	return both
 
 
 static func tool(what: String) -> Node3D:

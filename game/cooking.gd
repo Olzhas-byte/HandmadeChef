@@ -527,7 +527,7 @@ func _aim(at: Vector2, way: Vector3) -> void:
 	if _edge >= 0.0:
 		# The tip goes first, on the board the blade lies flat.
 		hands.right_turn.x = 0.09 * clampf((_edge - BOARD_TOP) / 0.5, 0.0, 1.0)
-		hands.right_goal.y = _edge - Hands.EDGE - REACH * sin(hands.right_turn.x)
+		hands.right_goal.y = _edge + 0.014 - Hands.EDGE - REACH * sin(hands.right_turn.x)
 
 
 ## The knife waits on the right, so that it does not hide what has been cut.
@@ -538,7 +538,11 @@ func _rest_knife() -> void:
 
 ## Fingers are never under the knife: the left hand moves away in time.
 func _pull_hand_back(x: float) -> void:
-	hands.left_goal.x = minf(hands.left_goal.x, x - 0.72)
+	if absf(hands.right_turn.y) > 0.75:
+		# A cut from end to end: the hand lets go and waits beside the board.
+		hands.left_goal = Vector3(-1.9, 0.7, 1.6)
+	elif x - 0.72 < hands.left_goal.x:
+		hands.left_goal = hands.resting(x - 0.72)
 
 
 # --- Cutting ------------------------------------------------------------------------------------
@@ -662,8 +666,8 @@ func _suggest() -> void:
 	var start := held.place().origin.x
 	var x := ends.y - (0.34 if length > 2.0 else length / 5.0)
 	var hold := clampf(x - 0.74, start - 0.42, 0.4)
-	hands.left_goal = Vector3(hold, 0, held.place().origin.z)
-	hands.left_goal.y = BOARD_TOP + Produce.widest(kind) + Produce.radius(kind, clampf(hold + 0.2 - start, 0.12, length * 0.8)) - 0.34
+	hands.hold(kind, held.place().origin)
+	hands.left_goal = hands.resting(hold)
 	if phase != Phase.CUT or x < ends.x + 0.12:
 		return
 	var line := PackedVector3Array()
@@ -703,6 +707,7 @@ func send_to_pot() -> void:
 		_greens.queue_free()
 		_greens = null
 	held = null
+	hands.hold("")
 	hands.left_goal = Vector3(-1.9, 0.7, 1.6)
 	hands.right_goal = Vector3(2.7, 1.1, 1.9)
 	_see(_ware().view, 1.0)

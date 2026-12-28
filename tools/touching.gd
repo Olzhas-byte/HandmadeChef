@@ -1,0 +1,134 @@
+extends SceneTree
+## Plays with a pretend finger and looks at every moment whether something goes through something, see touch.gd.
+## godot --headless --fixed-fps 60 --path . --script res://tools/touching.gd -- <vegetables to cut | dishes to cook | thomas | emma>
+
+const Touch := preload("res://tools/touch.gd")
+const Recipes := preload("res://game/recipes.gd")
+var touch_ := Touch.new()
+var cooking: Node3D
+func finger(a: Vector2, kind: int) -> void:
+	var e: InputEvent = InputEventScreenDrag.new() if kind == 1 else InputEventScreenTouch.new()
+	e.position = a
+	if kind != 1:
+		e.pressed = kind == 0
+	root.push_input(e, true)
+func frames(n: int, when: String) -> void:
+	for i in n:
+		await process_frame
+		if i % 2 == 0:
+			touch_.kitchen(cooking, when)
+func swipe(from: Vector3, to: Vector3, when: String) -> void:
+	var a: Vector2 = cooking.camera.unproject_position(from)
+	var b: Vector2 = cooking.camera.unproject_position(to)
+	finger(a, 0)
+	for i in range(1, 13):
+		finger(a.lerp(b, i / 12.0), 1)
+		await frames(1, when)
+	finger(b, 2)
+	await frames(24, when)
+func _initialize() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	if args[0] in ["thomas", "emma"]:
+		await guest(args[0])
+	elif Recipes.ALL.any(func(dish: Dictionary) -> bool: return dish.id == args[0]):
+		for dish in args:
+			await cook(dish)
+	else:
+		var room: Node = load("res://game/kitchen.tscn").instantiate()
+		root.add_child(room)
+		await process_frame
+		cooking = room.cooking
+		await frames(30, "start")
+		for kind in args:
+			cooking.start_free(kind)
+			await frames(90, kind + " laid")
+			for n in 5:
+				var ends: Vector2 = cooking._reach(cooking.held)
+				if ends.y - ends.x < 0.3: break
+				var x := ends.y - (ends.y - ends.x) / (6 - n)
+				await swipe(Vector3(x, 0.4, 1.5), Vector3(x + 0.1 * (n % 3 - 1), 0.4, -0.5), "%s cut %d" % [kind, n])
+			var ends: Vector2 = cooking._reach(cooking.held)
+			await swipe(Vector3(ends.y + 0.4, 0.4, 0.45), Vector3(ends.x - 0.5, 0.4, 0.40), kind + " along")
+	var ok := touch_.report()
+	print("All checks passed" if ok else "FAILED")
+	quit(0 if ok else 1)
+func cook(dish: String) -> void:
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await process_frame
+	cooking = room.cooking
+	cooking.start(dish)
+	for kind in cooking.recipe.order:
+		await frames(80, "order")
+		for n in 7:
+			var ends: Vector2 = cooking._reach(cooking.held)
+			var x := lerpf(ends.x, ends.y, 1.0 - 1.0 / (8 - n))
+			for piece in cooking.pieces.duplicate():
+				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6))
+		cooking.send_to_pot()
+		await frames(260, "drop")
+	touch_.pieces(cooking.in_pot, "%s, pot, %d" % [dish, cooking.in_pot.size()])
+	for piece in cooking.in_pot:
+		piece.done = 1.0
+	cooking.serve()
+	await frames(420, "serve")
+	touch_.pieces(cooking.in_bowl, "%s, dish, %d" % [dish, cooking.in_bowl.size()])
+	room.free()
+
+
+func guest(who: String) -> void:
+	var bar: Node3D = load("res://game/counter.gd").new()
+	root.add_child(bar)
+	bar.invite(who)
+	bar.clear()
+	var state := {"now": "come", "over": false}
+	var play := func() -> void:
+		await bar.come()
+		state.now = "sit"
+		await create_timer(0.5).timeout
+		if who == "thomas":
+			state.now = "pat"
+			bar.point_beside()
+			await create_timer(2.5).timeout
+			state.now = "flinch"
+			bar.flinch()
+			await create_timer(2.6).timeout
+		var plate := Node3D.new()
+		var pieces := []
+		for i in 12:
+			var bit := MeshInstance3D.new()
+			bit.mesh = BoxMesh.new()
+			bit.mesh.size = Vector3.ONE * 0.2
+			bit.position = Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.75 * sqrt(i / 12.0) + Vector3(0, 0.19, 0)
+			bit.set_meta("why", "" if i < 9 else "hated" if who == "emma" else "raw")
+			bit.set_meta("kind", "tomato")
+			plate.add_child(bit)
+			pieces.append(bit)
+		plate.set_meta("pieces", pieces)
+		plate.set_meta("sauce", Node3D.new())
+		state.now = "serve"
+		bar.serve(plate, 0)
+		await create_timer(1.2).timeout
+		state.now = "eat"
+		await bar.eat(0.5 if who == "emma" else 1.0)
+		if who == "emma":
+			state.now = "doze"
+			await bar.doze()
+			await create_timer(1.0).timeout
+			state.now = "wake"
+			bar.wake()
+			await create_timer(0.8).timeout
+		state.now = "lay fork"
+		await bar.lay_fork()
+		await create_timer(0.8).timeout
+		state.now = "leave"
+		await bar.leave()
+		state.over = true
+	play.call()
+	var count := 0
+	while not state.over:
+		await process_frame
+		count += 1
+		if count % 3 == 0 and bar.guest.visible:
+			touch_.counter(bar, state.now)

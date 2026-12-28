@@ -36,8 +36,12 @@ const RIGHT_REST := Vector3(1.80, 0.0, -1.85)
 const SHOULDER := Vector3(2.55, 4.3, 2.5)
 ## The wrist of a hand that hangs down beside the body, and the point that draws it up and over the edge of the counter.
 const HANG := Vector3(2.60, -2.53, 1.90)
-const OVER := Vector3(3.5, 3.6, 2.6)
+const OVER := Vector3(3.2, 3.6, 2.6)
 const UPPER := 4.0
+## The edge of the counter on the side of the guest, and places all over a hand that must not go through it.
+const EDGE_BEHIND := -2.58
+const FINGERS := [Vector3(0.32, 0.57, 0.43), Vector3(-0.37, 0.65, 1.7), Vector3(0.08, 0.36, -0.56), Vector3(-0.48, 0.4, 0.06), Vector3(0.42, 0.3, -0.45), Vector3(-0.23, 0.12, -0.65), Vector3(0.10, 0.15, -0.77),
+	Vector3(0.68, 0.25, 0.88), Vector3(0.78, 0.12, 0.43), Vector3(-0.51, 0.11, -0.24), Vector3(0.13, 0.4, 1.7), Vector3(-0.21, 0.17, 1.7), Vector3(-0.47, 0.34, 1.7), Vector3(0.0, 0.1, 0.5)]
 const FORE := 3.5
 ## A point on the forearm of tools/pose_hands.py, where the sleeve begins.
 const REST_ARM := Vector3(-0.42, 0.47, 2.22)
@@ -198,7 +202,7 @@ func _things() -> void:
 	clear.metallic_specular = 0.9
 	clear.rim_enabled = true
 	clear.rim = 0.7
-	for at: Vector3 in [Vector3(-4.25, 0, -0.55)]:
+	for at: Vector3 in [Vector3(-4.42, 0, 0.18)]:
 		_put(Shapes.blob(Vector2(1.5, 1.4), 0.6, 0.3), at + Vector3(0.04, 0.006, 0.04))
 		var side: Array[Vector2] = [Vector2(0, 0.02), Vector2(0.36, 0.02), Vector2(0.42, 0.08), Vector2(0.47, 1.25), Vector2(0.485, 1.27), Vector2(0.47, 1.29), Vector2(0.44, 1.25), Vector2(0.39, 0.12), Vector2(0, 0.10)]
 		_put(Shapes.lathe(Shapes.smooth(side), clear, 48), at)
@@ -324,6 +328,15 @@ func _place_arms(swing: float) -> void:
 			var flat := hand.basis.get_rotation_quaternion()
 			hand.basis = Basis(flat.slerp(straight, smoothstep(0.0, 0.45, hang))).scaled(Vector3.ONE * _look.size)
 			hand.position = wrist - hand.basis * arm
+			# Between the height of the wood and what is under it no finger is nearer than the edge.
+			var past := 0.0
+			for point in FINGERS:
+				var spot: Vector3 = guest.transform * hand.transform * (point * Vector3(-side, 1, 1))
+				var level := smoothstep(0.14, 0.0, spot.y) * smoothstep(-0.80, -0.44, spot.y)
+				past = maxf(past, (spot.z - EDGE_BEHIND) * level)
+			var back := guest.basis.inverse() * Vector3(0, 0, -past)
+			hand.position += back
+			wrist += back
 		item[3] = [shoulder, elbow, wrist]
 		var sleeve: Node3D = item[1]
 		sleeve.transform = Transform3D(Basis.IDENTITY, wrist).looking_at(wrist + (wrist - elbow), hand.basis.y.normalized())
@@ -500,7 +513,7 @@ func _let_go() -> void:
 	var from := _left_goal
 	create_tween().tween_property(self, "_left_turn", 0.0, 0.6)
 	create_tween().tween_method(func(t: float) -> void:
-		_left_goal = from.lerp(LEFT_REST, t) + Vector3(0, 0.7 * sin(t * PI), 0), 0.0, 1.0, 0.6)
+		_left_goal = from.lerp(LEFT_REST, t) + Vector3(0, 1.05 * sin(t * PI), 0), 0.0, 1.0, 0.6)
 
 
 ## Already at the table, for the second half of the night.
@@ -532,7 +545,7 @@ func leave() -> void:
 	_asleep = 0.0
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
-		_left_goal = LEFT_REST.lerp(_look.grip, t) + Vector3(0, 0.7 * sin(t * PI), 0)
+		_left_goal = LEFT_REST.lerp(_look.grip, t) + Vector3(0, 1.05 * sin(t * PI), 0)
 		_left_turn = _look.grip_turn * t, 0.0, 1.0, 0.7)
 	tween.tween_interval(0.35)
 	tween.tween_property(self, "_carry", 1.0, 0.12)
@@ -556,12 +569,12 @@ func leave() -> void:
 func point_beside() -> void:
 	var tween := create_tween()
 	_patting = tween
-	tween.tween_callback(func() -> void: _left_goal = Vector3(-2.75, 0.25, -2.2))
+	tween.tween_callback(func() -> void: _left_goal = Vector3(-2.50, 0.25, -2.2))
 	tween.tween_interval(0.5)
 	for i in 2:
-		tween.tween_callback(func() -> void: _left_goal = Vector3(-2.75, 0.0, -2.2))
+		tween.tween_callback(func() -> void: _left_goal = Vector3(-2.50, 0.0, -2.2))
 		tween.tween_interval(0.28)
-		tween.tween_callback(func() -> void: _left_goal = Vector3(-2.75, 0.20, -2.2))
+		tween.tween_callback(func() -> void: _left_goal = Vector3(-2.50, 0.20, -2.2))
 		tween.tween_interval(0.28)
 	tween.tween_callback(func() -> void: _left_goal = LEFT_REST)
 
@@ -702,7 +715,7 @@ func doze() -> void:
 	var sleep := create_tween().set_parallel()
 	sleep.tween_property(self, "_asleep", 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Then it sinks to the wood beside the plate, still holding the fork.
-	var bed := Vector3(0.62, 0.30, -2.05)
+	var bed := Vector3(0.62, 0.40, -2.05)
 	var from := _right_goal
 	sleep.tween_method(func(t: float) -> void: _right_goal = from.lerp(bed, t), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sleep.tween_property(self, "_fork_turn", Vector3(-0.02, 0.30, -0.35), 2.0)

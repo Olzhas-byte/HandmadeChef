@@ -3,13 +3,18 @@ extends Node3D
 ## The hands follow their targets softly; elbows stay beside the camera.
 
 const Shapes := preload("res://game/shapes.gd")
+const Produce := preload("res://game/produce.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 
 ## Where the sleeves begin; a point on the forearms of tools/pose_hands.py.
 const LEFT_ARM := Vector3(-1.17, 0.67, 1.80)
 const RIGHT_ARM := Vector3(0.50, 0.555, 1.97)
 const BLADE := 2.05
+## The hand keeps this far from the blade, and the tip of the knife stays this side of the stove.
+const CLEAR := 0.16
+const STOVE := -0.56
 const EDGE := -0.33
+const BOARD := 0.22
 
 var left := Node3D.new()
 var right := Node3D.new()
@@ -18,10 +23,16 @@ var right_goal := Vector3(1.9, 1.2, 1.5)
 var right_turn := Vector3(0.12, -0.25, 0)
 ## 0: the knife hovers, 1: it stands on the board.
 var chop := 0.0
-var chop_to := 0.55
+var chop_to := 0.565
 ## The knife is at work: it stays right under the finger.
 var busy := false
 var _arms := []
+## A few hundred points of the left hand: enough to feel what it touches.
+var _skin := PackedVector3Array()
+## What the left hand holds: the vegetable, the place of its zero point, and for steps along it where the hand rests.
+var _held := ""
+var _held_at := Vector3.ZERO
+var _rests := PackedVector3Array()
 
 
 func _ready() -> void:
@@ -36,6 +47,10 @@ func _ready() -> void:
 		add_child(arm)
 		_arms.append([side[0], side[2], side[3], arm])
 	right.add_child(knife())
+	var all: PackedVector3Array = left.get_child(0).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in range(0, all.size(), maxi(all.size() / 260, 1)):
+		if all[i].z < 1.4:
+			_skin.append(all[i])
 	left.position = left_goal
 	right.position = right_goal
 	right.rotation = right_turn
@@ -45,12 +60,92 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var ease := 1.0 - exp(-delta * (48.0 if busy else 16.0))
 	left.position = left.position.lerp(left_goal, 1.0 - exp(-delta * 9.0))
+	if _held != "":
+		# On its way too the hand slides over the vegetable and never through it.
+		var rest := resting(left.position.x)
+		if absf(left.position.z - rest.z) < 0.5:
+			left.position.y = maxf(left.position.y, rest.y)
+			left.position.z = maxf(left.position.z, rest.z)
 	var goal := right_goal
 	goal.y = lerpf(goal.y, chop_to, chop)
 	right.position = right.position.lerp(goal, maxf(ease, chop))
 	right.rotation.x = lerp_angle(right.rotation.x, right_turn.x * (1.0 - chop), maxf(ease, chop))
 	right.rotation.y = lerp_angle(right.rotation.y, right_turn.y, ease)
+	# The tip stops before the stove, the blade goes on with the part nearer to the hand.
+	right.position.z = maxf(right.position.z, STOVE + BLADE * cos(right.rotation.y))
+	_keep_clear()
 	_follow_elbows()
+
+
+## From now on the left hand feels this vegetable. An empty name: nothing.
+func hold(kind: String, at := Vector3.ZERO) -> void:
+	if kind == _held and at.is_equal_approx(_held_at):
+		return
+	_held = kind
+	_held_at = at
+	_rests.clear()
+	if kind != "":
+		_rests.resize(STEPS + 1)
+		_rests.fill(Vector3.INF)
+
+
+const STEPS := 14
+
+
+## Where the hand lies on the vegetable when it is at this place along it.
+func resting(x: float) -> Vector3:
+	var t := clampf((x - _held_at.x + 1.1) / (Produce.LENGTH[_held] + 1.2), 0.0, 1.0) * STEPS
+	var i := mini(int(t), STEPS - 1)
+	return _rest_at(i).lerp(_rest_at(i + 1), t - i)
+
+
+## Found once for every step: the hand comes down from above, and is pushed out wherever it would go inside.
+func _rest_at(i: int) -> Vector3:
+	if _rests[i] != Vector3.INF:
+		return _rests[i]
+	var along: float = (Produce.LENGTH[_held] + 1.2) * i / STEPS - 1.1
+	var at := Vector3(_held_at.x + along, _held_at.y + Produce.widest(_held) - 0.34, _held_at.z)
+	for turn in 24:
+		var push := Vector3.ZERO
+		for point in _skin:
+			var p := at + point - _held_at
+			var r := Produce.radius(_held, p.x) if p.x > 0.0 and p.x < Produce.LENGTH[_held] else 0.0
+			var deep := 0.0
+			var way := Vector3.UP
+			if _held == "dough":
+				# Its ends are steep, so the hand is over them a little earlier.
+				if p.x > -0.28 and p.x < Produce.LENGTH.dough + 0.28 and absf(p.z) < Produce.SLAB.y + 0.02:
+					deep = Produce.SLAB.x + 0.01 - p.y
+			elif r > 0.0:
+				var far := Vector2(p.y, p.z).length()
+				deep = r + 0.01 - far
+				# From above and from the cook's side, never down or away from the cook.
+				way = Vector3(0, maxf(p.y, 0.25 * far), clampf(p.z, 0.0, far)).normalized()
+			# Nor into the board.
+			var under := BOARD + 0.015 - at.y - point.y
+			if under > deep:
+				deep = under
+				way = Vector3.UP
+			if deep > push.length():
+				push = way * deep
+		if push == Vector3.ZERO:
+			break
+		at += push
+	_rests[i] = at
+	return at
+
+
+## Fingers move out of the way of the blade.
+func _keep_clear() -> void:
+	var to_knife := right.transform.affine_inverse() * left.transform
+	var side := signf((to_knife * Vector3(0.0, 0.3, 0.7)).x)
+	var push := 0.0
+	for i in range(0, _skin.size(), 3):
+		var p := to_knife * _skin[i]
+		if p.z > -BLADE - 0.1 and p.z < 0.05 and p.y > EDGE - 0.05 and p.y < 0.25:
+			push = maxf(push, CLEAR - p.x * side)
+	if push > 0.0:
+		left.position += right.basis.x.normalized() * side * push
 
 
 func _follow_elbows() -> void:

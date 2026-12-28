@@ -3,20 +3,34 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
-mkdir -p build
+mkdir -p build/saves
+rm -f build/check-*.log
 godot --headless --path . --import 2>&1 | tee build/check.log
-# The parts do not need each other, so they run side by side, each with its own saved games.
-failed=0
-declare -A running
-for part in board walk thomas emma kitchen; do
-  mkdir -p "build/saves/$part"
-  XDG_DATA_HOME="$PWD/build/saves/$part" godot --headless --fixed-fps 60 --path . --script res://tools/test.gd -- "$part" > "build/check-$part.log" 2>&1 &
-  running[$part]=$!
-done
-for part in "${!running[@]}"; do
-  wait "${running[$part]}" || failed=1
-  grep -q "All checks passed" "build/check-$part.log" || failed=1
-  tee -a build/check.log < "build/check-$part.log"
-done
-if [ "$failed" = 1 ]; then grep -h "^FAIL" build/check-*.log || true; exit 1; fi
+# The parts do not need each other, so four run side by side, each with its own saved games.
+# tools/test.gd: does the game work. tools/touching.gd: does nothing go through anything while one cuts, cooks or sits at the counter.
+part() {
+  local name="${*// /-}"
+  name="${name//.gd/}"
+  mkdir -p "build/saves/$name"
+  XDG_DATA_HOME="$PWD/build/saves/$name" godot --headless --fixed-fps 60 --path . --script "res://tools/$1" -- "${@:2}" > "build/check-$name.log" 2>&1 < /dev/null || true
+  grep -q "All checks passed" "build/check-$name.log" || echo "FAIL  the part $name did not pass" >> "build/check-$name.log"
+}
+export -f part
+xargs -P 4 -I{} bash -c 'part {}' <<'END'
+test.gd kitchen
+test.gd board
+test.gd walk
+test.gd thomas
+test.gd emma
+touching.gd carrot dough
+touching.gd cucumber beet cabbage
+touching.gd potato onion tomato
+touching.gd thomas
+touching.gd emma
+touching.gd borscht soup
+touching.gd salad eggs
+touching.gd pasta baursak
+END
+cat build/check-*.log | tee -a build/check.log
+if grep -E "^FAIL" build/check-*.log; then exit 1; fi
 if grep -nE "SCRIPT ERROR|Parse Error|Failed to load" build/check.log; then exit 1; fi

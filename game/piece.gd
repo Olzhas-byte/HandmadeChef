@@ -35,6 +35,8 @@ var _probes: PackedVector3Array
 var _footprint: PackedVector2Array
 var _footprint_at: Transform3D
 var _crust: Array[ShaderMaterial] = []
+## How far it was fried when its body last took the shape of the picture.
+var _swollen := 0.0
 ## Paints of its own while the knife is in it.
 var _open: Array[ShaderMaterial] = []
 
@@ -87,6 +89,8 @@ func shrink(to: float) -> void:
 	for i in _probes.size():
 		_probes[i] *= change
 	mass *= pow(change, 3)
+	if _crust.size() and done > 0.0:
+		_swell()
 
 
 ## Every bit of dough browns and swells by itself, so it needs paints of its own.
@@ -106,6 +110,19 @@ func cook(more: float) -> void:
 	done += more
 	for paint in _crust:
 		paint.set_shader_parameter("fry", done)
+	if _crust.size() and not flying and absf(done - _swollen) > 0.06 and _swollen < 0.8:
+		_swollen = done
+		_swell()
+
+
+## The body swells together with the picture of it, by the formula of produce.gdshaderinc, or neighbours would grow into each other.
+func _swell() -> void:
+	var much := smoothstep(0.05, 0.75, done) * 0.80
+	var ball := pow(solid.volume() * 0.75 / PI, 1.0 / 3.0) * 1.16
+	var points := PackedVector3Array()
+	for p in solid.hull(centre, 18):
+		points.append(p * lerpf(1.0, ball / maxf(p.length(), 0.001), much) * size)
+	hull.points = points
 
 
 func dust(sugar: float) -> void:

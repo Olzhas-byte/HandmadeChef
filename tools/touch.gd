@@ -132,7 +132,8 @@ func counter(bar: Node3D, when: String) -> void:
 
 
 ## Pieces that lie in a pot or on a dish: how deep any two are inside each other, as the physics itself sees it.
-func pieces(all: Array, when: String) -> void:
+func pieces(all: Array) -> Array:
+	var deepest := [0.0, []]
 	for piece in all:
 		var ask := PhysicsShapeQueryParameters3D.new()
 		ask.shape = piece.hull
@@ -140,7 +141,10 @@ func pieces(all: Array, when: String) -> void:
 		ask.exclude = [piece.get_rid()]
 		var found: PackedVector3Array = piece.get_world_3d().direct_space_state.collide_shape(ask, 32)
 		for i in range(0, found.size(), 2):
-			note(when + " piece / piece", found[i].distance_to(found[i + 1]), [piece.kind, piece.global_position])
+			var deep := found[i].distance_to(found[i + 1])
+			if deep > deepest[0]:
+				deepest = [deep, [piece.kind, piece.global_position]]
+	return deepest
 
 
 ## A plate rises towards its rim.

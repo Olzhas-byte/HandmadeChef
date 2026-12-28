@@ -68,13 +68,25 @@ func cook(dish: String) -> void:
 				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6))
 		cooking.send_to_pot()
 		await frames(260, "drop")
-	touch_.pieces(cooking.in_pot, "%s, pot, %d" % [dish, cooking.in_pot.size()])
+	await lie(cooking.in_pot, dish + ", pot")
 	for piece in cooking.in_pot:
 		piece.done = 1.0
 	cooking.serve()
 	await frames(420, "serve")
-	touch_.pieces(cooking.in_bowl, "%s, dish, %d" % [dish, cooking.in_bowl.size()])
+	await lie(cooking.in_bowl, dish + ", dish")
 	room.free()
+
+
+## Pieces push each other while they find their places, and for a moment that goes a little deeper.
+## So they are looked at for two seconds: what never comes apart is stuck.
+func lie(all: Array, where: String) -> void:
+	var least := [INF, []]
+	for look in 8:
+		var now := touch_.pieces(all)
+		if now[0] < least[0]:
+			least = now
+		await frames(15, where)
+	touch_.note("%s, %d pieces / each other" % [where, all.size()], least[0], least[1])
 
 
 func guest(who: String) -> void:

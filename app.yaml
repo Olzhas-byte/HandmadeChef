@@ -4,4 +4,4 @@ display_name: "Своими руками"
 bundle_id: com.olzhasbyte.handmadechef
 engine: godot 4.8-stable
 design: playful
-status: draft # draft | testflight | review | live
+status: testflight # draft | testflight | review | live

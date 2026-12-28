@@ -8,9 +8,13 @@ Mac нет, всё делает GitHub Actions.
 - `.github/workflows/ios.yml`: сборка под iPhone без подписи, проверка, что игра собирается. Запускать через `gh api` на рабочей ветке.
 - Выгрузка в TestFlight живёт в `Olzhas-byte/app-factory`: `testflight.yml` и `fastlane/Fastfile`, там же ключи подписи, сюда их не переносить. По `engine: godot` в `app.yaml` она берёт `scripts/ios_project.sh`, сама регистрирует код `com.olzhasbyte.handmadechef` и ставит номер сборки.
 
-## Осталось сделать до TestFlight
+## TestFlight
 
-1. Владелец создаёт запись приложения с кодом `com.olzhasbyte.handmadechef` в App Store Connect в браузере. Через ключ это не делается.
-2. Запустить `testflight.yml` в `app-factory` с `app=HandmadeChef` и `ref=<ветка игры>`.
-3. Проверить вес приложения и скорость на настоящем iPhone.
-4. Пройти список в [app-review.md](app-review.md): он нужен для App Store, для своей команды в TestFlight ревью Apple не требуется.
+Сборка 1 (версия 0.1.0) загружена 28 декабря 2026, владелец добавлен в проверяющие. Новая сборка: `testflight.yml` в `app-factory` с `app=HandmadeChef` и `ref=<ветка игры>`; номер ставится сам, проверяющих заново добавлять не нужно. С `task=testers` тот же файл показывает состояние сборок.
+
+Свободного Mac у GitHub иногда нет: через 15 минут задание снимается, его надо запустить ещё раз.
+
+## Осталось
+
+1. Проверить скорость, вибрацию и звук на настоящем iPhone.
+2. Пройти список в [app-review.md](app-review.md): он нужен для App Store, для своей команды в TestFlight ревью Apple не требуется.

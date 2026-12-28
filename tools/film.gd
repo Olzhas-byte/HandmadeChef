@@ -6,6 +6,7 @@ var cooking: Node3D
 
 
 func _initialize() -> void:
+	load("res://game/progress.gd").pretend = 10
 	var kind := OS.get_cmdline_user_args()[0]
 	seed(5)
 	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()

@@ -11,6 +11,7 @@ const CUTS := {
 
 
 func _initialize() -> void:
+	load("res://game/progress.gd").pretend = 10
 	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
 	RenderingServer.render_loop_enabled = false
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED

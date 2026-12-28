@@ -22,6 +22,7 @@ const Egg := preload("res://game/egg.gd")
 const Feel := preload("res://game/feel.gd")
 const Mess := preload("res://game/mess.gd")
 const Story := preload("res://game/story.gd")
+const Progress := preload("res://game/progress.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE, AWAY }
 
@@ -106,8 +107,9 @@ var _fresh := {}
 ## Cuts that the finger has finished and the knife has not: [piece, from, to].
 var _waiting := []
 var _made_now := 0
-## The finger has met something that is too small to cut.
+## The finger has met something that is too small to cut, or wants a slice that this knife cannot make.
 var _too_small := false
+var _too_thin := false
 var _recount := false
 ## piece -> how far the knife is through it, how many crackles were heard, and whether its skin gave in.
 var _bites := {}
@@ -121,6 +123,10 @@ var portions := 1
 var plates := []
 ## The dish goes to the counter and not into the hands of an ordinary guest.
 var to_counter := false
+## What this dish is made with: the knife, the produce, and whether the pot or pan is a heavy one. See progress.gd.
+var knife := 1
+var fresh := 0
+var heavy := true
 var _trail := PackedVector3Array()
 var _camera_tween: Tween
 var _sour := 0
@@ -183,10 +189,14 @@ func restart() -> void:
 	portions = 1
 	to_counter = false
 	recipe = Recipes.find("borscht")
+	knife = Progress.knife()
+	hands.take(knife)
 	phase = Phase.LOOK
 	hands.visible = true
+	heavy = true
 	_set_vessel()
 	_see("room", 0.8)
+	_freshen(1)
 	get_parent().feast.visible = true
 	soup_paint.set_shader_parameter("beet", _redness())
 	_lay("carrot")
@@ -196,14 +206,16 @@ func restart() -> void:
 	_orders.clear()
 	var made := Book.dishes().size()
 	for i in Recipes.ALL.size():
-		_orders[Recipes.ALL[i].id] = Guests.order(made, i)
-	ui.ask(Recipes.ALL, _orders)
+		var id: String = Recipes.ALL[i].id
+		_orders[id] = Guests.order(id, Progress.met(id), made + i)
+	ui.ask(Recipes.ALL.map(func(one: Dictionary) -> Dictionary: return Recipes.find(one.id)), _orders)
 
 
 ## Starts a dish. The vegetable comes closer by itself: it is time to cut.
-func start(id: String) -> void:
+func start(id: String, grade := 0) -> void:
 	if phase != Phase.LOOK:
 		return
+	fresh = grade if Progress.pay(grade) else 0
 	_take(id, _orders[id])
 
 
@@ -220,6 +232,7 @@ func start_order(id: String, from: Dictionary, count: int) -> void:
 	_see("room", 0.0)
 	portions = count
 	to_counter = true
+	fresh = 0
 	plates.clear()
 	ui.visible = true
 	_take(id, from)
@@ -227,7 +240,9 @@ func start_order(id: String, from: Dictionary, count: int) -> void:
 
 func _take(id: String, from: Dictionary) -> void:
 	recipe = Recipes.find(id)
+	heavy = Progress.heavy(recipe.ware)
 	_set_vessel()
+	_freshen(fresh)
 	if recipe.order[0] != "carrot" or pieces.is_empty():
 		_clear()
 		_lay(recipe.order[0])
@@ -255,8 +270,13 @@ func start_free(kind: String) -> void:
 	_suggest()
 
 
+func _freshen(grade: int) -> void:
+	for kind in Produce.KINDS:
+		Produce.freshen(kind, grade)
+
+
 func _set_vessel() -> void:
-	get_parent().use(recipe)
+	get_parent().use(recipe, heavy)
 	var ware: String = recipe.ware
 	soup.visible = ware == "pot" or ware == "kazan"
 	soup_paint.set_shader_parameter("fat", 1.0 if ware == "kazan" else 0.0)
@@ -300,7 +320,8 @@ func _clear() -> void:
 func _begin_cutting() -> void:
 	phase = Phase.CUT
 	_see("board", 1.1)
-	ui.show_cutting(step, cuts == 0)
+	var kind: String = recipe.order[step]
+	ui.show_cutting(step, cuts == 0, Taste.advice(recipe, kind, Interface.NAMES[kind]))
 	_suggest()
 
 
@@ -378,6 +399,7 @@ func _touch(at: Vector2) -> void:
 			_fresh.clear()
 			_trail.clear()
 			_too_small = false
+			_too_thin = false
 			_scan(at, at)
 			_aim(at, Vector3.ZERO)
 		Phase.BOIL:
@@ -414,6 +436,8 @@ func _lift(at: Vector2) -> void:
 					piece.shut()
 		if _too_small and _fresh.is_empty():
 			ui.say("Этот кусочек уже мелкий", 1.6)
+		elif _too_thin and _fresh.is_empty():
+			ui.say(["Простой нож тоньше не режет", "Тоньше этот нож не режет", "Тоньше уже некуда"][knife], 2.2)
 		_started.clear()
 		_bites.clear()
 		_edge = -1.0
@@ -477,7 +501,7 @@ func _bite(piece: Piece, start: Vector3, spot: Vector3, outline: PackedVector2Ar
 		var hit: Variant = Geometry2D.segment_intersects_segment(from + way * 0.02, from + way * 4.0, outline[i], outline[(i + 1) % outline.size()])
 		if hit != null:
 			across = maxf(across, from.distance_to(hit))
-	var feel := Feel.of(piece.kind)
+	var feel := Feel.of(piece.kind, knife)
 	if not _bites.has(piece):
 		_bites[piece] = [0.0, 0, false]
 	var bite: Array = _bites[piece]
@@ -588,12 +612,23 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	var side := way.cross(Vector3.UP).normalized()
 	if side.x < 0.0:
 		side = -side
+	var plane := Plane(side, from)
+	var high := -INF
+	var low := INF
+	for p in piece.transform * piece.corners:
+		var off := plane.distance_to(p)
+		high = maxf(high, off)
+		low = minf(low, off)
+	# Not a word when the knife has only gone past.
+	if minf(high, -low) < Feel.THIN[knife]:
+		_too_thin = _too_thin or minf(high, -low) > 0.012
+		return false
 	var place := piece.place()
 	var parts: Array = piece.solid.split(place.affine_inverse() * Plane(side, from))
 	if parts[0].is_empty() or parts[1].is_empty() or minf(parts[0].volume(), parts[1].volume()) < 0.0007:
 		return false
 	var was_held := piece.held
-	var feel := Feel.of(piece.kind)
+	var feel := Feel.of(piece.kind, knife)
 	var height := _top_of(piece, from.lerp(to, 0.5)) - BOARD_TOP
 	pieces.erase(piece)
 	_fresh[piece] = true
@@ -887,7 +922,7 @@ func _process(delta: float) -> void:
 	soup_paint.set_shader_parameter("drops", _drops)
 	soup_paint.set_shader_parameter("beet", move_toward(_shown("beet"), _redness(), delta * 0.35))
 	var burning := 0.0 if not recipe.heat else fire if phase == Phase.BOIL else (0.45 if phase < Phase.SERVE else 0.0)
-	heat = move_toward(heat, burning, delta * 0.16)
+	heat = move_toward(heat, burning, delta * (0.16 if heavy else 0.24))
 	if phase == Phase.BOIL and recipe.heat:
 		_boil(delta)
 	soup_paint.set_shader_parameter("boil", smoothstep(0.35, 0.9, heat))
@@ -911,7 +946,8 @@ func _shown(what: String) -> float:
 func _boil(delta: float) -> void:
 	# A strong fire raises foam; stirring lets it sink.
 	stirred = move_toward(stirred, 0.0, delta * 0.5)
-	foam = clampf(foam + delta * (0.16 * smoothstep(0.62, 1.0, heat) - 0.10 * (1.0 - smoothstep(0.5, 0.7, heat)) - stirred * 0.30), 0.0, 1.0)
+	var rise := 0.11 if heavy else 0.20
+	foam = clampf(foam + delta * (rise * smoothstep(0.62, 1.0, heat) - 0.10 * (1.0 - smoothstep(0.5, 0.7, heat)) - stirred * 0.30), 0.0, 1.0)
 	if not recipe.foam:
 		foam = 0.0
 	if foam >= 1.0:
@@ -926,9 +962,9 @@ func _boil(delta: float) -> void:
 	if _waited < 0.1:
 		return
 	for piece in in_pot:
-		piece.cook(_waited * Taste.speed(heat, piece.thick()))
+		piece.cook(_waited * Taste.speed(heat, piece.thick(), piece.kind) * _patience(piece.done))
 	for egg in eggs:
-		egg.cook(_waited * Taste.speed(heat, 0.34))
+		egg.cook(_waited * Taste.speed(heat, 0.34) * _patience(egg.done))
 		# Pieces make room for it.
 		for piece in in_pot:
 			var away := Vector3(piece.position.x - egg.position.x, 0, piece.position.z - egg.position.z)
@@ -948,6 +984,11 @@ func _boil(delta: float) -> void:
 			for paint in Produce.paints(kind):
 				paint.set_shader_parameter("cooked", clampf(sum / count, 0.0, 1.0))
 	ui.show_pot(in_pot + eggs, foam)
+
+
+## In a heavy pot or pan what is ready waits for the rest.
+func _patience(done: float) -> float:
+	return 0.55 if heavy and done > 1.0 else 1.0
 
 
 ## Tomatoes give their juice as they cook: that is where the sauce comes from.
@@ -1223,8 +1264,14 @@ func praise() -> void:
 		_set_aside()
 		return
 	phase = Phase.PRAISE
-	var opinion := Taste.judge(in_bowl + in_pot, spills, recipe, guest.wish, eggs)
+	var opinion := Taste.judge(in_bowl + in_pot, spills, recipe, guest.wish, eggs, Progress.help(recipe, knife, fresh))
 	opinion["guest"] = guest.guest
+	opinion["tips"] = Progress.tips(opinion.stars, recipe, opinion.pleased)
+	Progress.earn(opinion.tips)
+	# The story goes on when the dish was a good one.
+	opinion["after"] = guest.get("after", "") if opinion.stars > 1 else ""
+	if opinion.after != "":
+		Progress.meet(recipe.id)
 	ui.visible = false
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw

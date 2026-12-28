@@ -4,6 +4,7 @@ uniform int kind; // see KINDS in game/produce.gd
 uniform float span = 1.0;
 uniform float outline[17];
 uniform float cooked = 0.0;
+uniform float fresh = 0.5; // 0 has lain in the shop for a while, 1 was picked this morning
 uniform float red = 0.0; // a red onion, only as decoration
 // Dough only: how far it is fried (as Piece.done), how much sugar lies on it, and the ball it swells towards.
 uniform float fry = 0.0;
@@ -37,6 +38,10 @@ vec3 crust(vec3 up_way, float spots, float fine) {
 	colour = mix(colour, vec3(0.13, 0.05, 0.02), smoothstep(1.7, 2.5, t));
 	float dust = smoothstep(0.45, 1.25, up_way.y + (fine - 0.5) * 0.55 + (spots - 0.5) * 0.7) * sugar;
 	return mix(colour * (0.93 + fine * 0.12), vec3(0.80, 0.77, 0.73), dust * 0.75);
+}
+vec3 ripe(vec3 colour) {
+	float grey = dot(colour, vec3(0.3, 0.6, 0.1));
+	return max(mix(vec3(grey), colour, 0.82 + fresh * 0.36), 0.0) * (0.92 + fresh * 0.16);
 }
 // The gap that the knife leaves behind: dark inside, with a fresh pale lip on both sides.
 vec3 opened(vec3 colour) {

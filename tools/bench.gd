@@ -4,6 +4,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	load("res://game/progress.gd").pretend = 10
 	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
 	root.add_child(kitchen)
 	await process_frame

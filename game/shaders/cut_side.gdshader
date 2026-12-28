@@ -110,6 +110,7 @@ void fragment() {
 		colour = mix(colour, vec3(0.50, 0.55, 0.26), line * 0.55);
 		rough = 0.22;
 	}
+	colour = ripe(colour);
 	ALBEDO = opened(mix(colour * (0.94 + grit * 0.1), colour * vec3(0.88, 0.76, 0.66), cooked));
 	ROUGHNESS = rough + grit * 0.1;
 	SPECULAR = 0.30;

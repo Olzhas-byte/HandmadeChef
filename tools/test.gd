@@ -10,11 +10,14 @@ const Feel := preload("res://game/feel.gd")
 const Recipes := preload("res://game/recipes.gd")
 const Story := preload("res://game/story.gd")
 const Book := preload("res://game/book.gd")
+const Progress := preload("res://game/progress.gd")
+const Guests := preload("res://game/guests.gd")
 
 var failures := 0
 
 
 func _initialize() -> void:
+	Progress.pretend = 10
 	var parts := OS.get_cmdline_user_args()
 	var wanted := func(part: String) -> bool: return parts.is_empty() or parts.has(part)
 	# What is added to the tree before the first frame is not ready yet.
@@ -49,6 +52,7 @@ func check_board() -> void:
 		check_cuts(kind)
 	check_taste()
 	check_feel()
+	check_progress()
 	await check_free_board()
 	check_story()
 
@@ -102,7 +106,41 @@ func closed(solid: Solid) -> bool:
 	return sum.length() < area * 0.001 and solid.volume() > 0.0
 
 
+## Ten levels: each needs more stars than the last and brings something, and nobody loses a dish that was cooked before.
+func check_progress() -> void:
+	var rising := true
+	for level in range(2, 11):
+		rising = rising and Progress.STARS[level - 1] > Progress.STARS[level - 2] and Progress.gifts(level).size() > 0
+	expect(rising and Progress.level_of(0) == 1 and Progress.level_of(15) == 4 and Progress.level_of(999) == 10, "ten levels, and each brings something")
+	for path in [Progress.FILE, Book.LIST]:
+		DirAccess.remove_absolute(path)
+	Progress.pretend = 0
+	var borscht := Recipes.find("borscht")
+	expect(Recipes.ALL.filter(func(one: Dictionary) -> bool: return Progress.open(one)).size() == 1 and Progress.knife() == 0 and Progress.nights([]).is_empty(), "a beginner has one dish and a plain knife")
+	Book.add(null, 1, "Борщ")
+	expect(Progress.open(borscht), "a dish that was cooked before the levels stays open")
+	expect(not Progress.pay(1), "no farm produce for a beginner")
+	for i in 8:
+		Book.add(null, 3, "Салат")
+	expect(Progress.level() == 5 and Progress.knife() == 1 and Progress.nights([]).size() == 2 and Progress.news() == [2, 5], "25 stars are level five")
+	Progress.told()
+	expect(Progress.news().is_empty(), "news is told once")
+	Progress.earn(7)
+	expect(Progress.pay(1) and Progress.coins() == 2 and not Progress.pay(1), "produce is paid with tips, and only while there are enough")
+	expect(Progress.help(borscht, 0, 0) < Progress.help(borscht, 1, 0) and Progress.help(borscht, 1, 0) < 0.0 and Progress.help(borscht, 1, 1) == 0.0 and Progress.help(borscht, 1, 2) > 0.0, "a better knife and better produce help")
+	Progress.pretend = 10
+	for recipe in Recipes.ALL:
+		var story: Dictionary = Guests.STORIES[recipe.id]
+		expect(story.meetings.size() == 5 and story.meetings.all(func(one: Array) -> bool: return Guests.WISHES.has(one[0])), "%s comes five times for %s" % [story.guest, recipe.name])
+		expect(Guests.order(recipe.id, 0, 0).ask != "" and Guests.order(recipe.id, 7, 3).ask == "", "%s: orders go on after the story" % recipe.name)
+	Progress.meet("soup")
+	expect(Progress.met("soup") == 1 and Progress.met("salad") == 0, "every guest has a story of their own")
+
+
 func check_taste() -> void:
+	expect(Taste.speed(0.8, 0.3, "beet") < Taste.speed(0.8, 0.3, "potato") and Taste.speed(0.8, 0.3, "tomato") > Taste.speed(0.8, 0.3, "potato"), "a beet cooks slower than a tomato")
+	expect("потоньше" in Taste.advice(Recipes.find("borscht"), "beet", "Свёкла") and Taste.advice(Recipes.find("salad"), "onion", "Лук") == "", "the slow one should be cut thinner, in a salad it does not matter")
+	expect(Taste.judge([FakePiece.new(0.2, 1.0), FakePiece.new(0.2, 0.2)], 0, {"heat": true}, "any", [], 0.12).stars > Taste.judge([FakePiece.new(0.2, 1.0), FakePiece.new(0.2, 0.2)], 0, {"heat": true}, "any", [], -0.24).stars, "good tools and produce are worth a star")
 	expect(Taste.speed(0.8, 0.1) > Taste.speed(0.8, 0.4) * 2, "thin pieces cook much faster than thick ones")
 	expect(Taste.speed(0.1, 0.2) == 0.0, "nothing cooks without fire")
 	var even := []
@@ -138,6 +176,19 @@ func check_free_board() -> void:
 	root.add_child(kitchen)
 	await process_frame
 	var cooking: Node3D = kitchen.cooking
+	# A plain knife leaves slices no thinner than six millimetres, a Japanese one takes off one.
+	for knife in 3:
+		cooking.start_free("carrot")
+		cooking.knife = knife
+		var end: float = cooking._reach(cooking.held).y
+		var thin := []
+		for much in [0.095, 0.05, 0.02]:
+			var x: float = cooking._reach(cooking.held).y - (0.3 if thin.is_empty() else 0.0) - much
+			if thin.is_empty():
+				cooking.cut(cooking.held, Vector3(end - 0.3, 0.5, 1.6), Vector3(end - 0.3, 0.5, -0.6))
+			thin.append(cooking.cut(cooking.held, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6)))
+		expect(thin == [[true, false, false], [true, true, false], [true, true, true]][knife], "knife %d cuts as thin as it should, got %s" % [knife, thin])
+	cooking.knife = 1
 	cooking.start_free("tomato")
 	await create_timer(1.3).timeout
 	expect(cooking.phase == cooking.Phase.CUT and cooking.held.kind == "tomato", "a tomato lies on the free board")
@@ -284,10 +335,12 @@ func check_night() -> void:
 	var night: Node = kitchen.night
 	var before := Book.dishes().size()
 	# Earlier runs on this machine leave their memory behind.
-	Story.remember({"nights": 0, "asked": false, "onion": false})
+	Story.remember({"seen": [], "asked": false, "onion": false})
 	cooking.ui._night_button.pressed.emit()
 	expect(night.running and cooking.phase == cooking.Phase.AWAY and not cooking.ui.visible, "the kitchen is left for the counter")
-	night.begin("thomas")
+	while not night.talk.waiting:
+		await process_frame
+	night.talk.answers[1].pressed.emit()
 	await tap_until(night, "cook")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "pasta" and cooking.portions == 2 and cooking.ui.visible, "two portions of pasta are ordered")
 	expect(not night.counter.visible, "only one of the two places is drawn")
@@ -321,7 +374,7 @@ func check_night() -> void:
 	await tap_until(night, "")
 	expect(cooking.phase == cooking.Phase.LOOK and not night.running and cooking.ui.visible and not night.counter.visible, "and the kitchen is back")
 	expect(cooking.portions == 1 and Book.dishes().size() == before + 1, "the night is in the album")
-	expect(Story.memory().get("nights") == 1 and Story.memory().get("asked") == true, "he will remember what was asked")
+	expect("thomas" in Story.seen() and Story.memory().get("asked") == true, "he will remember what was asked")
 	cooking.start("salad")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.plates.is_empty(), "ordinary orders go on after it")
 	kitchen.free()
@@ -365,7 +418,7 @@ func check_emma() -> void:
 	while not night.talk.waiting:
 		await process_frame
 	expect(night.talk.answers.size() == 3, "both nights are offered")
-	night.talk.answers[1].pressed.emit()
+	night.talk.answers[0].pressed.emit()
 	await tap_until(night, "cook")
 	expect(cooking.recipe.id == "eggs" and cooking.ui._without.visible, "Emma wants eggs, and a vegetable may be left out")
 	await cut_all(cooking)
@@ -391,7 +444,7 @@ func check_emma() -> void:
 	await tap_until(night, "")
 	expect(cooking.phase == cooking.Phase.LOOK and not cooking.to_counter and Book.dishes().size() == before + 1, "the kitchen is back, the night is in the album")
 	expect(night.counter._loose.is_empty() and night.counter.plates.is_empty(), "the counter is clean again")
-	expect(Story.memory().get("onion") == true and Story.memory().get("nights") == 2, "the onion is remembered")
+	expect(Story.memory().get("onion") == true and "emma" in Story.seen(), "the onion is remembered")
 	# And now without the onion.
 	var got := []
 	cooking.plated.connect(func(served: Array) -> void: got.append_array(served))

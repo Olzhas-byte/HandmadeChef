@@ -5,7 +5,7 @@ const MEMORY := "user://story.json"
 const Taste := preload("res://game/taste.gd")
 
 const THOMAS := {
-	"title": "Ночь первая", "when": "Пятница, 00:40. Дождь.", "later": "Пятница, 01:25", "guest": "Томас", "dish": "pasta", "slip": "две порции",
+	"title": "Томас", "when": "Пятница, 00:40. Дождь.", "later": "Пятница, 01:25", "guest": "Томас", "dish": "pasta", "slip": "две порции",
 	"hello": ["Не закрыто ещё? Я увидел ваш неон.", "Меню, говорят, нет. Вот и хорошо: я всё равно всегда беру одно и то же.", "Две пасты. С помидорами."],
 	"ask": ["Ждёте кого-то?", "Две так две"],
 	"answer": ["…Две, пожалуйста. Обе сразу.", "Спасибо, что не спрашиваете."],
@@ -18,7 +18,7 @@ const THOMAS := {
 
 
 const EMMA := {
-	"title": "Ночь вторая", "when": "Понедельник, 03:20. Напротив горят окна больницы.", "guest": "Эмма", "dish": "eggs", "slip": "самое простое", "hates": ["onion"],
+	"title": "Эмма", "when": "Понедельник, 03:20. Напротив горят окна больницы.", "guest": "Эмма", "dish": "eggs", "slip": "самое простое", "hates": ["onion"],
 	"hello": ["Открыто! На всей улице — вы да наш приёмный покой.", "В столовой сегодня был луковый пирог. А лук я не ем. Так что ужинала я кофе.", "Можно яичницу? Самую простую."],
 	"ask": ["Тяжёлая смена?", "Сейчас будет"],
 	"answer": ["Двадцать шесть часов. Дальше я перестала считать.", "Самое понятное, что мне сказали за сутки."],
@@ -99,6 +99,12 @@ static func _pieces(count: int) -> String:
 	if count % 10 in [2, 3, 4] and not count % 100 in [12, 13, 14]:
 		return "%d кусочка" % count
 	return "%d кусочков" % count
+
+
+## Whose night has been played already.
+static func seen() -> Array:
+	var all := memory()
+	return all.get("seen", (["thomas"] if int(all.get("nights", 0)) > 0 else []) + (["emma"] if int(all.get("nights", 0)) > 1 else []))
 
 
 static func memory() -> Dictionary:

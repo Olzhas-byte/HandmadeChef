@@ -8,6 +8,8 @@ extends SceneTree
 ## "icon" as the fourth argument draws the served dish for its card, see icon().
 ## Fourth argument: only the pictures whose names hold one of these words, like "knife,bowl". Faster.
 
+const Progress := preload("res://game/progress.gd")
+
 var target := "build/shot.png"
 var cooking: Node3D
 var only: PackedStringArray = []
@@ -17,6 +19,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		target = args[0]
+	# "level" plays from the very beginning of the game, with the levels as they are.
+	Progress.pretend = 0 if args.size() > 1 and args[1] == "level" else 10
 	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
 	RenderingServer.render_loop_enabled = false
 	root.add_child(kitchen)
@@ -35,6 +39,12 @@ func _initialize() -> void:
 		if args.size() > 2:
 			only = args[2].split(",")
 		await _night(kitchen.night)
+	if args.size() > 1 and args[1] == "level":
+		await _levels()
+	if args.size() > 1 and args[1] == "knives":
+		await _knives()
+	if args.size() > 1 and args[1] == "things":
+		await _things()
 	if args.size() > 1 and args[1] == "produce":
 		for kind in cooking.Produce.KINDS:
 			if kind != "dough":
@@ -74,6 +84,117 @@ func _feel(kind: String) -> void:
 		await swipe(Vector3(x, 0.55, 1.25), Vector3(x + (0.1 if i == 2 else 0.0), 0.55, -0.35))
 	await pause(0.8)
 	await save("_%s_3_after" % kind)
+
+
+## What the cook sees while growing: the menu, an order, a new level, the whole way.
+func _levels() -> void:
+	var ui: CanvasLayer = cooking.ui
+	Progress.pretend = 1
+	cooking.restart()
+	await pause(1.0)
+	await save("_l1_menu")
+	Progress.pretend = 4
+	cooking.restart()
+	await pause(1.0)
+	await save("_l2_menu")
+	cooking.Book.add(null, 1, "Салат")
+	Progress.earn(9)
+	for id in ["borscht", "soup"]:
+		var recipe: Dictionary = cooking.Recipes.find(id)
+		ui._open_order(recipe, cooking.Guests.order(id, 0, 0))
+		await save("_l3_order_" + id)
+	ui._open_way()
+	await save("_l4_way")
+	Progress.pretend = 0
+	Progress._write({"seen": 3})
+	for i in 5:
+		cooking.Book.add(null, 3, "Салат")
+	ui._tell_level()
+	await save("_l5_level")
+
+
+## The little pictures of knives, pots and pans, game/textures/things.
+func _things() -> void:
+	var kitchen: Node3D = cooking.get_parent()
+	_alone([])
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		var knife: Node3D = cooking.hands.knife(i)
+		cooking.add_child(knife)
+		knife.position = Vector3(0, 40, 0)
+		knife.rotation = Vector3(0.0, 0.9, -1.25)
+		await _thing("knife%d" % i, Vector3(-0.3, 40, -0.25), Vector3(0, 6.0, 3.0))
+		knife.queue_free()
+	for ware in ["pot", "pan"]:
+		kitchen.wares[ware].visible = true
+		for heavy in 2:
+			kitchen.use(cooking.Recipes.find("soup" if ware == "pot" else "eggs"), heavy == 1)
+			kitchen.gas.visible = false
+			cooking.soup.visible = ware == "pot"
+			await _thing(ware + str(heavy), cooking.Kitchen.POT_AT + Vector3(0, 0.5, 0), Vector3(0, 3.6, 6.4))
+		kitchen.wares[ware].visible = false
+
+
+## Nothing but the given things on a clear ground, with the ink line round them.
+func _alone(left: Array) -> void:
+	for node in cooking.get_parent().get_children():
+		if node is WorldEnvironment:
+			node.environment.background_mode = Environment.BG_CLEAR_COLOR
+			node.environment.glow_enabled = false
+		elif node is Light3D:
+			node.light_energy *= 0.88
+		elif node is Node3D and node != cooking and node.name != "Ink":
+			node.visible = false
+	for node in cooking.get_children():
+		if node is Node3D and not node is Camera3D and not node in left:
+			node.visible = false
+	cooking.ui.visible = false
+	root.transparent_bg = true
+
+
+func _thing(name: String, at: Vector3, from: Vector3) -> void:
+	if cooking._camera_tween:
+		cooking._camera_tween.kill()
+	cooking.camera.fov = 26.0
+	cooking.camera.look_at_from_position(at + from, at)
+	for i in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := root.get_texture().get_image()
+	picture = picture.get_region(picture.get_used_rect())
+	picture.resize(300, int(300.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
+	DirAccess.make_dir_recursive_absolute("res://game/textures/things")
+	picture.save_webp("res://game/textures/things/%s.webp" % name, true, 0.92)
+	print("Saved ", name, " ", picture.get_size())
+
+
+## The three knives in the hand, and what the first and the last do to a tomato.
+func _knives() -> void:
+	for grade in 3:
+		cooking.start_free("tomato")
+		cooking.knife = grade
+		cooking.hands.take(grade)
+		await pause(1.4)
+		var ends: Vector2 = cooking._reach(cooking.held)
+		var x := ends.y - 0.3
+		var a: Vector2 = cooking.camera.unproject_position(Vector3(x, 0.75, 1.3))
+		var b: Vector2 = cooking.camera.unproject_position(Vector3(x, 0.75, -0.4))
+		touch(a, true)
+		for i in range(1, 25):
+			var event := InputEventScreenDrag.new()
+			event.position = a.lerp(b, (0.55 if grade == 0 else 0.40) * i / 24.0)
+			root.push_input(event, true)
+			await process_frame
+		await pause(0.2)
+		await save("_k%d_in" % grade)
+		touch(b, false)
+		await pause(0.4)
+		for i in 9:
+			var end: float = cooking._reach(cooking.held).y - [0.10, 0.055, 0.025][grade]
+			cooking.cut(cooking.held, Vector3(end, 0.5, 1.6), Vector3(end, 0.5, -0.6))
+			await pause(0.12)
+		await pause(0.6)
+		await save("_k%d_out" % grade)
 
 
 ## The whole first night with a finger that taps and cuts. "seat" stops as soon as the guest sits.
@@ -355,15 +476,7 @@ func _next(talk: Node) -> void:
 
 func _produce(kind: String) -> void:
 	cooking.start_free(kind)
-	for node in cooking.get_parent().get_children():
-		if node is WorldEnvironment:
-			node.environment.background_mode = Environment.BG_CLEAR_COLOR
-			node.environment.glow_enabled = false
-		elif node is Node3D and node != cooking and not node is Light3D:
-			node.visible = false
-	for node in [cooking.hands, cooking.soup, cooking._guide, cooking._flour, cooking.ui] + cooking._puffs:
-		node.visible = false
-	root.transparent_bg = true
+	_alone([cooking.world])
 	cooking.held.rotation = Vector3(0.1, 0.45, 0.25)
 	var middle: Vector3 = cooking.held.global_position
 	cooking.camera.fov = 24.0
@@ -431,6 +544,8 @@ func _play(until: String) -> void:
 		if recipe.id == until:
 			dish = until
 	cooking.start(dish)
+	if "icon" in only:
+		cooking._freshen(2)
 	await pause(1.5)
 	await save("_1_guide")
 	var cuts := {
@@ -517,17 +632,10 @@ func _play(until: String) -> void:
 
 ## The dish alone on nothing: the little picture on its order card, game/textures/dishes.
 func icon() -> void:
-	for node in cooking.get_parent().get_children():
-		if node is WorldEnvironment:
-			node.environment.background_mode = Environment.BG_CLEAR_COLOR
-			node.environment.glow_enabled = false
-		elif node is Node3D and node != cooking and not node is Light3D:
-			node.visible = false
-	for node in [cooking.hands, cooking.soup, cooking.film, cooking.gravy, cooking._flour, cooking.bowl.get_child(0)] + cooking._puffs + cooking.in_pot:
-		node.visible = false
-	cooking.spoon.visible = false
-	cooking.ui.visible = false
-	root.transparent_bg = true
+	cooking.bowl.get_child(0).visible = false
+	for piece in cooking.in_pot:
+		piece.visible = false
+	_alone([cooking.world, cooking.bowl] + cooking.eggs)
 	var middle: Vector3 = cooking.bowl.global_position + Vector3(0, 0.25, 0)
 	cooking.camera.fov = 24.0
 	cooking.camera.look_at_from_position(middle + Vector3(0, 4.3, 5.6), middle)

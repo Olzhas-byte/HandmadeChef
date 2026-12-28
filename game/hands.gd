@@ -27,6 +27,8 @@ var chop_to := 0.565
 ## The knife is at work: it stays right under the finger.
 var busy := false
 var _arms := []
+var _knife: Node3D
+var _grade := -1
 ## A few hundred points of the left hand: enough to feel what it touches.
 var _skin := PackedVector3Array()
 ## What the left hand holds: the vegetable, the place of its zero point, and for steps along it where the hand rests.
@@ -46,7 +48,7 @@ func _ready() -> void:
 		var arm := _arm()
 		add_child(arm)
 		_arms.append([side[0], side[2], side[3], arm])
-	right.add_child(knife())
+	take(1)
 	var all: PackedVector3Array = left.get_child(0).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for i in range(0, all.size(), maxi(all.size() / 260, 1)):
 		if all[i].z < 1.4:
@@ -55,6 +57,17 @@ func _ready() -> void:
 	right.position = right_goal
 	right.rotation = right_turn
 	_follow_elbows()
+
+
+## Another knife into the right hand: 0 plain, 1 the cook's, 2 Japanese.
+func take(grade: int) -> void:
+	if grade == _grade:
+		return
+	_grade = grade
+	if _knife:
+		_knife.queue_free()
+	_knife = knife(grade)
+	right.add_child(_knife)
 
 
 func _process(delta: float) -> void:
@@ -173,18 +186,27 @@ func _arm() -> Node3D:
 	return arm
 
 
-## A cook's knife. The handle runs along +Z from the origin, the blade along -Z with its edge down.
-static func knife() -> Node3D:
+## A knife. The handle runs along +Z from the origin, the blade along -Z with its edge down.
+## All three have the same length and edge, so the hand works the same with each of them.
+static func knife(grade := 1) -> Node3D:
 	var node := Node3D.new()
-	var steel := Shapes.shaded(Steel, {"tone": Color("bfc0c5"), "rough": 0.24, "brushing": 0.30, "metal": 0.62, "along": Vector2(0, 1), "hammered": 1.0})
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var look: Dictionary = [{"tone": Color("9fa3a8"), "hammered": 0.0, "brushing": 0.55}, {"tone": Color("bfc0c5"), "hammered": 1.0, "brushing": 0.30}, {"tone": Color("dfe3ea"), "hammered": 0.0, "brushing": 0.15}][grade]
+	var steel := Shapes.shaded(Steel, {"tone": look.tone, "rough": 0.24, "brushing": look.brushing, "metal": 0.62, "along": Vector2(0, 1), "hammered": look.hammered})
+	# The Japanese one keeps the dark skin of the forge above its bright edge.
+	var forged := Shapes.shaded(Steel, {"tone": Color("4a4c56"), "rough": 0.40, "brushing": 0.2, "metal": 0.4, "along": Vector2(0, 1), "hammered": 1.0}) if grade == 2 else steel
+	var tools: Array[SurfaceTool] = [SurfaceTool.new(), SurfaceTool.new()]
+	for tool in tools:
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := 28
 	# Across the blade: spine, the line where the grind starts, the edge.
 	var spot := func(i: int, level: int, side: float) -> Vector3:
 		var t := float(i) / rows
 		var z := 0.03 - t * BLADE
-		var top := 0.17 - 0.30 * pow(t, 2.4)
+		var top: float = 0.17 - 0.30 * pow(t, 2.4)
+		if grade == 0:
+			top = 0.08 - 0.21 * pow(t, 1.5)
+		elif grade == 2:
+			top = 0.18 - 0.04 * t - 0.27 * smoothstep(0.80, 1.0, t)
 		var bottom := EDGE + 0.20 * pow(clampf((t - 0.35) / 0.65, 0.0, 1.0), 2.2)
 		var thick := 0.026 * (1.0 - t * 0.75)
 		match level:
@@ -202,12 +224,22 @@ static func knife() -> Node3D:
 				var out := (c - a).cross(d - b).normalized()
 				if out.x * side < 0.0 or level == 0 and out.y < 0.0:
 					out = -out
+				var tool := tools[1 if level == 2 else 0]
 				for tri in [[a, b, c], [a, c, d]]:
 					var front: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0])
 					for k in ([0, 1, 2] if front.dot(out) > 0.0 else [0, 2, 1]):
 						tool.set_normal(out)
 						tool.add_vertex(tri[k])
-	node.add_child(Shapes._instance(tool, steel))
+	node.add_child(Shapes._instance(tools[0], forged))
+	node.add_child(Shapes._instance(tools[1], steel))
+	if grade == 0: # stamped from a sheet, with a plastic handle
+		var plastic := Shapes.paint(Color("2f7f86"), 0.5)
+		node.add_child(_at(Shapes.stack([[0.05, 0.10, 0.03, 0.0], [0.080, 0.125, 0.06, 0.06], [0.075, 0.105, 0.06, 0.45], [0.082, 0.135, 0.06, 0.88], [0.05, 0.10, 0.04, 0.96]], plastic), Vector3(0, 0.0, -0.02)))
+		return node
+	if grade == 2: # pale wood behind a dark ring
+		node.add_child(_at(Shapes.stack([[0.075, 0.115, 0.03, 0.0], [0.082, 0.125, 0.03, 0.03], [0.082, 0.125, 0.03, 0.20]], Shapes.paint(Color("2a1a1c"), 0.3)), Vector3(0, 0.02, -0.06)))
+		node.add_child(_at(Shapes.stack([[0.080, 0.122, 0.03, 0.0], [0.080, 0.120, 0.03, 0.40], [0.088, 0.132, 0.03, 0.88], [0.07, 0.11, 0.03, 0.92]], Shapes.shaded(preload("res://game/shaders/wood.gdshader"), {"light_tone": Color("e3bd84"), "dark_tone": Color("bd8a50"), "gloss": 0.3})), Vector3(0, 0.02, 0.14)))
+		return node
 	node.add_child(_at(Shapes.stack([[0.05, 0.10, 0.05, -0.05], [0.075, 0.13, 0.06, 0.02], [0.075, 0.13, 0.06, 0.10]], steel), Vector3(0, 0.02, -0.06)))
 	var black := Shapes.paint(Color("17130f"), 0.32)
 	node.add_child(_at(Shapes.stack([[0.07, 0.125, 0.06, 0.0], [0.082, 0.135, 0.07, 0.15], [0.078, 0.115, 0.07, 0.45], [0.085, 0.14, 0.07, 0.82], [0.08, 0.15, 0.07, 0.94], [0.05, 0.11, 0.05, 1.0]], black), Vector3(0, 0.02, 0.04)))

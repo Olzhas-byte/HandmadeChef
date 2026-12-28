@@ -10,6 +10,7 @@ const Story := preload("res://game/story.gd")
 const Recipes := preload("res://game/recipes.gd")
 const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
+const Progress := preload("res://game/progress.gd")
 
 ## The counter stands far behind the cook, so neither place is ever seen from the other.
 const AWAY := Vector3(0, 0, 60)
@@ -39,8 +40,9 @@ func begin(who := "") -> void:
 	running = true
 	cooking.leave_kitchen()
 	if who == "":
-		var nights := ["thomas", "emma"]
-		var which: int = await talk.choose(["Ночь первая · Томас", "Ночь вторая · Эмма", "Назад"])
+		var nights := Progress.nights(Story.seen())
+		var names := nights.map(func(one: String) -> String: return {"emma": "Эмма, врач", "thomas": "Томас, постоянный гость"}[one])
+		var which: int = await talk.choose(names + ["Назад"])
 		if which >= nights.size():
 			running = false
 			cooking.restart()
@@ -94,7 +96,7 @@ func _thomas() -> void:
 	for line in story.second:
 		await talk.say("", line)
 	counter.see(cooking.camera, "guest", 2.2)
-	await _close(story, opinion, "Конец первой ночи", {"nights": 1})
+	await _close("thomas", story, opinion)
 
 
 func _emma() -> void:
@@ -144,7 +146,7 @@ func _emma() -> void:
 	counter.see(cooking.camera, "badge", 1.8)
 	await _wait(1.9)
 	await talk.say("", story.forgot)
-	await _close(story, opinion, "Конец второй ночи", {"nights": 2})
+	await _close("emma", story, opinion)
 
 
 # --- What every night has -----------------------------------------------------------------------
@@ -222,14 +224,17 @@ func _goodbye(story: Dictionary) -> void:
 	await _wait(0.8)
 
 
-func _close(story: Dictionary, opinion: Dictionary, words: String, memory: Dictionary) -> void:
+func _close(who: String, story: Dictionary, opinion: Dictionary) -> void:
 	await talk.choose([story.end])
 	Book.add(_photo, opinion.stars, Recipes.find(story.dish).name)
-	memory.nights = maxi(memory.nights, int(Story.memory().get("nights", 0)))
-	Story.remember(memory)
+	Progress.earn(Progress.tips(opinion.stars, Recipes.find(story.dish), true))
+	var seen := Story.seen()
+	if not who in seen:
+		seen.append(who)
+	Story.remember({"seen": seen})
 	cooking.sound.rain(0.0)
 	await talk.dark(1.0)
-	await talk.chapter(words, story.after, 2.2)
+	await talk.chapter("Тихая улица", story.after, 2.2)
 	_move(false)
 	counter.clear()
 	cooking.restart()

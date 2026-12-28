@@ -7,7 +7,7 @@ signal leave_out
 signal done_boiling
 signal give
 signal again
-signal chosen(id: String)
+signal chosen(id: String, fresh: int)
 signal play(kind: String)
 signal night
 signal fire_changed(value: float)
@@ -16,8 +16,10 @@ const Book := preload("res://game/book.gd")
 const Marks := preload("res://game/marks.gd")
 const Taste := preload("res://game/taste.gd")
 const Guests := preload("res://game/guests.gd")
+const Recipes := preload("res://game/recipes.gd")
 const Sound := preload("res://game/sound.gd")
 const Story := preload("res://game/story.gd")
+const Progress := preload("res://game/progress.gd")
 
 const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто"}
 const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
@@ -33,6 +35,8 @@ const DISHES := {"borscht": preload("res://game/textures/dishes/borscht.webp"), 
 	"eggs": preload("res://game/textures/dishes/eggs.webp"), "pasta": preload("res://game/textures/dishes/pasta.webp"), "baursak": preload("res://game/textures/dishes/baursak.webp")}
 const PRODUCE := {"carrot": preload("res://game/textures/produce/carrot.webp"), "beet": preload("res://game/textures/produce/beet.webp"), "potato": preload("res://game/textures/produce/potato.webp"),
 	"onion": preload("res://game/textures/produce/onion.webp"), "tomato": preload("res://game/textures/produce/tomato.webp"), "cucumber": preload("res://game/textures/produce/cucumber.webp"), "cabbage": preload("res://game/textures/produce/cabbage.webp")}
+const THINGS := {"knife0": preload("res://game/textures/things/knife0.webp"), "knife1": preload("res://game/textures/things/knife1.webp"), "knife2": preload("res://game/textures/things/knife2.webp"),
+	"pot0": preload("res://game/textures/things/pot0.webp"), "pot1": preload("res://game/textures/things/pot1.webp"), "pan0": preload("res://game/textures/things/pan0.webp"), "pan1": preload("res://game/textures/things/pan1.webp")}
 const PAPER := Color("f3dfb8")
 const FAINT := Color("7d5a3a")
 const RED := Color("b3261c")
@@ -52,8 +56,10 @@ var _action := Button.new()
 var _without := Button.new()
 var _may_leave_out := false
 var _book_button := Button.new()
-## Who the player is by now: a rank and the way to the next one.
-var _rank := PanelContainer.new()
+## Who the player is by now: the level, the way to the next one, the tips. A touch opens the whole way.
+var _rank := Button.new()
+## How to cut this vegetable, said once the finger knows how.
+var _advice := ""
 var _title := Control.new()
 var _boil := Control.new()
 var _slider := VSlider.new()
@@ -249,7 +255,10 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_book_button.visible = true
 	_play_button.visible = true
 	_night_button.visible = true
-	_night_words.text = "Две ночи: %s и %s" % [Story.THOMAS.guest, Story.EMMA.guest]
+	var nights := Progress.nights(Story.seen())
+	_night_words.text = "Ждут: " + ", ".join(nights.map(func(who: String) -> String: return {"thomas": Story.THOMAS, "emma": Story.EMMA}[who].guest)) if nights else "Первый гость: уровень 2"
+	_night_button.disabled = nights.is_empty()
+	_night_button.modulate.a = 0.75 if nights.is_empty() else 1.0
 	_count.visible = false
 	if _tray:
 		_tray.queue_free()
@@ -258,12 +267,17 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	say("")
 	_title.visible = true
 	_show_rank()
+	if _menu:
+		_menu.queue_free()
 	_menu = HBoxContainer.new()
 	_menu.add_theme_constant_override("separation", 16)
+	var ready := recipes.filter(func(recipe: Dictionary) -> bool: return Progress.open(recipe))
 	for recipe in recipes:
-		_menu.add_child(_slip(recipe, orders[recipe.id], recipe == recipes[0]))
+		_menu.add_child(_slip(recipe, orders[recipe.id], recipe == ready[-1]) if recipe in ready else _locked(recipe))
 	_area.add_child(_menu)
 	_arrange()
+	if Progress.news() and Progress.pretend == 0:
+		_tell_level()
 
 
 func _mark(kind: int, place: Rect2) -> Control:
@@ -292,26 +306,27 @@ func _make_title() -> void:
 	_title.add_child(words)
 	_title.add_child(_mark(Marks.HAT, Rect2(228, -24, 44, 44)))
 	_area.add_child(_title)
-	_rank.add_theme_stylebox_override("panel", _glass(28))
-	_rank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_button(_rank, false)
+	_rank.custom_minimum_size = Vector2(430, 92)
+	_rank.pressed.connect(_open_way)
 	_area.add_child(_rank)
 
 
 func _show_rank() -> void:
 	for child in _rank.get_children():
 		child.queue_free()
-	var stars := Book.stars()
-	var inside := Control.new()
-	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inside.custom_minimum_size = Vector2(250, 52)
-	inside.add_child(_mark(Marks.HAT, Rect2(-8, 2, 48, 48)))
-	var words := _label(Taste.rank(stars), 25, CREAM)
-	words.position = Vector2(56, -5)
-	inside.add_child(words)
-	var bar := _mark(Marks.BAR, Rect2(56, 36, 186, 12))
-	bar.part = Taste.way_up(stars)
-	inside.add_child(bar)
-	_rank.add_child(inside)
+	_rank.add_child(_mark(Marks.HAT, Rect2(20, 20, 52, 52)))
+	var words := _label("Уровень %d" % Progress.level(), 28, CREAM)
+	words.position = Vector2(88, 10)
+	_rank.add_child(words)
+	var bar := _mark(Marks.BAR, Rect2(88, 58, 206, 14))
+	bar.part = Progress.way_up(Book.stars())
+	_rank.add_child(bar)
+	_rank.add_child(_mark(Marks.COIN, Rect2(318, 28, 36, 36)))
+	var coins := _label(str(Progress.coins()), 28, GOLD)
+	coins.position = Vector2(362, 26)
+	_rank.add_child(coins)
+	_rank.position = Vector2.ZERO
 	_rank.reset_size()
 	_rank.visible = true
 
@@ -330,7 +345,7 @@ func _slip(recipe: Dictionary, order: Dictionary, best := false) -> Button:
 	picture.position = Vector2((SLIP - 170) / 2.0, -52)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(picture)
-	button.pressed.connect(func() -> void: chosen.emit(recipe.id))
+	button.pressed.connect(_open_order.bind(recipe, order))
 	var y := 56
 	for line in [[recipe.name, 32, CREAM if best else INK], [order.guest, 23, Color("d8b98c") if best else FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 24, GOLD if best else RED]]:
 		var words := _label(line[0], line[1], line[2])
@@ -342,6 +357,216 @@ func _slip(recipe: Dictionary, order: Dictionary, best := false) -> Button:
 	if best:
 		button.add_child(_mark(Marks.CROWN, Rect2(SLIP - 40, -20, 50, 50)))
 	return button
+
+
+## A dish that is still ahead: only its shape and the level that opens it.
+func _locked(recipe: Dictionary) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	var look := _glass(18, Color(1, 1, 1, 0.14), Color(0.09, 0.07, 0.09, 0.80))
+	for state in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, look)
+	button.custom_minimum_size = Vector2(SLIP, 176)
+	var picture := _picture(recipe.id, Rect2((SLIP - 170) / 2.0, -52, 170, 112))
+	picture.modulate = Color(0.10, 0.08, 0.10, 0.92)
+	button.add_child(picture)
+	button.add_child(_mark(Marks.LOCK, Rect2(SLIP / 2.0 - 24, -20, 48, 48)))
+	var y := 62
+	for line in [[recipe.name, 30, Color("b9aa98")], ["с %d уровня" % recipe.level, 25, GOLD]]:
+		var words := _label(line[0], line[1], line[2])
+		words.position = Vector2(0, y)
+		words.size = Vector2(SLIP, 40)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_child(words)
+		y += 48
+	button.pressed.connect(_open_way)
+	return button
+
+
+## A dish by its name, or one of the drawn signs.
+func _picture(what: String, place: Rect2) -> Control:
+	if what == "hat":
+		return _mark(Marks.HAT, Rect2(place.get_center() - Vector2.ONE * place.size.y / 2, Vector2.ONE * place.size.y))
+	if what == "basket":
+		var heap := Control.new()
+		heap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		heap.position = place.position
+		for one in [["cabbage", 0.52, 0.02, 0.34], ["tomato", 0.12, 0.20, 0.32], ["carrot", 0.22, 0.46, 0.60]]:
+			heap.add_child(_picture(one[0], Rect2(Vector2(one[1], one[2]) * place.size, Vector2(one[3] * place.size.x, 0.62 * place.size.y))))
+		return heap
+	var picture := TextureRect.new()
+	picture.texture = DISHES[what] if DISHES.has(what) else THINGS.get(what, PRODUCE.get(what))
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.position = place.position
+	picture.size = place.size
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+## A panel in the middle of the screen, everything else goes dark.
+func _open_panel(size: Vector2, dark := 0.62) -> Panel:
+	var sheet := _open_sheet(dark)
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", _glass(34, GOLD, Color(0.085, 0.060, 0.050, 0.97), 3))
+	panel.size = size
+	panel.position = (get_viewport().get_visible_rect().size - size) / 2
+	sheet.add_child(panel)
+	return panel
+
+
+func _button_on(panel: Control, words: String, place: Rect2, main: bool, then: Callable) -> Button:
+	var button := Button.new()
+	_style_button(button, main)
+	button.text = words
+	button.custom_minimum_size = place.size
+	button.position = place.position
+	button.pressed.connect(then)
+	panel.add_child(button)
+	return button
+
+
+func _text_on(panel: Control, words: String, size: int, tone: Color, place: Rect2, middle := false) -> Label:
+	var label := _label(words, size, tone)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.position = place.position
+	label.size = place.size
+	if middle:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(label)
+	return label
+
+
+## The order itself: who asks and for what, what the dish needs, and which produce goes into it.
+func _open_order(recipe: Dictionary, order: Dictionary) -> void:
+	# The very first dish begins at once.
+	if Book.dishes().is_empty():
+		chosen.emit(recipe.id, 0)
+		return
+	var panel := _open_panel(Vector2(1240, 610))
+	panel.add_child(_picture(recipe.id, Rect2(40, 40, 380, 260)))
+	_text_on(panel, recipe.name, 50, CREAM, Rect2(40, 312, 380, 64), true)
+	_text_on(panel, "Просит: " + Guests.WISHES[order.wish].slip, 28, GOLD, Rect2(40, 380, 380, 40), true)
+	_text_on(panel, "%s, %s" % [order.guest, order.who], 28, Color("d8b98c"), Rect2(470, 36, 640, 40))
+	_text_on(panel, "«%s»" % order.ask if order.ask else "Сегодня без историй. Просто хочется есть.", 32, CREAM, Rect2(470, 80, 720, 140))
+	var y := 236
+	var grade := Progress.knife()
+	var needs := [["knife%d" % grade, "Нож: " + Progress.KNIVES[grade], grade >= recipe.knife, "нужен " + Progress.KNIVES[recipe.knife]]]
+	if recipe.ware in ["pot", "pan"]:
+		var heavy := Progress.heavy(recipe.ware)
+		needs.append([recipe.ware + str(int(heavy)), {"pot": ["Тонкая кастрюля", "Толстая кастрюля"], "pan": ["Тонкая сковорода", "Чугунная сковорода"]}[recipe.ware][int(heavy)], heavy, "следи за огнём"])
+	var x := 470
+	for need in needs:
+		panel.add_child(_picture(need[0], Rect2(x, y - 6, 76, 66)))
+		_text_on(panel, need[1], 26, CREAM, Rect2(x + 90, y - 4, 280, 34))
+		_text_on(panel, "подходит" if need[2] else need[3], 22, Color("9ad07c") if need[2] else GOLD, Rect2(x + 90, y + 28, 280, 30))
+		x += 372
+	_text_on(panel, "Продукты" + ("" if recipe.fresh == 0 else ": лучше " + Progress.FRESH[recipe.fresh].to_lower()), 26, CREAM, Rect2(470, 318, 700, 36))
+	var picked := [0]
+	var buttons: Array[Button] = []
+	var cook := _button_on(panel, "Готовить", Rect2(820, 482, 380, 104), true, func() -> void: chosen.emit(recipe.id, picked[0]))
+	var show := func() -> void:
+		for i in buttons.size():
+			var box := _glass(24, GOLD if i == picked[0] else LINE, Color("5a3410") if i == picked[0] else GLASS, 4 if i == picked[0] else 2)
+			for state in ["normal", "hover", "pressed", "disabled"]:
+				buttons[i].add_theme_stylebox_override(state, box)
+		cook.text = "Готовить" if Progress.PRICE[picked[0]] == 0 else "Готовить за %d" % Progress.PRICE[picked[0]]
+	for i in 3:
+		var can: bool = Progress.level() >= Progress.FRESH_LEVEL[i]
+		var button := _button_on(panel, "", Rect2(470 + i * 246, 360, 234, 104), false, func() -> void:
+			picked[0] = i
+			show.call())
+		button.disabled = not can or Progress.coins() < Progress.PRICE[i]
+		button.modulate.a = 0.5 if button.disabled else 1.0
+		_text_on(button, Progress.FRESH[i], 25, CREAM, Rect2(0, 16, 234, 34), true)
+		_text_on(button, "с %d уровня" % Progress.FRESH_LEVEL[i] if not can else ("бесплатно" if i == 0 else "%d чаевых" % Progress.PRICE[i]), 22, GOLD, Rect2(0, 54, 234, 30), true)
+		buttons.append(button)
+	show.call()
+	_button_on(panel, "Назад", Rect2(470, 490, 220, 92), false, _close_sheet)
+	panel.add_child(_mark(Marks.COIN, Rect2(712, 518, 36, 36)))
+	_text_on(panel, str(Progress.coins()), 28, GOLD, Rect2(756, 516, 70, 40))
+
+
+## A new level: what it brings. Several at once for those who have played before.
+func _tell_level() -> void:
+	var news := Progress.news()
+	var all := []
+	for level in range(news[0], news[1] + 1):
+		all.append_array(Progress.gifts(level))
+	var wide := maxf(all.size() * 300.0 + 80.0, 760.0)
+	var panel := _open_panel(Vector2(minf(wide, 1560.0), 600), 0.72)
+	_text_on(panel, "Уровень %d" % news[1], 56, GOLD, Rect2(0, 26, panel.size.x, 70), true)
+	_text_on(panel, Progress.TITLES[news[1] - 1], 32, CREAM, Rect2(0, 98, panel.size.x, 44), true)
+	var row := _row_on(panel, Rect2(40, 156, panel.size.x - 80, 304))
+	if row.get_parent().size.x > all.size() * 300.0:
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.custom_minimum_size.x = panel.size.x - 80
+	for gift in all:
+		row.add_child(_gift(gift, 284))
+	_button_on(panel, "Отлично", Rect2(panel.size.x / 2 - 170, 464, 340, 108), true, _close_sheet)
+	Progress.told()
+	sound.play(Sound.PRAISE, -5.0)
+
+
+func _gift(gift: Array, wide: float) -> Control:
+	var card := Control.new()
+	card.custom_minimum_size = Vector2(wide, 292)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_child(_picture(gift[0], Rect2(20, 6, wide - 40, 130)))
+	_text_on(card, gift[1], 27, CREAM, Rect2(6, 146, wide - 12, 40), true)
+	_text_on(card, gift[2], 22, Color("d8b98c"), Rect2(6, 222 if gift[1].length() > 16 else 184, wide - 12, 60), true)
+	return card
+
+
+func _row_on(parent: Control, place: Rect2) -> HBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.position = place.position
+	scroll.size = place.size
+	parent.add_child(scroll)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	scroll.add_child(row)
+	return row
+
+
+## All ten levels side by side: what is behind and what is still ahead.
+func _open_way() -> void:
+	var sheet := _open_sheet(0.86)
+	var full := get_viewport().get_visible_rect().size
+	var stars := Book.stars()
+	var now := Progress.level()
+	_text_on(sheet, "Уровень %d · %s" % [now, Progress.TITLES[now - 1]], 46, CREAM, Rect2(_area.position + Vector2(8, 0), Vector2(1100, 60)))
+	_text_on(sheet, "Звёзд: %d. До следующего уровня: %d" % [stars, Progress.STARS[now] - stars] if now < Progress.STARS.size() and Progress.pretend == 0 else "Звёзд: %d" % stars, 28, GOLD, Rect2(_area.position + Vector2(10, 62), Vector2(1100, 40)))
+	_button_on(sheet, "Назад", Rect2(full.x - _area.position.x - 220, _area.position.y, 220, 96), true, _close_sheet)
+	var row := _row_on(sheet, Rect2(_area.position.x, 160, full.x - _area.position.x * 2, full.y - 190))
+	var here: Control
+	for level in range(1, Progress.STARS.size() + 1):
+		var gifts := Progress.gifts(level)
+		var card := Panel.new()
+		var done := level <= now
+		card.add_theme_stylebox_override("panel", _glass(26, GOLD if level == now else LINE, Color(0.15, 0.095, 0.06, 0.96) if done else Color(0.07, 0.06, 0.07, 0.92), 4 if level == now else 2))
+		card.custom_minimum_size = Vector2(maxf(gifts.size() * 260.0, 260.0) + 40, 540)
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(card)
+		if level == now:
+			here = card
+		_text_on(card, "Уровень %d" % level, 34, GOLD if done else Color("b9aa98"), Rect2(0, 20, card.custom_minimum_size.x, 46), true)
+		card.add_child(_mark(Marks.TICK if done else Marks.LOCK, Rect2(card.custom_minimum_size.x / 2 - 22, 72, 44, 44)))
+		for i in gifts.size():
+			var gift := _gift(gifts[i], 260)
+			gift.position = Vector2(20 + i * 260, 140)
+			gift.modulate.a = 1.0 if done else 0.55
+			card.add_child(gift)
+		var who: Array = Recipes.ALL.filter(func(recipe: Dictionary) -> bool: return recipe.level == level).map(func(recipe: Dictionary) -> String: return "%s, %s" % [Guests.STORIES[recipe.id].guest, Guests.STORIES[recipe.id].who])
+		for night_guest in Progress.NIGHTS:
+			if Progress.NIGHTS[night_guest] == level:
+				who.append("ночью: " + {"thomas": Story.THOMAS, "emma": Story.EMMA}[night_guest].guest)
+		_text_on(card, "\n".join(who), 24, CREAM if done else Color("b9aa98"), Rect2(12, 448, card.custom_minimum_size.x - 24, 80), true)
+	# The present level comes into sight by itself, with a bit of the one before it.
+	await get_tree().process_frame
+	if is_instance_valid(here):
+		(row.get_parent() as ScrollContainer).scroll_horizontal = int(here.position.x - 120)
 
 
 ## A card of thick paper; the first one is dark with a golden edge that glows.
@@ -413,7 +638,7 @@ func free_board(kind: String, pieces: int, thinnest: float) -> void:
 func _make_night_button() -> void:
 	_night_button.focus_mode = Control.FOCUS_NONE
 	_night_button.custom_minimum_size = Vector2(430, 108)
-	for state in ["normal", "hover", "pressed"]:
+	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := _glass(28, GOLD, Color(0.05, 0.07, 0.13, 0.92) if state != "pressed" else Color("5a3410"), 3)
 		box.shadow_color = Color(1.0, 0.62, 0.14, 0.42)
 		box.shadow_size = 16
@@ -505,18 +730,21 @@ func _tick(count: int) -> void:
 		_rows[i].queue_redraw()
 
 
-func show_cutting(step: int, first: bool) -> void:
+func show_cutting(step: int, first: bool, advice := "") -> void:
+	_advice = advice
 	_tick(step)
 	_offer("", Signal())
 	_without.visible = _may_leave_out
 	if first:
 		say("Проведи пальцем поперёк — там и разрежет")
 	else:
-		say("Режь как хочешь", 2.5)
+		say(advice if advice else "Режь как хочешь", 4.5 if advice else 2.5)
+		_advice = ""
 
 
 func cut_done(_pieces: int) -> void:
-	say("")
+	say(_advice, 4.5)
+	_advice = ""
 	if not _action.visible:
 		_offer(_into, into_pot)
 
@@ -620,25 +848,27 @@ func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
 	say("")
 	_note.visible = false
 	_book_button.visible = false
-	var before := Taste.rank(Book.stars())
 	var number := Book.add(photo, opinion.stars, recipe.name)
-	var now := Taste.rank(Book.stars())
 	var sheet := _open_sheet()
 	var card := _polaroid(photo, "%s №%d" % [recipe.name, number], opinion.stars, 440)
 	card.rotation_degrees = -3
 	sheet.add_child(card)
-	var side := Vector2(card.size.x + 70, 40)
+	var side := Vector2(card.size.x + 70, 0)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _glass(30))
 	var speech := "%s:\n«%s»" % [opinion.guest, opinion.words]
-	if now != before:
-		speech += "\n\nНовое звание: %s!" % now
-	var words := _label(speech, 36, CREAM)
+	if opinion.get("after", "") != "":
+		speech += "\n\n«%s»" % opinion.after
+	var words := _label(speech, 30 if speech.length() > 90 else 36, CREAM)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.custom_minimum_size = Vector2(560, 0)
+	words.custom_minimum_size = Vector2(620, 0)
 	panel.add_child(words)
 	panel.position = side
 	sheet.add_child(panel)
+	var coin := _mark(Marks.COIN, Rect2(0, 0, 38, 38))
+	sheet.add_child(coin)
+	var tips := _label("+%d" % opinion.get("tips", 0), 32, GOLD)
+	sheet.add_child(tips)
 	var more := Button.new()
 	_style_button(more, true)
 	more.text = "Готовить ещё"
@@ -658,6 +888,8 @@ func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
 	var origin := Vector2((full.x - width) / 2, (full.y - card.size.y) / 2)
 	card.position = origin
 	panel.position = origin + side
+	coin.position = panel.position + Vector2(548, 22)
+	tips.position = panel.position + Vector2(594, 18)
 	more.position = origin + Vector2(side.x, card.size.y - 150)
 	album.position = more.position + Vector2(360, 0)
 	card.pivot_offset = card.size / 2
@@ -718,7 +950,7 @@ func _open_book(finished := false) -> void:
 	var full := get_viewport().get_visible_rect().size
 	var title := _label("Мои блюда", 46, CREAM)
 	title.position = _area.position + Vector2(8, 2)
-	var rank := _label("%s · звёзд: %d" % [Taste.rank(Book.stars()), Book.stars()], 28, GOLD)
+	var rank := _label("%s · звёзд: %d" % [Progress.TITLES[Progress.level() - 1], Book.stars()], 28, GOLD)
 	rank.position = _area.position + Vector2(10, 62)
 	sheet.add_child(rank)
 	sheet.add_child(title)

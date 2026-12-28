@@ -27,6 +27,7 @@ func swipe(from: Vector3, to: Vector3, when: String) -> void:
 	finger(b, 2)
 	await frames(24, when)
 func _initialize() -> void:
+	load("res://game/progress.gd").pretend = 10
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	if args[0] in ["thomas", "emma"]:

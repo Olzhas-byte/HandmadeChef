@@ -23,10 +23,28 @@ const KINDS := {
 }
 
 
-static func of(kind: String) -> Dictionary:
+static func of(kind: String, knife := 1) -> Dictionary:
 	var feel: Dictionary = KINDS[kind][0].duplicate()
 	feel.merge(KINDS[kind][1], true)
+	var edge: Dictionary = EDGES[knife]
+	feel.skin *= edge.skin
+	feel.bend = edge.bend
+	feel.hard = 1.0 + (feel.hard - 1.0) * edge.hard
+	feel.drops = roundi(feel.drops * edge.mess)
+	feel.seeds = roundi(feel.seeds * edge.mess)
+	feel.wide *= lerpf(1.0, edge.mess, 0.4)
+	feel.pitch *= edge.pitch
 	return feel
+
+
+## What the edge changes: plain, the cook's, Japanese. A blunt one bends the skin deeper and squeezes out more juice.
+const EDGES := [
+	{"skin": 1.6, "bend": 0.24, "hard": 1.35, "mess": 1.7, "pitch": 0.93},
+	{"skin": 1.0, "bend": 0.15, "hard": 1.0, "mess": 1.0, "pitch": 1.0},
+	{"skin": 0.35, "bend": 0.05, "hard": 0.55, "mess": 0.45, "pitch": 1.08},
+]
+## The thinnest slice each of them can take off: six, three and one millimetre.
+const THIN := [0.085, 0.043, 0.014]
 
 
 ## How deep the edge is, 0 on top to 1 on the board, when the finger is this far across.
@@ -38,4 +56,4 @@ static func depth(feel: Dictionary, way: float) -> float:
 
 ## How far the skin is bent in under the knife. Once it gives in, it jumps back.
 static func dent(feel: Dictionary, way: float) -> float:
-	return 0.15 * sin(way / feel.skin * PI / 2.0) if way < feel.skin else 0.0
+	return feel.bend * sin(way / feel.skin * PI / 2.0) if way < feel.skin else 0.0

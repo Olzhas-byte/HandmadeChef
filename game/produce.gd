@@ -120,6 +120,12 @@ static func paints(kind: String) -> Array:
 	return _paints[kind]
 
 
+## 0 usual, 1 from the farm, 2 the best there is: the colour tells.
+static func freshen(kind: String, grade: int) -> void:
+	for paint in paints(kind):
+		paint.set_shader_parameter("fresh", grade * 0.5)
+
+
 static func _at(kind: String, x: float, angle: float) -> Vector3:
 	if kind == "dough":
 		var way := Vector2(cos(angle), sin(angle))

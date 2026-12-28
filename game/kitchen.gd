@@ -27,6 +27,10 @@ var flames: Array[ShaderMaterial] = []
 ## What can stand on the middle burner. Only one is seen at a time, see use().
 var wares := {"pot": Node3D.new(), "wooden": Node3D.new(), "pan": Node3D.new(), "kazan": Node3D.new()}
 var gas := Node3D.new()
+## The outside and the inside of the pot, and the pan.
+var _enamel := Shapes.paint(Color("7a120c"), 0.10)
+var _lining := Shapes.paint(Color("e2cdb0"), 0.18)
+var _iron := Shapes.shaded(Steel, {"tone": Color("3b3737"), "rough": 0.27, "brushing": 0.25})
 ## A pot with spaghetti on the left burner, for pasta only.
 var side_pot := Node3D.new()
 ## A ready borscht that greets the cook while he chooses what to make.
@@ -62,8 +66,12 @@ func dim(much: bool) -> void:
 	_world.ambient_light_color = Color("a9b0dc") if much else Color("dfd2ea")
 
 
-## Puts the right thing on the stove for this dish.
-func use(recipe: Dictionary) -> void:
+## Puts the right thing on the stove for this dish: a thin grey one, or a heavy one of enamel or cast iron.
+func use(recipe: Dictionary, heavy := true) -> void:
+	_enamel.albedo_color = Color("7a120c") if heavy else Color("7f8790")
+	_enamel.clearcoat_enabled = heavy
+	_lining.albedo_color = Color("e2cdb0") if heavy else Color("a9adb3")
+	_iron.set_shader_parameter("tone", Color("3b3737") if heavy else Color("83878e"))
 	for name in wares:
 		wares[name].visible = name == recipe.ware
 	gas.visible = recipe.heat
@@ -132,6 +140,7 @@ func _light() -> void:
 	var ink := MeshInstance3D.new()
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(2, 2)
+	ink.name = "Ink"
 	ink.mesh = sheet
 	ink.material_override = Shapes.shaded(preload("res://game/shaders/ink.gdshader"))
 	ink.material_override.render_priority = 100
@@ -202,20 +211,18 @@ func _stove() -> void:
 	_put(shine, at + Vector3(0, 0.3, 0.9), Vector3.ZERO, gas)
 
 	# The pot is wide so that the cook can see what floats in it.
-	var enamel := Shapes.paint(Color("7a120c"), 0.10)
-	enamel.clearcoat_enabled = true
 	var body: Array[Vector2] = [Vector2(0, 0), Vector2(0.98, 0), Vector2(1.13, 0.10), Vector2(1.19, 0.4), Vector2(1.20, 0.90), Vector2(1.205, 0.95)]
-	_put(Shapes.lathe(Shapes.smooth(body), enamel, 96), POT_AT, Vector3.ZERO, pot)
+	_put(Shapes.lathe(Shapes.smooth(body), _enamel, 96), POT_AT, Vector3.ZERO, pot)
 	var rim := Shapes.shaded(Steel, {"tone": Color("d8d2cc"), "rough": 0.16, "brushing": 0.2})
 	var edge: Array[Vector2] = [Vector2(1.205, 0.93), Vector2(1.235, 0.95), Vector2(1.24, 0.985), Vector2(1.21, 1.01), Vector2(1.16, 1.0), Vector2(1.145, 0.96)]
 	_put(Shapes.lathe(Shapes.smooth(edge), rim, 96), POT_AT, Vector3.ZERO, pot)
 	var lining: Array[Vector2] = [Vector2(1.148, 0.97), Vector2(1.142, 0.8), Vector2(1.14, 0.4)]
-	_put(Shapes.lathe(Shapes.smooth(lining), Shapes.paint(Color("e2cdb0"), 0.18), 96), POT_AT, Vector3.ZERO, pot)
+	_put(Shapes.lathe(Shapes.smooth(lining), _lining, 96), POT_AT, Vector3.ZERO, pot)
 	for side in [-1.0, 1.0]:
 		var bend: Array[Vector3] = [Vector3(1.15, 0.74, -0.42), Vector3(1.42, 0.80, -0.36), Vector3(1.56, 0.83, 0), Vector3(1.42, 0.80, 0.36), Vector3(1.15, 0.74, 0.42)]
 		for i in bend.size():
 			bend[i] = bend[i] * Vector3(side, 1, 1) + POT_AT
-		_put(Shapes.rope(bend, 0.08, enamel), Vector3.ZERO, Vector3.ZERO, pot)
+		_put(Shapes.rope(bend, 0.08, _enamel), Vector3.ZERO, Vector3.ZERO, pot)
 
 
 func _wooden_bowl() -> void:
@@ -229,10 +236,9 @@ func _wooden_bowl() -> void:
 func _pan() -> void:
 	var pan: Node3D = wares.pan
 	pan.position = POT_AT
-	var iron := Shapes.shaded(Steel, {"tone": Color("3b3737"), "rough": 0.27, "brushing": 0.25})
 	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(1.02, 0), Vector2(1.13, 0.05), Vector2(1.33, 0.36), Vector2(1.37, 0.385), Vector2(1.35, 0.41), Vector2(1.30, 0.38),
 		Vector2(1.15, 0.12), Vector2(1.06, 0.075), Vector2(0.6, 0.068), Vector2(0, 0.068)]
-	pan.add_child(Shapes.lathe(Shapes.smooth(outline), iron, 96))
+	pan.add_child(Shapes.lathe(Shapes.smooth(outline), _iron, 96))
 	var way := Vector3(0.83, 0.0, 0.56).normalized()
 	var neck: Array[Vector3] = [way * 1.24 + Vector3(0, 0.27, 0), way * 1.55 + Vector3(0, 0.40, 0), way * 1.85 + Vector3(0, 0.46, 0)]
 	pan.add_child(Shapes.rope(neck, 0.085, Shapes.shaded(Steel, {"tone": Color("bdb5ad"), "rough": 0.2, "brushing": 0.3})))

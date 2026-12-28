@@ -71,6 +71,7 @@ void fragment() {
 		rough = 0.20;
 		edge_tint = vec3(0.9, 0.9, 0.7) * 0.10;
 	}
+	colour = ripe(colour);
 	ALBEDO = opened(mix(colour, colour * vec3(0.85, 0.72, 0.62), cooked));
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;

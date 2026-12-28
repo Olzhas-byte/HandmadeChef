@@ -1,7 +1,7 @@
 extends Control
 ## Small drawn signs: tick boxes, a pin, stars, the fire slider and the scale of readiness.
 
-enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON }
+enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON, COIN, LOCK, TICK }
 
 const Taste := preload("res://game/taste.gd")
 
@@ -48,6 +48,12 @@ func _draw() -> void:
 			_laurels()
 		MOON:
 			_moon(size / 2, size.x / 2)
+		COIN:
+			_coin(size / 2, size.x / 2)
+		LOCK:
+			_lock(size / 2, size.x / 2)
+		TICK:
+			_tick(size / 2, size.x / 2)
 		BAR:
 			var box := StyleBoxFlat.new()
 			box.set_corner_radius_all(int(size.y / 2))
@@ -92,6 +98,28 @@ func _crown(at: Vector2, r: float) -> void:
 	draw_circle(at, r * 0.90, GOLD, true, -1.0, true)
 	draw_circle(at, r * 0.76, Color("4a2c10"), true, -1.0, true)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-0.48, 0.32) * r, at + Vector2(-0.54, -0.24) * r, at + Vector2(-0.24, 0.02) * r, at + Vector2(0, -0.44) * r, at + Vector2(0.24, 0.02) * r, at + Vector2(0.54, -0.24) * r, at + Vector2(0.48, 0.32) * r]), GOLD)
+
+
+func _coin(at: Vector2, r: float) -> void:
+	draw_circle(at, r, Color("8a5a14"), true, -1.0, true)
+	draw_circle(at, r * 0.88, GOLD, true, -1.0, true)
+	draw_arc(at, r * 0.62, 0, TAU, 40, Color("c98a1c"), r * 0.12, true)
+	draw_line(at + Vector2(0, -0.30) * r, at + Vector2(0, 0.30) * r, Color("c98a1c"), r * 0.18, true)
+
+
+func _lock(at: Vector2, r: float) -> void:
+	draw_arc(at + Vector2(0, -0.12) * r, r * 0.40, PI, TAU, 24, Color("e9d9bd"), r * 0.18, true)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("e9d9bd")
+	box.set_corner_radius_all(int(r * 0.16))
+	draw_style_box(box, Rect2(at + Vector2(-0.60, -0.14) * r, Vector2(1.20, 0.94) * r))
+	draw_circle(at + Vector2(0, 0.24) * r, r * 0.15, Color("4a3018"), true, -1.0, true)
+	draw_line(at + Vector2(0, 0.24) * r, at + Vector2(0, 0.52) * r, Color("4a3018"), r * 0.12, true)
+
+
+func _tick(at: Vector2, r: float) -> void:
+	draw_circle(at, r, Color("4c9a34"), true, -1.0, true)
+	draw_polyline(PackedVector2Array([at + Vector2(-0.42, 0.02) * r, at + Vector2(-0.10, 0.36) * r, at + Vector2(0.46, -0.34) * r]), Color.WHITE, r * 0.22, true)
 
 
 ## A moon and three threads of rain.

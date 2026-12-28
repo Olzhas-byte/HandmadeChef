@@ -25,8 +25,14 @@ const Progress := preload("res://game/progress.gd")
 const Regulars := preload("res://game/regulars.gd")
 const Guestbook := preload("res://game/guestbook.gd")
 
-const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто"}
-const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
+const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто",
+	"scallion": "Зелёный лук", "strawberry": "Клубника", "banana": "Банан", "naruto": "Наруто", "boiled": "Яйцо", "omelet": "Яйца"}
+const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой",
+	"sesame": "Коснись тарелки — посыпь кунжутом", "nori": "Коснись тарелки — поставь лист нори"}
+## The licence of the sampled instruments. Its words have to go with them.
+const MIT := """Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."""
 const PRIVACY := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/privacy.md"
 const SUPPORT := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/support.md"
 const GLASS := Color(0.055, 0.040, 0.032, 0.88)
@@ -35,10 +41,14 @@ const GOLD := Color("ffc53d")
 const INK := Color("3b2415")
 const CREAM := Color("fff3df")
 const SLIP := 254
+## So far the pictures of the dishes stick out over their cards.
+const MENU_HEAD := 60
 const DISHES := {"borscht": preload("res://game/textures/dishes/borscht.webp"), "soup": preload("res://game/textures/dishes/soup.webp"), "salad": preload("res://game/textures/dishes/salad.webp"),
-	"eggs": preload("res://game/textures/dishes/eggs.webp"), "pasta": preload("res://game/textures/dishes/pasta.webp"), "baursak": preload("res://game/textures/dishes/baursak.webp")}
+	"eggs": preload("res://game/textures/dishes/eggs.webp"), "pasta": preload("res://game/textures/dishes/pasta.webp"), "baursak": preload("res://game/textures/dishes/baursak.webp"),
+	"tomato_eggs": preload("res://game/textures/dishes/tomato_eggs.webp"), "pancakes": preload("res://game/textures/dishes/pancakes.webp"), "ramen": preload("res://game/textures/dishes/ramen.webp")}
 const PRODUCE := {"carrot": preload("res://game/textures/produce/carrot.webp"), "beet": preload("res://game/textures/produce/beet.webp"), "potato": preload("res://game/textures/produce/potato.webp"),
-	"onion": preload("res://game/textures/produce/onion.webp"), "tomato": preload("res://game/textures/produce/tomato.webp"), "cucumber": preload("res://game/textures/produce/cucumber.webp"), "cabbage": preload("res://game/textures/produce/cabbage.webp")}
+	"onion": preload("res://game/textures/produce/onion.webp"), "tomato": preload("res://game/textures/produce/tomato.webp"), "cucumber": preload("res://game/textures/produce/cucumber.webp"), "cabbage": preload("res://game/textures/produce/cabbage.webp"),
+	"scallion": preload("res://game/textures/produce/scallion.webp"), "strawberry": preload("res://game/textures/produce/strawberry.webp"), "banana": preload("res://game/textures/produce/banana.webp"), "naruto": preload("res://game/textures/produce/naruto.webp"), "boiled": preload("res://game/textures/produce/boiled.webp")}
 const THINGS := {"knife0": preload("res://game/textures/things/knife0.webp"), "knife1": preload("res://game/textures/things/knife1.webp"), "knife2": preload("res://game/textures/things/knife2.webp"),
 	"pot0": preload("res://game/textures/things/pot0.webp"), "pot1": preload("res://game/textures/things/pot1.webp"), "pan0": preload("res://game/textures/things/pan0.webp"), "pan1": preload("res://game/textures/things/pan1.webp"),
 	"spice_salt": preload("res://game/textures/things/spice_salt.webp"), "spice_pepper": preload("res://game/textures/things/spice_pepper.webp"), "spice_lemon": preload("res://game/textures/things/spice_lemon.webp"), "spice_butter": preload("res://game/textures/things/spice_butter.webp"), "spice_sugar": preload("res://game/textures/things/spice_sugar.webp"), "spice_garlic": preload("res://game/textures/things/spice_garlic.webp"), "spice_basil": preload("res://game/textures/things/spice_basil.webp"), "spice_chili": preload("res://game/textures/things/spice_chili.webp"), "spice_smoke": preload("res://game/textures/things/spice_smoke.webp"), "spice_ginger": preload("res://game/textures/things/spice_ginger.webp"), "spice_honey": preload("res://game/textures/things/spice_honey.webp")}
@@ -73,6 +83,8 @@ var _slider := VSlider.new()
 var _scale: Control
 var _sheet: Control
 var _menu: HBoxContainer
+## Nine dishes are wider than the screen, so their row can be pushed along.
+var _menu_scroll: ScrollContainer
 var _into := ""
 var _pending := Signal()
 var _hint_tween: Tween
@@ -85,6 +97,7 @@ var _for_guest := ""
 var _night_button := Button.new()
 var _night_words: Label
 var _tray: HBoxContainer
+var _tray_scroll: ScrollContainer
 var _count := PanelContainer.new()
 var _count_text := Label.new()
 
@@ -177,8 +190,8 @@ func _arrange() -> void:
 	_count.reset_size()
 	_count.position = Vector2(4, safe.size.y - _count.size.y - 6)
 	if _tray:
-		_tray.reset_size()
-		_tray.position = Vector2(4, 0)
+		_tray_scroll.position = Vector2(-safe.position.x, 0)
+		_tray_scroll.size = Vector2(full.x, 132)
 	_boil.position = Vector2.ZERO
 	_boil.size = safe.size
 	_slider.position = Vector2(safe.size.x - 128, 118)
@@ -186,8 +199,10 @@ func _arrange() -> void:
 	_scale.position = Vector2((safe.size.x - 760) / 2, safe.size.y - 118)
 	_scale.size = Vector2(760, 112)
 	if _menu:
-		_menu.reset_size()
-		_menu.position = Vector2((safe.size.x - _menu.size.x) / 2, safe.size.y - _menu.size.y - 10)
+		var wide := _menu.get_combined_minimum_size().x
+		# From edge to edge of the glass: nothing hides that the row goes on.
+		_menu_scroll.size = Vector2(minf(wide, full.x), 176 + MENU_HEAD + 12)
+		_menu_scroll.position = Vector2(maxf((safe.size.x - wide) / 2, -safe.position.x), safe.size.y - _menu_scroll.size.y + 2)
 	if _sheet:
 		_sheet.position = -_area.position
 		_sheet.size = full
@@ -290,23 +305,48 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_night_button.modulate.a = 0.75 if quiet else 1.0
 	_count.visible = false
 	if _tray:
-		_tray.queue_free()
+		_tray_scroll.queue_free()
 		_tray = null
 	_offer("", Signal())
 	say("")
 	_title.visible = true
 	_show_rank()
 	if _menu:
-		_menu.queue_free()
+		_menu_scroll.queue_free()
+	_menu_scroll = ScrollContainer.new()
+	_menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	# The pictures stick out over their cards.
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_top", MENU_HEAD)
+	room.add_theme_constant_override("margin_bottom", 12)
+	room.add_theme_constant_override("margin_left", 28)
+	room.add_theme_constant_override("margin_right", 28)
+	room.mouse_filter = Control.MOUSE_FILTER_PASS
+	_menu_scroll.add_child(room)
 	_menu = HBoxContainer.new()
 	_menu.add_theme_constant_override("separation", 16)
+	_menu.mouse_filter = Control.MOUSE_FILTER_PASS
+	room.add_child(_menu)
 	var ready := recipes.filter(func(recipe: Dictionary) -> bool: return Progress.open(recipe))
 	for recipe in recipes:
 		_menu.add_child(_slip(recipe, orders[recipe.id], recipe == ready[-1]) if recipe in ready else _locked(recipe))
-	_area.add_child(_menu)
+	for card: Control in _menu.get_children():
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+	_area.add_child(_menu_scroll)
 	_arrange()
+	_show_best.call_deferred(ready.size() - 1)
 	if Progress.news() and Progress.pretend == 0:
 		_tell_level()
+
+
+## The newest dish is in sight, with something on both sides of it.
+func _show_best(which: int) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(_menu) or which >= _menu.get_child_count():
+		return
+	var card: Control = _menu.get_child(which)
+	_menu_scroll.scroll_horizontal = int(card.position.x + 28 + card.size.x / 2 - _menu_scroll.size.x / 2)
 
 
 func _mark(kind: int, place: Rect2) -> Control:
@@ -376,7 +416,7 @@ func _slip(recipe: Dictionary, order: Dictionary, best := false) -> Button:
 	button.add_child(picture)
 	button.pressed.connect(_open_order.bind(recipe, order))
 	var y := 56
-	for line in [[recipe.name, 32, CREAM if best else INK], [order.guest, 23, Color("d8b98c") if best else FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 24, GOLD if best else RED]]:
+	for line in [[recipe.name, _fitting(recipe.name, 32), CREAM if best else INK], [order.guest, 23, Color("d8b98c") if best else FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 24, GOLD if best else RED]]:
 		var words := _label(line[0], line[1], line[2])
 		words.position = Vector2(0, y)
 		words.size = Vector2(SLIP, 40)
@@ -386,6 +426,11 @@ func _slip(recipe: Dictionary, order: Dictionary, best := false) -> Button:
 	if best:
 		button.add_child(_mark(Marks.CROWN, Rect2(SLIP - 40, -20, 50, 50)))
 	return button
+
+
+## Long names are written smaller, so that they stay on their slip.
+static func _fitting(words: String, size: int) -> int:
+	return mini(size, int(SLIP * 1.62 / words.length()))
 
 
 ## A dish that is still ahead: only its shape and the level that opens it.
@@ -401,7 +446,7 @@ func _locked(recipe: Dictionary) -> Button:
 	button.add_child(picture)
 	button.add_child(_mark(Marks.LOCK, Rect2(SLIP / 2.0 - 24, -20, 48, 48)))
 	var y := 62
-	for line in [[recipe.name, 30, Color("b9aa98")], ["с %d уровня" % recipe.level, 25, GOLD]]:
+	for line in [[recipe.name, _fitting(recipe.name, 30), Color("b9aa98")], ["с %d уровня" % recipe.level, 25, GOLD]]:
 		var words := _label(line[0], line[1], line[2])
 		words.position = Vector2(0, y)
 		words.size = Vector2(SLIP, 40)
@@ -626,8 +671,18 @@ func _hide_choice() -> void:
 func start_free(kinds: Array) -> void:
 	_hide_choice()
 	_book_button.visible = false
+	_tray_scroll = ScrollContainer.new()
+	_tray_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_left", 28)
+	room.add_theme_constant_override("margin_right", 28)
+	room.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tray_scroll.add_child(room)
 	_tray = HBoxContainer.new()
 	_tray.add_theme_constant_override("separation", 12)
+	_tray.mouse_filter = Control.MOUSE_FILTER_PASS
+	room.add_child(_tray)
 	for kind: String in kinds:
 		var button := Button.new()
 		_style_button(button, false)
@@ -640,15 +695,16 @@ func start_free(kinds: Array) -> void:
 		picture.size = Vector2(126, 78)
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(picture)
-		var words := _label(NAMES[kind], 23, CREAM)
+		var words := _label(NAMES[kind], 23 if NAMES[kind].length() < 10 else 20, CREAM)
 		words.position = Vector2(0, 84)
 		words.size = Vector2(150, 34)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_child(words)
 		button.pressed.connect(func() -> void: play.emit(kind))
 		button.set_meta("kind", kind)
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
 		_tray.add_child(button)
-	_area.add_child(_tray)
+	_area.add_child(_tray_scroll)
 	_offer("Готово", again)
 	say("Режь как хочешь. Никто не торопит", 4.0)
 
@@ -712,7 +768,7 @@ func start(recipe: Dictionary, guest: Dictionary, portions := 1) -> void:
 	_note.rotation_degrees = -1.6
 	_note.scale = Vector2.ONE * 0.84
 	_note.add_child(paper)
-	var title := _label(recipe.name, 42 if recipe.name.length() < 8 else 34, INK)
+	var title := _label(recipe.name, 42 if recipe.name.length() < 8 else 34 if recipe.name.length() < 14 else 25, INK)
 	title.position = Vector2(26, 14)
 	paper.add_child(title)
 	var y := 76
@@ -839,9 +895,16 @@ func show_cooking(recipe: Dictionary, fire: float) -> void:
 	_boil.visible = recipe.heat
 	_slider.value = fire
 	_scale.over = recipe.over
-	# There is nothing to serve before the first egg.
-	_offer("" if recipe.eggs else "Готово", done_boiling)
-	say(recipe.hint, 0.0 if recipe.eggs else 6.0)
+	# There is nothing to serve before the first egg, pancake or noodle.
+	var empty: bool = recipe.eggs or recipe.adds != ""
+	_offer("" if empty else "Готово", done_boiling)
+	say(recipe.hint, 0.0 if empty else 6.0)
+
+
+## Something has been poured or thrown in, see stove.gd: from now on the dish may be served.
+func put_in(words: String, seconds: float) -> void:
+	_offer("Готово", done_boiling)
+	say(words, seconds)
 
 
 func egg_broken(count: int, most: int) -> void:
@@ -1193,6 +1256,7 @@ func _open_about(finished: bool) -> void:
 	scroll.add_child(column)
 	for part in [["Игра ничего о тебе не собирает и никуда не отправляет. Снимки блюд лежат только на этом устройстве и исчезнут вместе с игрой.", 30],
 			["Шрифт Nunito, авторы The Nunito Project, лицензия SIL Open Font License 1.1.", 26],
+			["Музыка написана для игры. Инструменты: FluidR3 GM, © 2000–2002, 2008 Frank Wen, © 2008 Toby Smithe, лицензия MIT.\n" + MIT, 20],
 			["Движок Godot Engine:\n" + Engine.get_license_text(), 20]]:
 		var words := _label(part[0], part[1], CREAM)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1201,16 +1265,19 @@ func _open_about(finished: bool) -> void:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 24)
 	row.add_theme_constant_override("v_separation", 18)
-	for i in 3:
+	for i in 4:
 		var button := Button.new()
 		_style_button(button, false)
-		button.custom_minimum_size = Vector2([360, 360, 560][i], 92)
-		var write := func() -> void: button.text = [["Звук выключен", "Звук включён"], ["Вибрация выключена", "Вибрация включена"], ["Мешать только пальцем", "Мешать, качая телефон: да"]][i][int([sound.sound_on, sound.buzz_on, sound.rock_on][i])]
+		button.custom_minimum_size = Vector2([360, 360, 560, 400][i], 92)
+		var write := func() -> void: button.text = [["Звук выключен", "Звук включён"], ["Вибрация выключена", "Вибрация включена"], ["Мешать только пальцем", "Мешать, качая телефон: да"], ["Музыка выключена", "Музыка включена"]][i][int([sound.sound_on, sound.buzz_on, sound.rock_on, sound.music_on][i])]
 		write.call()
 		button.pressed.connect(func() -> void:
-			sound.choose(sound.sound_on != (i == 0), sound.buzz_on != (i == 1), sound.rock_on != (i == 2))
+			sound.choose(sound.sound_on != (i == 0), sound.buzz_on != (i == 1), sound.rock_on != (i == 2), sound.music_on != (i == 3))
 			write.call())
 		row.add_child(button)
+		if i == 3:
+			# Next to the sound.
+			row.move_child(button, 1)
 	var teach := Button.new()
 	_style_button(teach, false)
 	teach.custom_minimum_size = Vector2(420, 92)

@@ -33,6 +33,8 @@ var _lining := Shapes.paint(Color("e2cdb0"), 0.18)
 var _iron := Shapes.shaded(Steel, {"tone": Color("3b3737"), "rough": 0.27, "brushing": 0.25})
 ## A pot with spaghetti on the left burner, for pasta only.
 var side_pot := Node3D.new()
+## Potatoes in the steel bowl.
+var _waiting: Array[Node3D] = []
 ## A ready borscht that greets the cook while he chooses what to make.
 var feast := Node3D.new()
 ## Every sun-like light with its strength and what is left of it at the counter.
@@ -76,6 +78,9 @@ func use(recipe: Dictionary, heavy := true) -> void:
 		wares[name].visible = name == recipe.ware
 	gas.visible = recipe.heat
 	side_pot.visible = recipe.sauce
+	# The steel bowl is needed for what is cut for the top.
+	for potato in _waiting:
+		potato.visible = recipe.aside.is_empty()
 
 
 func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D = self) -> Node3D:
@@ -329,6 +334,7 @@ func _left_side() -> void:
 	_steel_bowl(bowl)
 	for p in [Vector3(-0.34, 0.50, 0.14), Vector3(0.31, 0.52, 0.22), Vector3(0.03, 0.58, -0.32), Vector3(0.02, 0.40, 0.05)]:
 		_whole("potato", bowl + p, Vector3(p.x * 40, p.z * 200 + 20, p.x * 40), 0.52)
+		_waiting.append(get_child(-1))
 	_tomatoes(Vector3(-4.75, 0, -0.10))
 	_garlic(Vector3(-3.28, 0, 0.36))
 	_whole("carrot", Vector3(-4.05, 0.24, 0.86), Vector3(0, 22, 0), 0.66)
@@ -375,6 +381,25 @@ static func greens(seed_value: int) -> Node3D:
 	var tones: Array[Color] = [Color("3f7a25"), Color("5c9632"), Color("2f661d"), Color("6fa83e")]
 	top.add_child(_leaves(places, tones, 0.24))
 	return top
+
+
+## The leaves on top of a strawberry, as the berry lies along X.
+static func crown() -> Node3D:
+	var places: Array[Transform3D] = []
+	for i in 9:
+		var turn := i * TAU / 9.0 + 0.2 * sin(i * 5.0)
+		var side := Vector3(0, cos(turn), sin(turn))
+		var out := (side + Vector3(-0.10 + 0.22 * sin(i * 3.7), 0, 0)).normalized()
+		var across := out.cross(Vector3.LEFT).normalized()
+		var size := 0.40 + 0.06 * sin(i * 2.3)
+		places.append(Transform3D(Basis(across * size, across.cross(out) * -size, out * size), Vector3(-0.015, 0, 0) + side * 0.04))
+	var tones: Array[Color] = [Color("4f9430"), Color("69ad3e"), Color("3d7d25")]
+	var top := _leaves(places, tones, 0.30, 6, 1)
+	var stalk: Array[Vector3] = [Vector3(0.02, 0, 0), Vector3(-0.12, 0.03, 0.01), Vector3(-0.24, 0.09, 0.0)]
+	var node := Node3D.new()
+	node.add_child(top)
+	node.add_child(Shapes.rope(stalk, 0.028, Shapes.paint(Color("6f9a3a"), 0.5), 0.022))
+	return node
 
 
 func _steel_bowl(at: Vector3) -> void:

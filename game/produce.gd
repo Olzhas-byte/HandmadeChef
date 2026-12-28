@@ -4,10 +4,12 @@ extends RefCounted
 
 const Solid := preload("res://game/solid.gd")
 
-const KINDS := ["carrot", "beet", "potato", "onion", "tomato", "cucumber", "cabbage", "dough"]
-const LENGTH := {"carrot": 2.5, "beet": 1.24, "potato": 1.62, "onion": 1.06, "tomato": 0.96, "cucumber": 2.35, "cabbage": 1.18, "dough": 2.5}
-## Rolled dough is a slab with rounded edges: half its height and half its depth.
-const SLAB := Vector2(0.15, 0.74)
+const KINDS := ["carrot", "beet", "potato", "onion", "tomato", "cucumber", "cabbage", "dough", "scallion", "strawberry", "banana", "naruto", "boiled", "omelet"]
+## What only cooking makes: nobody lays it whole on the board.
+const MADE := ["dough", "omelet"]
+const LENGTH := {"carrot": 2.5, "beet": 1.24, "potato": 1.62, "onion": 1.06, "tomato": 0.96, "cucumber": 2.35, "cabbage": 1.18, "dough": 2.5, "scallion": 2.6, "strawberry": 1.02, "banana": 2.1, "naruto": 1.7, "boiled": 1.16, "omelet": 1.56}
+## Rolled dough is a slab with rounded edges, and so is a layer of egg in the pan: half its height, half its depth, and how square its outline is.
+const SLABS := {"dough": Vector3(0.15, 0.74, 4.0), "omelet": Vector3(0.055, 0.78, 2.2)}
 const SEGMENTS := 40
 
 static var _paints := {}
@@ -28,8 +30,24 @@ static func radius(kind: String, x: float) -> float:
 			return _egg(x / length, 0.52, 0.05)
 		"tomato":
 			return _egg(x / length, 0.54, 0.04)
-		"dough":
-			return SLAB.x * _slab(x)
+		"dough", "omelet":
+			return SLABS[kind].x * _slab(kind, x)
+		"scallion": # white and a little thicker at the root, cut off straight at the green end
+			var root := clampf(1.0 - x / 0.16, 0.0, 1.0)
+			var end := clampf(1.0 - (length - x) / 0.05, 0.0, 1.0)
+			return lerpf(0.185, 0.155, x / length) * sqrt(1.0 - root * root * 0.75) * sqrt(1.0 - end * end * 0.25)
+		"strawberry":
+			if x < 0.30:
+				return 0.43 * sqrt(1.0 - 0.72 * pow(1.0 - x / 0.30, 2.0))
+			return 0.43 * pow(1.0 - pow((x - 0.30) / (length - 0.30), 1.8), 0.72)
+		"banana":
+			var tip := clampf(1.0 - minf(x, length - x) / 0.46, 0.0, 1.0)
+			return 0.26 * sqrt(1.0 - tip * tip)
+		"naruto": # a roll with softly rounded rims
+			var rim := clampf(1.0 - minf(x, length - x) / 0.07, 0.0, 1.0)
+			return 0.36 - 0.07 * (1.0 - sqrt(1.0 - rim * rim))
+		"boiled":
+			return _egg(x / length, 0.44, 0.10)
 		"cabbage":
 			return _egg(x / length, 0.60, 0.03)
 		"cucumber":
@@ -39,20 +57,21 @@ static func radius(kind: String, x: float) -> float:
 			return _egg(x / length, 0.52, -0.06)
 
 
-static func _slab(x: float) -> float:
-	return pow(maxf(1.0 - pow(absf(x / LENGTH.dough * 2.0 - 1.0), 4.0), 0.0), 0.25)
+static func _slab(kind: String, x: float) -> float:
+	var square: float = SLABS[kind].z
+	return pow(maxf(1.0 - pow(absf(x / LENGTH[kind] * 2.0 - 1.0), square), 0.0), 1.0 / square)
 
 
 ## Half of how deep it is from front to back at this place.
 static func depth(kind: String, x: float) -> float:
-	return SLAB.y * _slab(x) if kind == "dough" else radius(kind, x)
+	return SLABS[kind].y * _slab(kind, x) if SLABS.has(kind) else radius(kind, x)
 
 
 ## Height of its upper side over its middle line.
 static func top(kind: String, x: float, z: float) -> float:
 	var r := radius(kind, x)
 	var t := minf(absf(z) / maxf(depth(kind, x), 0.001), 1.0)
-	return r * (pow(1.0 - pow(t, 4.0), 0.25) if kind == "dough" else sqrt(1.0 - t * t))
+	return r * (pow(1.0 - pow(t, 4.0), 0.25) if SLABS.has(kind) else sqrt(1.0 - t * t))
 
 
 ## A stretched ball, slightly heavier towards one end.
@@ -98,6 +117,8 @@ static func _grow(kind: String) -> Solid:
 					solid.add(Solid.SKIN, p[0], p[2], p[3], n[0], n[2], n[3])
 				if row == 0 and radius(kind, 0.0) > 0.0:
 					solid.add(Solid.SKIN, Vector3.ZERO, _at(kind, 0.0, a), _at(kind, 0.0, b), Vector3.LEFT, Vector3.LEFT, Vector3.LEFT)
+				if row == rows - 2 and radius(kind, length) > 0.01:
+					solid.add(Solid.SKIN, Vector3(length, 0, 0), _at(kind, length, a), _at(kind, length, b), Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT)
 			solid.patch(Solid.SKIN, from)
 	return solid
 
@@ -127,19 +148,21 @@ static func freshen(kind: String, grade: int) -> void:
 
 
 static func _at(kind: String, x: float, angle: float) -> Vector3:
-	if kind == "dough":
+	if SLABS.has(kind):
 		var way := Vector2(cos(angle), sin(angle))
 		way /= pow(pow(way.x, 4.0) + pow(way.y, 4.0), 0.25)
-		return Vector3(x, way.x * SLAB.x * _slab(x), way.y * SLAB.y * _slab(x))
+		return Vector3(x, way.x * radius(kind, x), way.y * depth(kind, x))
 	var r := radius(kind, x)
 	return Vector3(x, cos(angle) * r, sin(angle) * r)
 
 
 static func _out(kind: String, x: float, angle: float) -> Vector3:
-	if kind == "dough":
+	if SLABS.has(kind):
 		var p := _at(kind, x, angle)
-		var half: float = LENGTH.dough / 2.0
-		return Vector3(pow((p.x - half) / half, 3.0) / half, pow(p.y / SLAB.x, 3.0) / SLAB.x, pow(p.z / SLAB.y, 3.0) / SLAB.y).normalized()
+		var half: float = LENGTH[kind] / 2.0
+		var slab: Vector3 = SLABS[kind]
+		var along := (p.x - half) / half
+		return Vector3(signf(along) * pow(absf(along), slab.z - 1.0) / half, pow(p.y / slab.x, 3.0) / slab.x, pow(p.z / slab.y, 3.0) / slab.y).normalized()
 	var e := 0.004
 	var before := maxf(x - e, 0.0)
 	var after := minf(x + e, LENGTH[kind])

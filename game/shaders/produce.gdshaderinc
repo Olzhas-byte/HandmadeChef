@@ -11,6 +11,7 @@ uniform float fry = 0.0;
 uniform float sugar = 0.0;
 uniform vec3 centre;
 uniform float ball = 0.0;
+uniform float puff = 0.80;
 // The knife on its way through: its plane and the height of its edge, as the vegetable itself sees them.
 uniform vec4 knife = vec4(0.0);
 uniform vec3 sky_way = vec3(0.0, 1.0, 0.0);
@@ -39,6 +40,14 @@ vec3 crust(vec3 up_way, float spots, float fine) {
 	float dust = smoothstep(0.45, 1.25, up_way.y + (fine - 0.5) * 0.55 + (spots - 0.5) * 0.7) * sugar;
 	return mix(colour * (0.93 + fine * 0.12), vec3(0.80, 0.77, 0.73), dust * 0.75);
 }
+// A layer of beaten egg: a clear deep yellow at first, then pale and soft, at last browned where it lay on the iron.
+vec3 egg(vec2 at, vec3 up_way) {
+	float folds = noise(at * 7.0) * 0.6 + noise(at * 17.0) * 0.4;
+	vec3 colour = mix(vec3(0.86, 0.46, 0.025), vec3(0.92, 0.66, 0.15), smoothstep(0.10, 0.60, fry + (folds - 0.5) * 0.5));
+	colour = mix(colour, vec3(0.95, 0.78, 0.34), smoothstep(0.50, 0.85, folds) * smoothstep(0.3, 0.8, fry) * 0.7);
+	colour = mix(colour, vec3(0.70, 0.36, 0.06), smoothstep(0.95, 1.7, fry + (folds - 0.5) * 0.8) * 0.8);
+	return mix(colour, vec3(0.20, 0.08, 0.02), smoothstep(1.8, 2.5, fry + (folds - 0.5) * 0.6)) * (0.90 + folds * 0.16);
+}
 vec3 ripe(vec3 colour) {
 	float grey = dot(colour, vec3(0.3, 0.6, 0.1));
 	return max(mix(vec3(grey), colour, 0.82 + fresh * 0.36), 0.0) * (0.92 + fresh * 0.16);
@@ -59,10 +68,13 @@ void vertex() {
 		NORMAL = normalize(NORMAL - knife.xyz * off * fall * 60.0);
 	}
 	if (ball > 0.0) {
-		float swell = smoothstep(0.05, 0.75, fry) * 0.80;
+		float swell = smoothstep(0.05, 0.75, fry) * puff;
 		vec3 way = VERTEX - centre;
 		float far = max(length(way), 0.001);
 		VERTEX = centre + way * mix(1.0, ball / far, swell);
+		if (kind == 13) { // folds of soft egg
+			VERTEX += way / far * (noise(rest.xz * 9.0 + rest.y * 14.0) - 0.5) * 0.06 * swell / puff;
+		}
 		NORMAL = normalize(mix(NORMAL, way / far, min(swell * 1.2, 1.0)));
 	}
 }

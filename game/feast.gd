@@ -40,6 +40,7 @@ func play() -> void:
 	await talk.dark()
 	night.scene = "hello"
 	cooking.start_feast()
+	cooking.sound.music("midnight", 0.7)
 	cooking.hands.visible = false
 	cooking.sound.rain(0.0)
 	night._move(false)
@@ -86,6 +87,7 @@ func play() -> void:
 	counter.seat(ROUNDS[0])
 	counter.see(cooking.camera, "feast")
 	cooking.sound.rain(0.10)
+	cooking.sound.music("supper", 0.75)
 	await talk.light(1.2)
 	cooking.sound.play(Sound.PLATE, -5.0)
 	counter.serve(served[0].node, 2)

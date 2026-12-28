@@ -20,6 +20,12 @@ const KINDS := {
 	"cucumber": [CRISP, {}],
 	"cabbage": [CRISP, {"pitch": 0.82, "hard": 1.4, "tick": 0.10, "tick_buzz": 0.30, "bits": 7, "drops": 0, "seeds": 0, "stain": Color(0.45, 0.52, 0.24, 0.12)}],
 	"dough": [SOFT, {"skin": 0.0, "buzz": [8, 0.25], "voice": "dough", "bits": 0, "drops": 0, "seeds": 0, "stain": Color(0, 0, 0, 0)}],
+	"scallion": [CRISP, {"pitch": 1.22, "tick": 0.34, "tick_buzz": 0.16, "seeds": 0, "bits": 1, "drops": 1, "bit": Color("a9cf6a"), "stain": Color(0.45, 0.60, 0.24, 0.14), "wide": 0.30}],
+	"strawberry": [SOFT, {"pitch": 1.12, "skin": 0.14, "drops": 5, "seeds": 2, "bit": Color("e02a3c"), "stain": Color(0.42, 0.015, 0.035, 0.50), "wide": 0.50}],
+	"banana": [SOFT, {"pitch": 0.92, "skin": 0.0, "hard": 0.8, "buzz": [8, 0.25], "voice": "dough", "drops": 0, "seeds": 0, "stain": Color(0.80, 0.70, 0.44, 0.16)}],
+	"naruto": [SOFT, {"pitch": 1.10, "skin": 0.20, "buzz": [9, 0.35], "voice": "dough", "drops": 0, "seeds": 0, "stain": Color(0, 0, 0, 0)}],
+	"boiled": [SOFT, {"pitch": 1.20, "skin": 0.10, "buzz": [8, 0.30], "voice": "dough", "drops": 0, "seeds": 0, "bit": Color("f0a030"), "stain": Color(0.75, 0.36, 0.03, 0.34), "wide": 0.40}],
+	"omelet": [SOFT, {"skin": 0.0, "voice": "dough", "bits": 0, "drops": 0, "seeds": 0, "stain": Color(0, 0, 0, 0)}],
 }
 
 

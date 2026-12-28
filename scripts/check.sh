@@ -19,7 +19,12 @@ part() {
 }
 export -f part
 xargs -P 4 -I{} bash -c 'part {}' <<'END'
-test.gd kitchen
+test.gd kitchen music pour
+test.gd salad eggs soup
+test.gd pasta borscht baursak
+test.gd tomato_eggs
+test.gd pancakes
+test.gd ramen
 test.gd board
 test.gd walk
 test.gd learn
@@ -46,6 +51,10 @@ touching.gd feast
 touching.gd borscht soup
 touching.gd salad eggs
 touching.gd pasta baursak
+touching.gd scallion strawberry banana
+touching.gd naruto boiled
+touching.gd tomato_eggs
+touching.gd pancakes ramen
 END
 cat build/check-*.log | tee -a build/check.log
 if grep -E "^FAIL" build/check-*.log; then exit 1; fi

@@ -25,11 +25,26 @@ const PLATE := [preload("res://game/sounds/plate.wav")]
 const FORK := [preload("res://game/sounds/fork.wav")]
 const GUITAR := [preload("res://game/sounds/guitar.wav")]
 const PHONE := [preload("res://game/sounds/phone.wav")]
+## One tune in four moods, see tools/make_music.py: the menu, work, the counter at night, the last supper.
+const MUSIC := {
+	"evening": preload("res://game/music/evening.ogg"),
+	"kitchen": preload("res://game/music/kitchen.ogg"),
+	"midnight": preload("res://game/music/midnight.ogg"),
+	"supper": preload("res://game/music/supper.ogg"),
+}
+## Music stays behind the knife and the soup.
+const BEHIND := 0.55
+## So many seconds it takes to come in or to go.
+const FADE := 1.8
 
 var sound_on := true
 var buzz_on := true
 ## Rocking the phone stirs the pot, see rock() in cooking.gd.
 var rock_on := true
+var music_on := true
+## What should be heard now, and how loud. Empty: silence.
+var tune := ""
+var tune_share := 0.0
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -37,6 +52,7 @@ var _boil: AudioStreamPlayer
 var _gas: AudioStreamPlayer
 var _sizzle: AudioStreamPlayer
 var _rain: AudioStreamPlayer
+var _music := {}
 
 
 func _ready() -> void:
@@ -45,6 +61,7 @@ func _ready() -> void:
 		sound_on = file.get_value("cook", "sound", true)
 		buzz_on = file.get_value("cook", "buzz", true)
 		rock_on = file.get_value("cook", "rock", true)
+		music_on = file.get_value("cook", "music", true)
 	for i in 8:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -53,7 +70,37 @@ func _ready() -> void:
 	_gas = _endless(preload("res://game/sounds/gas.wav"))
 	_sizzle = _endless(preload("res://game/sounds/sizzle.wav"))
 	_rain = _endless(preload("res://game/sounds/rain.wav"))
+	for name: String in MUSIC:
+		MUSIC[name].loop = true
+		var voice := AudioStreamPlayer.new()
+		voice.stream = MUSIC[name]
+		voice.volume_db = -80.0
+		add_child(voice)
+		_music[name] = voice
 	_apply()
+
+
+## One piece goes while the other comes. A piece that has gone out starts anew the next time.
+func _process(delta: float) -> void:
+	for name: String in _music:
+		var voice: AudioStreamPlayer = _music[name]
+		var goal := tune_share * BEHIND if name == tune and music_on and sound_on else 0.0
+		if goal == 0.0 and not voice.playing:
+			continue
+		var now := move_toward(db_to_linear(voice.volume_db), goal, delta * BEHIND / FADE)
+		if now < 0.001 and goal == 0.0:
+			voice.stop()
+			voice.volume_db = -80.0
+			continue
+		voice.volume_db = linear_to_db(maxf(now, 0.0001))
+		if not voice.playing:
+			voice.play()
+
+
+## From now on this piece is heard, so loud from 0 to 1. Without a name the music fades out.
+func music(name: String, share := 1.0) -> void:
+	tune = name
+	tune_share = share
 
 
 func _endless(sound: AudioStreamWAV) -> AudioStreamPlayer:
@@ -105,7 +152,8 @@ func _level(voice: AudioStreamPlayer, share: float) -> void:
 		voice.play()
 
 
-func choose(sound: bool, buzzing: bool, rocking := rock_on) -> void:
+func choose(sound: bool, buzzing: bool, rocking := rock_on, playing := music_on) -> void:
+	music_on = playing
 	rock_on = rocking
 	sound_on = sound
 	buzz_on = buzzing
@@ -114,6 +162,7 @@ func choose(sound: bool, buzzing: bool, rocking := rock_on) -> void:
 	file.set_value("cook", "sound", sound_on)
 	file.set_value("cook", "buzz", buzz_on)
 	file.set_value("cook", "rock", rock_on)
+	file.set_value("cook", "music", music_on)
 	file.save(SETTINGS)
 
 

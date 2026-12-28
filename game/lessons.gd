@@ -10,7 +10,7 @@ const Taste := preload("res://game/taste.gd")
 const Kitchen := preload("res://game/kitchen.gd")
 const Regulars := preload("res://game/regulars.gd")
 
-const ALL := ["order", "cut", "along", "into", "stir", "egg", "fire", "scale", "foam", "done", "garnish", "shelf", "give", "stars", "night", "book"]
+const ALL := ["order", "cut", "along", "into", "stir", "egg", "pour", "flip", "noodles", "tear", "fire", "scale", "foam", "done", "garnish", "shelf", "give", "stars", "night", "book"]
 const SKIN := Color("f7c9a4")
 const SHADE := Color("dd9a75")
 const INK := Color("4a2616")
@@ -135,8 +135,16 @@ func _notice() -> void:
 	if phase == Phase.BOIL:
 		if cooking.stirred > 0.25:
 			learn("foam" if cooking.recipe.heat else "stir")
-		if cooking.eggs.size():
+		if cooking.recipe.eggs and cooking.eggs.size():
 			learn("egg")
+		if cooking.recipe.adds == "batter" and cooking.eggs.any(func(cake: Node) -> bool: return cake.turns > 0):
+			learn("flip")
+		if cooking.recipe.adds == "batter" and cooking.eggs.size() and not cooking.stove.pouring:
+			learn("pour")
+		if cooking.recipe.adds == "noodles" and cooking.eggs.size():
+			learn("noodles")
+		if cooking.recipe.adds == "beaten" and cooking.in_pot.filter(func(piece: Node) -> bool: return piece.kind == "omelet").size() > cooking.stove.added + 2:
+			learn("tear")
 		if _fire < 0.0:
 			_fire = cooking.fire
 		elif absf(cooking.fire - _fire) > 0.08:
@@ -235,6 +243,22 @@ func _at_the_stove(recipe: Dictionary) -> Array:
 		return ["foam", _screen(ring), "Пена! Мешай, качай телефон или убавь огонь" if cooking.rocks() else "Пена! Помешай или убавь огонь", false]
 	if recipe.eggs and cooking.eggs.is_empty():
 		return ["egg", _screen(PackedVector3Array([middle + Vector3(0.25, 0, 0.1)])), "", false] if not knows("egg") else []
+	match recipe.adds:
+		"batter":
+			if cooking.stove.pancake == null and cooking.eggs.is_empty() and not knows("pour"):
+				return ["pour", _screen(PackedVector3Array([middle])), "Держи палец: тесто льётся. Отпусти — хватит", false]
+			var cake: Node3D = cooking.stove.pancake
+			if cake and not cooking.stove.pouring and not cake.flying and cake.sides[0] > 0.72 and not knows("flip"):
+				var foot := _screen(PackedVector3Array([middle + Vector3(0, 0, 0.35)]))[0]
+				return ["flip", PackedVector2Array([foot, foot + Vector2(0, -230)]), "Пузырьки! Смахни вверх — перевернётся", false]
+		"noodles":
+			if cooking.eggs.is_empty() and not knows("noodles") and cooking.in_pot.filter(cooking._cooks).all(func(piece: Node) -> bool: return piece.done > 0.45):
+				return ["noodles", _screen(PackedVector3Array([middle])), "Пора! Коснись — положи лапшу", false]
+		"beaten":
+			if cooking.stove.added == 0 and not knows("tear"):
+				return ["tear", _screen(PackedVector3Array([middle])), "", false]
+			if cooking.stove.added and not knows("tear") and cooking.in_pot.any(func(piece: Node) -> bool: return piece.kind == "omelet" and piece.done > cooking.Stove.SET):
+				return ["tear", _screen(ring), "Схватилось! Рви яйцо лопаткой: веди пальцем", false]
 	if not knows("fire"):
 		var slider: Rect2 = ui._slider.get_global_rect()
 		var x := slider.get_center().x

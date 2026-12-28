@@ -8,6 +8,7 @@ uniform float foam = 0.0;
 uniform float fat = 0.0;   // 1: clear frying oil
 uniform float sauce = 0.0; // 1: thick tomato sauce
 uniform float water = 0.0; // 1: cloudy pasta water
+uniform float soy = 0.0;   // 1: clear brown broth for noodles
 uniform float ragged = 0.0; // 1: a spoonful with an uneven edge, over pasta
 varying vec3 spot;
 
@@ -56,6 +57,8 @@ void fragment() {
 	float cloud = noise(p * 2.3 + vec2(TIME * 0.06, 2.0));
 	vec3 light_tone = mix(vec3(0.66, 0.36, 0.075), vec3(0.40, 0.022, 0.034), beet);
 	vec3 deep_tone = mix(vec3(0.46, 0.19, 0.022), vec3(0.17, 0.004, 0.016), beet);
+	light_tone = mix(light_tone, vec3(0.56, 0.27, 0.070), soy);
+	deep_tone = mix(deep_tone, vec3(0.30, 0.115, 0.022), soy);
 	light_tone = mix(mix(light_tone, vec3(0.72, 0.46, 0.055), fat), vec3(0.56, 0.125, 0.022), sauce);
 	deep_tone = mix(mix(deep_tone, vec3(0.42, 0.20, 0.016), fat), vec3(0.34, 0.048, 0.010), sauce);
 	light_tone = mix(light_tone, vec3(0.40, 0.34, 0.22), water);

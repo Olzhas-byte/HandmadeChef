@@ -7,6 +7,8 @@ const Solid := preload("res://game/solid.gd")
 const Produce := preload("res://game/produce.gd")
 
 const FASTEST := 2.6
+## A layer of egg bigger than this has not been torn yet.
+const WHOLE_LAYER := 0.10
 
 var kind: String
 var solid: Solid
@@ -52,7 +54,7 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 	body = MeshInstance3D.new()
 	var paints := Produce.paints(kind)
 	body.mesh = solid.mesh(paints[0], paints[1])
-	if kind == "dough":
+	if kind in Produce.MADE:
 		_own_crust(paints)
 	body.position = -centre
 	add_child(body)
@@ -89,7 +91,7 @@ func shrink(to: float) -> void:
 	for i in _probes.size():
 		_probes[i] *= change
 	mass *= pow(change, 3)
-	if _crust.size() and done > 0.0:
+	if kind == "dough" and done > 0.0:
 		_swell()
 
 
@@ -101,7 +103,9 @@ func _own_crust(paints: Array) -> void:
 	for i in body.mesh.get_surface_count():
 		var paint: ShaderMaterial = body.mesh.surface_get_material(i).duplicate()
 		paint.set_shader_parameter("centre", centre)
-		paint.set_shader_parameter("ball", ball)
+		# Torn egg curls up into soft lumps; a whole layer stays flat.
+		paint.set_shader_parameter("ball", ball if kind == "dough" or solid.volume() < WHOLE_LAYER else 0.0)
+		paint.set_shader_parameter("puff", 0.80 if kind == "dough" else 0.42)
 		body.set_surface_override_material(i, paint)
 		_crust.append(paint)
 
@@ -110,7 +114,7 @@ func cook(more: float) -> void:
 	done += more
 	for paint in _crust:
 		paint.set_shader_parameter("fry", done)
-	if _crust.size() and not flying and absf(done - _swollen) > 0.06 and _swollen < 0.8:
+	if kind == "dough" and not flying and absf(done - _swollen) > 0.06 and _swollen < 0.8:
 		_swollen = done
 		_swell()
 
@@ -164,6 +168,23 @@ func tremble() -> void:
 		body.position = -centre * body.scale, 0.0, 1.0, 0.45)
 
 
+## Which way its widest cut face looks, in its own space. Zero when nothing of it was cut.
+func face() -> Vector3:
+	var p: PackedVector3Array = solid.points[Solid.FLESH]
+	var n: PackedVector3Array = solid.normals[Solid.FLESH]
+	var sums := {}
+	for t in range(0, p.size(), 3):
+		var key := (n[t] * 20.0).round()
+		sums[key] = sums.get(key, 0.0) + (p[t + 1] - p[t]).cross(p[t + 2] - p[t]).length()
+	var best := Vector3.ZERO
+	var most := 0.0
+	for key: Vector3 in sums:
+		if sums[key] > most:
+			most = sums[key]
+			best = key
+	return best.normalized()
+
+
 ## Where the vegetable's own zero point stands now.
 func place() -> Transform3D:
 	return transform * Transform3D(Basis.IDENTITY, -centre)
@@ -204,7 +225,8 @@ func known() -> bool:
 func thick() -> float:
 	if _thick < 0.0:
 		# Dough is rolled evenly, so there the size of the piece counts.
-		_thick = thickness() if kind != "dough" else pow(solid.volume(), 1.0 / 3.0) * 0.7
+		# A layer of egg cooks as fast wherever it was torn.
+		_thick = 0.30 if kind == "omelet" else thickness() if kind != "dough" else pow(solid.volume(), 1.0 / 3.0) * 0.7
 	return _thick
 
 

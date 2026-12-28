@@ -145,8 +145,8 @@ func _rest_at(i: int) -> Vector3:
 			var way := Vector3.UP
 			if _held == "dough":
 				# Its ends are steep, so the hand is over them a little earlier.
-				if p.x > -0.28 and p.x < Produce.LENGTH.dough + 0.28 and absf(p.z) < Produce.SLAB.y + 0.02:
-					deep = Produce.SLAB.x + 0.01 - p.y
+				if p.x > -0.28 and p.x < Produce.LENGTH.dough + 0.28 and absf(p.z) < Produce.SLABS.dough.y + 0.02:
+					deep = Produce.SLABS.dough.x + 0.01 - p.y
 			elif r > 0.0:
 				var far := Vector2(p.y, p.z).length()
 				deep = r + 0.01 - far

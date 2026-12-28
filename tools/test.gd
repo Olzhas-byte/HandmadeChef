@@ -1,6 +1,6 @@
 extends SceneTree
 ## Quick checks without a window: godot --headless --path . --script res://tools/test.gd
-## With words after -- only these parts run: board, walk, thomas, emma, kitchen. scripts/check.sh runs them side by side.
+## With words after -- only these parts run: board, walk, thomas, emma, kitchen, music, pour or the name of a dish. scripts/check.sh runs them side by side.
 
 const Shapes := preload("res://game/shapes.gd")
 const Kitchen := preload("res://game/kitchen.gd")
@@ -14,6 +14,8 @@ const Book := preload("res://game/book.gd")
 const Progress := preload("res://game/progress.gd")
 const Guests := preload("res://game/guests.gd")
 const Regulars := preload("res://game/regulars.gd")
+const Sound := preload("res://game/sound.gd")
+const Adding := preload("res://tools/adding.gd")
 
 var failures := 0
 
@@ -46,7 +48,12 @@ func _initialize() -> void:
 		await check_feast()
 	if wanted.call("kitchen"):
 		await check_cooking()
-		for dish in Recipes.ALL:
+	if wanted.call("music"):
+		await check_music()
+	if wanted.call("pour"):
+		await check_pouring()
+	for dish in Recipes.ALL:
+		if wanted.call(dish.id):
 			await check_dish(dish.id)
 
 	print("FAILED: %d" % failures if failures else "All checks passed")
@@ -748,14 +755,21 @@ func check_dish(id: String) -> void:
 					near = minf(near, a.position.distance_to(b.position))
 		expect(near > 0.5, "%s: eggs do not lie on each other, got %.2f" % [id, near])
 	cooking.fire = 0.75
+	if cooking.recipe.adds != "":
+		expect(not cooking.ui._action.visible, "%s: nothing to serve yet" % id)
+		await Adding.all(cooking, self)
+		expect(cooking.stove.added == cooking.stove.most() and cooking.ui._action.visible, "%s: %d were added, and now it may be served" % [id, cooking.stove.added])
+	for piece in cooking.in_pot:
+		if piece.kind in cooking.recipe.aside:
+			expect(piece.done == 1.0 and Vector2(piece.position.x - cooking.ASIDE_AT.x, piece.position.z - cooking.ASIDE_AT.z).length() < 1.0, "%s: %s waits in the bowl beside the board" % [id, piece.kind])
 	var farthest := 0.0
 	var middle := Vector2(0.75, -1.95)
-	for i in 900 if cooking.recipe.heat else 200:
+	for i in 900 if cooking.recipe.heat and cooking.recipe.adds != "batter" else 200:
 		var a := Vector2.from_angle(i * 0.09) * 0.6
 		var b := Vector2.from_angle(i * 0.09 + 0.09) * 0.6
 		cooking._stir(cooking.camera.unproject_position(Vector3(middle.x + a.x, ware.level, middle.y + a.y)), cooking.camera.unproject_position(Vector3(middle.x + b.x, ware.level, middle.y + b.y)))
 		await process_frame
-		for piece in cooking.in_pot:
+		for piece in cooking.in_pot.filter(cooking._cooks):
 			for point in piece.hull.points:
 				var spot: Vector3 = piece.global_transform * point
 				farthest = maxf(farthest, Vector2(spot.x - middle.x, spot.z - middle.y).length())
@@ -780,6 +794,104 @@ func check_dish(id: String) -> void:
 	await create_timer(0.5).timeout
 	expect(cooking.phase == cooking.Phase.PRAISE, "%s: the guest has tasted it" % id)
 	kitchen.free()
+
+
+## Each place has its music, one piece at a time, and it can be switched off by itself.
+func check_music() -> void:
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await wait(150)
+	var sound: Node = room.cooking.sound
+	var heard := func() -> Array: return sound._music.keys().filter(func(name: String) -> bool: return sound._music[name].playing)
+	expect(heard.call() == ["evening"], "the menu has its music, got %s" % [heard.call()])
+	room.cooking.start("salad")
+	await wait(150)
+	expect(heard.call() == ["kitchen"], "at work there is another one, got %s" % [heard.call()])
+	for name: String in Sound.MUSIC:
+		expect(Sound.MUSIC[name].loop and Sound.MUSIC[name].get_length() > 50.0, "%s goes round without an end, %.0f s" % [name, Sound.MUSIC[name].get_length()])
+	sound.choose(true, true, true, false)
+	await wait(150)
+	expect(heard.call().is_empty() and not AudioServer.is_bus_mute(0), "switched off, and the knife is still heard")
+	var file := ConfigFile.new()
+	file.load(Sound.SETTINGS)
+	expect(file.get_value("cook", "music") == false, "and it stays so the next time")
+	sound.choose(true, true, true, true)
+	await wait(150)
+	expect(heard.call() == ["kitchen"], "and on again")
+	room.free()
+
+
+## A beginner bakes the first pancake and tears the first egg.
+func check_pouring() -> void:
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await process_frame
+	var cooking: Node3D = room.cooking
+	var lessons: Control = cooking.lessons
+	lessons.drill = true
+	lessons.again()
+	await to_the_stove(cooking, "pancakes")
+	expect(shown(lessons) == "pour", "a newcomer is shown how to pour, got %s" % shown(lessons))
+	var at: Vector2 = cooking.camera.unproject_position(Vector3(0.75, 0.9, -1.95))
+	touch(at, true)
+	await wait(6)
+	touch(at, false)
+	await wait(3)
+	var cake: Node3D = cooking.stove.pancake
+	expect(cake.radius >= cooking.Pancake.LEAST, "even a short touch makes a small pancake, got %.2f" % cake.radius)
+	cooking.fire = 0.75
+	Adding.flick(self, at)
+	expect(not cake.flying, "liquid batter cannot be turned over")
+	while cake.sides[0] < 0.8:
+		await process_frame
+	expect(shown(lessons) == "flip", "then how to turn it over, got %s" % shown(lessons))
+	for i in 60:
+		cooking.rock(Vector3(0, -9.8, 0) + Vector3(0, 0, 14.0) * sin(i * 0.5), 1.0 / 60.0)
+		if cake.flying:
+			break
+		await process_frame
+	expect(cake.flying, "a toss of the phone turns it over")
+	await wait(60)
+	expect(cake.turns == 1 and lessons.knows("flip"), "and that is learned")
+	var baked: float = cake.sides[0]
+	while cake.sides[1] < 0.9:
+		await process_frame
+	expect(absf(cake.sides[0] - baked) < 0.05, "only the side below bakes")
+	Adding.flick(self, at)
+	await wait(60)
+	expect(cake.on_plate and cooking.stove.pancake == null and cooking.ui._action.visible, "the second flick sends it to the plate")
+	cooking.restart()
+	await wait(5)
+	expect(not cooking.stove.plate.visible and cooking.eggs.is_empty(), "and the stove is clean again")
+
+	await to_the_stove(cooking, "tomato_eggs")
+	await Adding.all(cooking, self)
+	expect(shown(lessons) == "tear", "a newcomer is shown how to tear the egg, got %s" % shown(lessons))
+	var curds := func() -> Array: return cooking.in_pot.filter(func(piece: Node) -> bool: return piece.kind == "omelet")
+	var before := 0.0
+	for piece in curds.call():
+		before += piece.solid.volume()
+	for i in 200:
+		var a := Vector2.from_angle(i * 0.13) * (0.2 + 0.6 * fmod(i * 0.017, 1.0))
+		var b := Vector2.from_angle(i * 0.13 + 0.13) * (0.2 + 0.6 * fmod(i * 0.017, 1.0))
+		cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + a.x, cooking._level(), -1.95 + a.y)), cooking.camera.unproject_position(Vector3(0.75 + b.x, cooking._level(), -1.95 + b.y)))
+		await process_frame
+	var after := 0.0
+	for piece in curds.call():
+		after += piece.solid.volume()
+	expect(curds.call().size() > 8, "the spoon tears three eggs into many pieces, got %d" % curds.call().size())
+	expect(absf(after - before) < before * 0.01, "and nothing of them is lost, %.3f of %.3f" % [after, before])
+	expect(lessons.knows("tear"), "that is learned too")
+	room.free()
+
+
+func to_the_stove(cooking: Node3D, id: String) -> void:
+	cooking.start(id)
+	for kind in cooking.recipe.order:
+		await create_timer(1.4).timeout
+		cut_all(cooking)
+		await create_timer(2.6).timeout
+	await wait(100)
 
 
 func swipe(cooking: Node3D, from: Vector3, to: Vector3) -> void:

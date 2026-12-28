@@ -4,6 +4,7 @@ extends SceneTree
 
 const Touch := preload("res://tools/touch.gd")
 const Recipes := preload("res://game/recipes.gd")
+const Adding := preload("res://tools/adding.gd")
 var touch_ := Touch.new()
 var cooking: Node3D
 func finger(a: Vector2, kind: int) -> void:
@@ -72,6 +73,14 @@ func cook(dish: String) -> void:
 				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6))
 		cooking.send_to_pot()
 		await frames(260, "drop")
+	if cooking.recipe.adds != "":
+		await Adding.all(cooking, self)
+		for i in 120 if cooking.recipe.adds == "beaten" else 0:
+			var a := Vector2.from_angle(i * 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
+			var b := Vector2.from_angle(i * 0.17 + 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
+			cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + a.x, cooking._level(), -1.95 + a.y)), cooking.camera.unproject_position(Vector3(0.75 + b.x, cooking._level(), -1.95 + b.y)))
+			await frames(1, "tear")
+		await frames(90, "rest")
 	await lie(cooking.in_pot, dish + ", pot")
 	for piece in cooking.in_pot:
 		piece.done = 1.0

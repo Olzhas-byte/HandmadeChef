@@ -96,6 +96,57 @@ void fragment() {
 		vec3 up_way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		colour = crust(up_way, noise(rest.xz * 7.0 + rest.y * 5.0), noise(rest.xz * 42.0 + rest.yx * 27.0));
 		rough = mix(0.75, 0.34, smoothstep(0.1, 0.8, fry)) + sugar * 0.3;
+	} else if (kind == 8) { // scallion: ring in ring, and hollow where it is green
+		float along = rest.x / span;
+		float green = smoothstep(0.25, 0.75, along);
+		float layer = radius * mix(4.6, 3.2, green) + wave * 1.6;
+		float line = exp(-pow((fract(layer) - 0.5) * 5.0, 2.0));
+		colour = mix(vec3(0.88, 0.89, 0.76), vec3(0.62, 0.78, 0.34), green * (0.45 + radius * 0.55));
+		colour = mix(colour, mix(vec3(0.60, 0.68, 0.36), vec3(0.22, 0.44, 0.10), green), line * 0.60);
+		colour = mix(colour, vec3(0.10, 0.17, 0.035), smoothstep(0.40, 0.30, radius + wave * 2.0) * green * 0.85);
+		colour = mix(colour, mix(vec3(0.80, 0.82, 0.62), vec3(0.13, 0.36, 0.065), green), smoothstep(0.86, 0.95, radius));
+		rough = 0.22;
+	} else if (kind == 9) { // strawberry: red rim, pink flesh with pale rays, a white heart
+		float along = rest.x / span;
+		float spoke = pow(abs(cos(angle * 6.0 + noise(vec2(angle * 2.0, radius * 4.0)) * 0.9)), 5.0);
+		float strands = noise(vec2(angle * 22.0, radius * 4.0));
+		colour = mix(vec3(0.93, 0.44, 0.36), vec3(0.80, 0.075, 0.065), smoothstep(0.30, 0.86, radius + wave));
+		colour = mix(colour, vec3(0.97, 0.66, 0.55), spoke * smoothstep(0.20, 0.34, radius) * smoothstep(0.86, 0.55, radius) * 0.75);
+		colour = mix(colour, vec3(0.98, 0.82, 0.72), smoothstep(0.34, 0.22, radius + wave + along * 0.10));
+		colour = mix(colour, vec3(0.88, 0.40, 0.34), smoothstep(0.13, 0.06, radius) * 0.7);
+		colour *= 0.94 + strands * 0.10;
+		colour = mix(colour, vec3(0.68, 0.020, 0.028), smoothstep(0.92, 0.97, radius));
+		rough = 0.16;
+		height = strands * 0.004 - spoke * 0.003;
+	} else if (kind == 10) { // banana: three soft lobes round a line of tiny seeds
+		float part = angle / TAU * 3.0;
+		float lobes = smoothstep(0.62, 0.50, radius + abs(cos(angle * 1.5)) * 0.10);
+		float ring = exp(-pow((radius - 0.62) * 13.0, 2.0));
+		colour = mix(vec3(0.80, 0.71, 0.47), vec3(0.84, 0.76, 0.55), noise(rest.yz * 26.0));
+		colour = mix(colour, vec3(0.80, 0.66, 0.35), lobes * 0.55 + ring * 0.4);
+		vec2 spot = vec2(fract(part * 2.0) - 0.5, (radius - 0.24) * 5.0);
+		colour = mix(colour, vec3(0.40, 0.26, 0.12), smoothstep(0.30, 0.18, length(spot * vec2(1.5, 1.0))) * 0.8);
+		colour = mix(colour, vec3(0.80, 0.66, 0.36), smoothstep(0.03, 0.0, abs(fract(part) - 0.5) * radius) * smoothstep(0.5, 0.3, radius) * 0.6);
+		rough = 0.40;
+	} else if (kind == 11) { // fish cake: a pink curl in the white
+		float notch = sin(angle * 14.0) * 0.5 + 0.5;
+		colour = mix(vec3(0.75, 0.735, 0.70), vec3(0.78, 0.765, 0.73), noise(rest.yz * 30.0));
+		float turn = fract(radius * 2.15 - angle / TAU + 0.15);
+		float curl = smoothstep(0.27, 0.20, abs(turn - 0.5)) * smoothstep(0.80, 0.72, radius) * smoothstep(0.03, 0.09, radius);
+		colour = mix(colour, vec3(0.80, 0.16, 0.30), curl);
+		colour = mix(colour, vec3(0.60, 0.56, 0.54), smoothstep(0.90, 0.98, radius + (1.0 - notch) * 0.09));
+		rough = 0.26;
+	} else if (kind == 12) { // boiled egg: the yolk is a ball inside, set at its rim and still soft in the middle
+		float yolk = length(vec3((rest.x - span * 0.54) / 0.31, rest.y / 0.265, rest.z / 0.265)) + wave * 0.5;
+		colour = mix(vec3(0.73, 0.715, 0.66), vec3(0.76, 0.745, 0.69), noise(rest.yz * 12.0));
+		vec3 heart = mix(vec3(0.93, 0.34, 0.020), vec3(0.97, 0.60, 0.085), smoothstep(0.35, 0.95, yolk + (noise(rest.xz * 9.0 + rest.y * 7.0) - 0.5) * 0.3));
+		colour = mix(colour, heart, smoothstep(1.02, 0.97, yolk));
+		colour = mix(colour, vec3(0.86, 0.80, 0.62), exp(-pow((yolk - 1.04) * 22.0, 2.0)) * 0.5);
+		rough = mix(0.10, 0.26, smoothstep(0.5, 1.0, yolk));
+		height = smoothstep(1.0, 0.8, yolk) * 0.006;
+	} else if (kind == 13) {
+		colour = egg(rest.xz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * 1.04;
+		rough = mix(0.12, 0.40, smoothstep(0.2, 0.7, fry));
 	} else if (red > 0.0) { // red onion: white rings between purple skins
 		float layer = radius * 7.0 + wave * 1.8;
 		float line = exp(-pow((fract(layer) - 0.5) * 5.5, 2.0));

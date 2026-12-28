@@ -134,6 +134,7 @@ func _emma() -> void:
 
 	scene = "sleep"
 	cooking.sound.rain(0.5)
+	cooking.sound.music("midnight", 0.35)
 	await counter.doze()
 	await talk.say("", story.sleep)
 	var care: int = await talk.choose(story.care)
@@ -221,6 +222,8 @@ func _visit(id: String) -> void:
 				await talk.say(story.guest, story.big if keep.size() and keep[0].get_meta("thick") > 0.32 else story.small)
 		"leo":
 			await talk.say(story.guest, story.song)
+			# The song is his.
+			cooking.sound.music("")
 			counter.drum()
 			await _wait(3.2)
 			picked = await talk.choose(story.choice)
@@ -235,6 +238,7 @@ func _visit(id: String) -> void:
 				await _wait(1.6)
 				cooking.sound.rain(0.8)
 			await talk.say(story.guest, story.after_choice[picked])
+			cooking.sound.music("midnight", 0.6)
 		"nora":
 			counter.record(true)
 			cooking.sound.rain(1.0)
@@ -501,6 +505,8 @@ func _arrive(who: String, story: Dictionary, leaves := true) -> int:
 	counter.clear()
 	counter.see(cooking.camera, "empty")
 	cooking.sound.rain(1.0)
+	# First only the rain.
+	cooking.sound.music("")
 	scene = "hello"
 	await talk.chapter(story.title, story.when)
 	counter.see(cooking.camera, "guest", 6.5)
@@ -508,6 +514,7 @@ func _arrive(who: String, story: Dictionary, leaves := true) -> int:
 	await counter.pass_by(2.3)
 	cooking.sound.play(Sound.BELL, -4.0)
 	await _wait(0.35)
+	cooking.sound.music("midnight", 0.8)
 	await counter.come()
 	if story.has("opens"):
 		await talk.say("", story.opens)
@@ -522,6 +529,7 @@ func _cook(story: Dictionary, portions: int) -> Array:
 	cooking.sound.rain(0.30)
 	scene = "cook"
 	cooking.start_order(story.dish, {"guest": story.guest, "wish": "any", "slip": story.slip, "hates": story.get("hates", []), "choosy": story.has("hates")}.merged({"on": story.on} if story.has("on") else {}), portions)
+	cooking.sound.music("midnight", 0.55)
 	await talk.light()
 	return await cooking.plated
 
@@ -531,6 +539,7 @@ func _serve_first(served: Array) -> void:
 	await talk.dark()
 	_move(true)
 	cooking.sound.rain(0.8)
+	cooking.sound.music("midnight", 0.8)
 	counter.sit()
 	counter.see(cooking.camera, "guest")
 	await talk.light(0.7)
@@ -577,6 +586,7 @@ func _close(who: String, story: Dictionary, opinion: Dictionary) -> void:
 		seen.append(who)
 	Story.remember({"seen": seen})
 	cooking.sound.rain(0.0)
+	cooking.sound.music("")
 	await talk.dark(1.0)
 	await talk.chapter("Тихая улица", story.after, 2.2)
 	_move(false)

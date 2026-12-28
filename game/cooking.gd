@@ -19,6 +19,9 @@ const Guests := preload("res://game/guests.gd")
 const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
 const Egg := preload("res://game/egg.gd")
+const Stove := preload("res://game/stove.gd")
+const Pancake := preload("res://game/pancake.gd")
+const Noodles := preload("res://game/noodles.gd")
 const Feel := preload("res://game/feel.gd")
 const Mess := preload("res://game/mess.gd")
 const Story := preload("res://game/story.gd")
@@ -39,13 +42,20 @@ const WARES := {
 	"wooden": {"level": 0.98, "radius": 1.2, "firm": false, "basin": Vector3(0.76, 0.6, 1.33), "view": "pot"},
 	"pan": {"level": Kitchen.PAN_FLOOR, "radius": 1.12, "firm": true, "basin": Vector3.ZERO, "view": "pan"},
 }
+## The steel bowl beside the board: what is cut for the top of a dish waits there and is not cooked.
+const ASIDE := {"level": 0.50, "radius": 0.90, "firm": false, "basin": Vector3(0.10, 0.62, 0.78), "view": "aside"}
+const ASIDE_AT := Vector3(-3.45, 0.50, -0.95)
 ## The same for what it is served in; heights are over the board.
 const DISHES := {
 	"bowl": {"level": 0.34, "radius": 0.985, "firm": false, "basin": Vector3(0.08, 0.66, 0.60), "spread": 0.62},
 	"plate": {"level": 0.075, "radius": 0.90, "firm": true, "basin": Vector3.ZERO, "spread": 0.75},
 	"nest": {"level": 0.40, "radius": 0.60, "firm": true, "basin": Vector3.ZERO, "spread": 0.40},
+	"rice": {"level": 0.50, "radius": 0.74, "firm": true, "basin": Vector3.ZERO, "spread": 0.45},
+	"stack": {"level": 0.09, "radius": 0.62, "firm": true, "basin": Vector3.ZERO, "spread": 0.34},
 }
 const BROTH_LEVEL := 0.47
+## Pancakes and noodles are so much smaller on the dish than on the stove.
+const PLATED := 0.86
 const MOST_EGGS := 3
 ## Where the camera stands and what it looks at, and how wide it sees.
 const VIEWS := {
@@ -53,6 +63,7 @@ const VIEWS := {
 	"board": [Vector3(0.30, 3.75, 3.35), Vector3(0.30, 0.25, 0.30), 41.0],
 	"pot": [Vector3(0.75, 3.95, 0.55), Vector3(0.75, 1.0, -1.85), 42.0],
 	"pan": [Vector3(0.80, 3.55, 0.35), Vector3(0.80, 0.42, -1.90), 41.0],
+	"aside": [Vector3(-1.75, 3.55, 2.05), Vector3(-2.75, 0.30, -0.70), 42.0],
 	"bowl": [Vector3(0.45, 3.0, 2.75), Vector3(0.45, 0.35, 0.50), 40.0],
 	# From beside, where the cook never stands: somebody else is at work.
 	"watch": [Vector3(2.75, 3.55, 3.30), Vector3(0.05, 0.42, 0.12), 41.0],
@@ -79,7 +90,8 @@ var pieces: Array[Piece] = []
 var held: Piece
 var in_pot: Array[Piece] = []
 var in_bowl: Array[Piece] = []
-var eggs: Array[Egg] = []
+## Whatever cooks beside the pieces: fried eggs, pancakes, noodles. Each has a kind and says how far it is done.
+var eggs: Array[Node3D] = []
 var cuts := 0
 
 var camera := Camera3D.new()
@@ -105,6 +117,8 @@ var stirred := 0.0
 ## What the sensor feels while the phone is held still.
 var _pull := Vector3.ZERO
 var spoon: AnimatableBody3D
+
+var stove := Stove.new()
 
 var _guide: Ribbon
 var _guide_line := PackedVector3Array()
@@ -189,6 +203,8 @@ func _ready() -> void:
 	add_child(_flour)
 	_make_steam()
 	_make_spoon()
+	stove.cooking = self
+	add_child(stove)
 	for i in 8:
 		_drops.append(Vector3(0, 0, -1))
 	add_child(sound)
@@ -219,6 +235,7 @@ func restart() -> void:
 	portions = 1
 	to_counter = false
 	watching = false
+	sound.music("evening")
 	hands.dress({})
 	recipe = Recipes.find("borscht")
 	knife = Progress.knife()
@@ -296,6 +313,7 @@ func _take(id: String, from: Dictionary) -> void:
 	guest = from
 	get_parent().feast.visible = false
 	soup_paint.set_shader_parameter("beet", 0.0)
+	sound.music("kitchen", 0.6)
 	sound.play(Sound.ORDER, -4.0)
 	ui.start(recipe, guest, portions)
 	_begin_cutting()
@@ -310,7 +328,8 @@ func start_free(kind: String) -> void:
 	sound.play(Sound.THUD, -6.0)
 	if not free:
 		free = true
-		ui.start_free(Produce.KINDS.filter(func(one: String) -> bool: return one != "dough"))
+		sound.music("kitchen", 0.6)
+		ui.start_free(Produce.KINDS.filter(func(one: String) -> bool: return not one in Produce.MADE))
 		phase = Phase.CUT
 		_see("board", 1.1)
 	ui.free_board(kind, 1, 0.0)
@@ -327,6 +346,7 @@ func _set_vessel() -> void:
 	var ware: String = recipe.ware
 	soup.visible = ware == "pot" or ware == "kazan"
 	soup_paint.set_shader_parameter("fat", 1.0 if ware == "kazan" else 0.0)
+	soup_paint.set_shader_parameter("soy", float(recipe.soy))
 	film.visible = ware == "pan"
 	gravy.visible = false
 	_flour.visible = recipe.order[0] == "dough"
@@ -344,6 +364,7 @@ func _clear() -> void:
 	for egg in eggs:
 		egg.queue_free()
 	eggs.clear()
+	stove.clear()
 	held = null
 	_greens = null
 	_bites.clear()
@@ -380,8 +401,8 @@ func _lay(kind: String) -> void:
 	held = _piece(kind, Produce.whole(kind), place, true)
 	_strokes.clear()
 	_stroke_end = _clock
-	if kind == "carrot":
-		_greens = Kitchen.greens(4)
+	if kind == "carrot" or kind == "strawberry":
+		_greens = Kitchen.greens(4) if kind == "carrot" else Kitchen.crown()
 		_greens.position = -held.centre
 		held.add_child(_greens)
 	_suggest()
@@ -458,7 +479,10 @@ func _touch(at: Vector2) -> void:
 			_note_stroke(at)
 		Phase.BOIL:
 			_pressed = at
-			_tapped = recipe.eggs
+			if recipe.adds == "batter":
+				stove.touch(at)
+				return
+			_tapped = recipe.eggs or recipe.adds != "" and stove.added < stove.most()
 			if not _tapped:
 				_stir(at, at)
 		Phase.SERVE:
@@ -472,6 +496,9 @@ func _drag(at: Vector2) -> void:
 			_note_stroke(at)
 			_aim(at, _under(at, BOARD_TOP + 0.3) - _under(_last, BOARD_TOP + 0.3))
 		Phase.BOIL:
+			if recipe.adds == "batter":
+				stove.drag(at)
+				return
 			# With eggs a touch breaks one, and only a longer way of the finger stirs.
 			if _tapped and at.distance_to(_pressed) > 26.0:
 				_tapped = false
@@ -506,7 +533,12 @@ func _lift(at: Vector2) -> void:
 		_rest_knife()
 	elif phase == Phase.BOIL and _tapped:
 		_tapped = false
-		_break_egg(at)
+		if recipe.adds != "":
+			stove.tap(at)
+		else:
+			_break_egg(at)
+	elif phase == Phase.BOIL and recipe.adds == "batter":
+		stove.lift()
 
 
 func _note_stroke(at: Vector2) -> void:
@@ -845,13 +877,14 @@ func send_to_pot() -> void:
 	hands.hold("")
 	hands.left_goal = Vector3(-1.9, 0.7, 1.6)
 	hands.right_goal = Vector3(2.7, 1.1, 1.9)
-	_see(_ware().view, 1.0)
+	var home := _home(recipe.order[step])
+	_see(home[1].view, 1.0)
 	var going := pieces.duplicate()
 	pieces.clear()
 	going.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.x > b.position.x)
 	var wait := 0.25
 	for piece: Piece in going:
-		_throw(piece, wait, Vector3(Kitchen.POT_AT.x, _level(), Kitchen.POT_AT.z), 0.8, in_pot)
+		_throw(piece, wait, home[0], 0.8 if home[1] != ASIDE else 0.45, in_pot)
 		wait += minf(0.11, 1.6 / going.size())
 	await get_tree().create_timer(wait + 2.3).timeout
 	if phase != Phase.DROP:
@@ -889,6 +922,23 @@ func _ware() -> Dictionary:
 	return WARES[recipe.ware]
 
 
+## Where the pieces of this vegetable go: into the pot, or aside until the dish is served. [middle of the surface, what it is like there]
+func _home(kind: String) -> Array:
+	if kind in recipe.aside:
+		return [ASIDE_AT, ASIDE]
+	return [Vector3(Kitchen.POT_AT.x, _level(), Kitchen.POT_AT.z), _ware()]
+
+
+## Laid on top of the finished dish, for the eye too.
+func aside_top(piece: Piece) -> bool:
+	return piece.kind in recipe.aside
+
+
+## Whether this piece is in the pot and not in the bowl beside the board.
+func _cooks(piece: Piece) -> bool:
+	return not piece.kind in recipe.aside
+
+
 ## How high the pieces lie in what stands on the stove.
 func _level() -> float:
 	return _ware().level
@@ -896,7 +946,10 @@ func _level() -> float:
 
 ## How high they lie on the served dish, over the board.
 func _serving_level() -> float:
-	return BROTH_LEVEL if recipe.broth else DISHES[recipe.dish].level
+	if recipe.dish == "stack":
+		return DISHES.stack.level + eggs.size() * (Pancake.THICK + 0.004) * PLATED
+	# Noodles carry what is laid on them.
+	return BROTH_LEVEL + (0.035 if recipe.adds == "noodles" else 0.0) if recipe.broth else DISHES[recipe.dish].level
 
 
 ## One piece flies in an arc and falls into the soup.
@@ -908,12 +961,24 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 	into.append(piece)
 	var angle := _random.randf() * TAU
 	var out := sqrt(_random.randf()) * spread
+	if aside_top(piece) and into == in_bowl:
+		# What is laid on top is spread round the dish, each kind in its own place.
+		var kinds: Array = recipe.aside
+		angle = -0.9 + kinds.find(piece.kind) * TAU / kinds.size() + _random.randf_range(-0.75, 0.75)
+		out = _random.randf_range(0.30, 1.0) * spread
 	var goal := to + Vector3(cos(angle) * out, 0.42, sin(angle) * out)
 	var from := piece.position
 	var turn := piece.quaternion
 	var spin := Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)).normalized()
+	var lying := turn
+	if aside_top(piece) and into == in_bowl and piece.face() != Vector3.ZERO:
+		# With its cut side up: that is what one cut it for.
+		lying = Quaternion(Vector3.UP, _random.randf() * TAU) * Quaternion(piece.face(), Vector3(_random.randf_range(-0.15, 0.15), 1, _random.randf_range(0.0, 0.25)).normalized())
 	var was := piece.size
 	var size: float = POT_SIZE if into == in_pot else recipe.get("size", BOWL_SIZE)
+	if piece.kind == "omelet":
+		size *= 1.2
+	var aside := into == in_pot and not _cooks(piece)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_interval(wait)
 	tween.tween_method(func(t: float) -> void:
@@ -921,7 +986,7 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 			return
 		var at := from.lerp(goal, t)
 		at.y += sin(t * PI) * 1.05
-		piece.transform = Transform3D(Basis(turn * Quaternion(spin, t * 3.5)), at)
+		piece.transform = Transform3D(Basis(turn * Quaternion(spin, t * 3.5) if lying == turn else turn.slerp(lying, smoothstep(0.0, 0.8, t))), at)
 		piece.body.scale = Vector3.ONE * lerpf(was, size, t)
 		piece.body.position = -piece.centre * lerpf(was, size, t), 0.0, 1.0, 0.62)
 	tween.tween_callback(func() -> void:
@@ -930,9 +995,12 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		piece.shrink(size)
 		piece.flying = false
 		piece.soup_level = to.y
-		var place: Dictionary = DISHES[recipe.dish] if into == in_bowl else _ware()
+		var place: Dictionary = DISHES[recipe.dish] if into == in_bowl else ASIDE if aside else _ware()
+		if aside:
+			# It is good as it is.
+			piece.done = 1.0
 		piece.vessel = Vector3(to.x, to.z, place.radius)
-		piece.firm = place.firm
+		piece.firm = place.firm or into == in_bowl and recipe.adds == "noodles"
 		piece.basin = place.basin
 		if into == in_bowl and piece.basin != Vector3.ZERO:
 			piece.basin += Vector3(BOARD_TOP, 0, BOARD_TOP)
@@ -942,9 +1010,9 @@ func _throw(piece: Piece, wait: float, to: Vector3, spread: float, into: Array[P
 		piece.angular_damp = 3.0
 		piece.freeze = false
 		piece.linear_velocity = Vector3(0, -2.2, 0)
-		piece.angular_velocity = spin * 2.0)
+		piece.angular_velocity = spin * (2.0 if lying == turn else 0.2))
 	tween.tween_interval(0.10)
-	if recipe.broth or recipe.ware == "kazan" and into == in_pot:
+	if not aside and (recipe.broth or recipe.ware == "kazan" and into == in_pot):
 		tween.tween_callback(_splash.bind(goal, to))
 	else:
 		tween.tween_callback(func() -> void: sound.play(Sound.THUD, -8.0))
@@ -982,6 +1050,8 @@ func _splash(at: Vector3, middle: Vector3) -> void:
 func _broth() -> Color:
 	if recipe.ware == "kazan":
 		return Color("e0a02a")
+	if recipe.soy:
+		return Color("a8692a")
 	return Color("d8842a").lerp(Color("a3152a"), _redness())
 
 
@@ -1002,6 +1072,8 @@ func _begin_boiling() -> void:
 	phase = Phase.BOIL
 	_see(_ware().view, 0.6)
 	hands.visible = false
+	if recipe.adds != "":
+		stove.begin()
 	ui.show_cooking(recipe, fire)
 
 
@@ -1065,18 +1137,23 @@ func _boil(delta: float) -> void:
 	if _waited < 0.1:
 		return
 	for piece in in_pot:
-		piece.cook(_waited * Taste.speed(heat, piece.thick(), piece.kind) * _patience(piece.done))
+		if _cooks(piece):
+			piece.cook(_waited * Taste.speed(heat, piece.thick(), piece.kind) * _patience(piece.done))
 	for egg in eggs:
-		egg.cook(_waited * Taste.speed(heat, 0.34) * _patience(egg.done))
+		egg.cook(_waited * Taste.speed(heat, 0.34, egg.kind) * _patience(egg.done))
+		if egg.kind != "egg":
+			continue
 		# Pieces make room for it.
 		for piece in in_pot:
 			var away := Vector3(piece.position.x - egg.position.x, 0, piece.position.z - egg.position.z)
 			if away.length() < 0.36 and not piece.flying:
 				piece.apply_central_impulse(away.normalized() * piece.mass * 0.35)
-	if recipe.sauce:
+	if recipe.sauce or recipe.juicy:
 		_thicken()
 	_waited = 0.0
 	for kind in recipe.order:
+		if kind in recipe.aside:
+			continue
 		var sum := 0.0
 		var count := 0
 		for piece in in_pot:
@@ -1086,7 +1163,7 @@ func _boil(delta: float) -> void:
 		if count:
 			for paint in Produce.paints(kind):
 				paint.set_shader_parameter("cooked", clampf(sum / count, 0.0, 1.0))
-	ui.show_pot(in_pot + eggs, foam)
+	ui.show_pot(in_pot.filter(_cooks) + eggs, foam)
 
 
 ## In a heavy pot or pan what is ready waits for the rest.
@@ -1094,15 +1171,19 @@ func _patience(done: float) -> float:
 	return 0.55 if heavy and done > 1.0 else 1.0
 
 
-## Tomatoes give their juice as they cook: that is where the sauce comes from.
-func _thicken() -> void:
+func _juice() -> float:
 	var juice := 0.0
-	for piece in in_pot:
+	for piece in in_pot + in_bowl:
 		if piece.kind == "tomato":
 			juice += piece.volume * clampf(piece.done, 0.0, 1.2)
-	var much := clampf(juice / 0.5, 0.0, 1.0)
+	return clampf(juice / 0.5, 0.0, 1.0)
+
+
+## Tomatoes give their juice as they cook: that is where the sauce comes from.
+func _thicken() -> void:
+	var much := _juice()
 	gravy.visible = much > 0.02
-	gravy.position.y = Kitchen.PAN_FLOOR + 0.02 + much * 0.12
+	gravy.position.y = Kitchen.PAN_FLOOR + 0.02 + much * (0.12 if recipe.sauce else 0.045)
 	var wide := 0.80 + 0.20 * sqrt(much)
 	gravy.scale = Vector3(wide, 1, wide)
 
@@ -1166,7 +1247,14 @@ func _stir(from: Vector2, to: Vector2) -> void:
 	if way.length() < 0.002:
 		return
 	stirred = minf(stirred + way.length() * 0.35, 1.0)
+	if recipe.adds == "beaten":
+		stove.tear(middle + before, middle + at)
+	for egg in eggs:
+		if egg.kind == "noodles":
+			egg.rotate_y((at.z * way.x - at.x * way.z) * 0.5)
 	for piece in in_pot:
+		if piece.freeze or not _cooks(piece):
+			continue
 		var near := 1.0 - clampf((piece.position - spoon.position).length() / 0.9, 0.0, 1.0)
 		piece.apply_central_impulse(way * piece.mass * (1.2 + near * 5.0))
 	if _random.randf() < way.length() * 2.0:
@@ -1190,9 +1278,15 @@ func rock(sensed: Vector3, delta: float) -> void:
 	var much := way.length()
 	if much < ROCK_FROM:
 		return
+	if recipe.adds == "batter":
+		if much > Stove.TOSS:
+			stove.toss()
+		return
 	way *= minf(much - ROCK_FROM, 0.8) / much
 	stirred = minf(stirred + way.length() * delta * 4.0, 1.0)
 	for piece in in_pot:
+		if piece.freeze or not _cooks(piece):
+			continue
 		# To and fro alone would bring everything back where it was, so it goes round a little too.
 		var out := piece.position - Vector3(Kitchen.POT_AT.x, piece.position.y, Kitchen.POT_AT.z)
 		piece.apply_central_impulse((way * 34.0 + Vector3(-out.z, 0, out.x) * way.length() * 16.0) * piece.mass * delta)
@@ -1230,7 +1324,7 @@ func _dish_up() -> void:
 	pool.shuffle()
 	pool.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.y > b.position.y)
 	pool = pool.slice(0, ceili(pool.size() / float(portions - plates.size())))
-	var room: float = {"bowl": 0.34 if recipe.broth else 0.62, "plate": 0.5, "nest": 0.30}[recipe.dish]
+	var room: float = {"bowl": 0.34 if recipe.broth else 0.62, "plate": 0.5, "nest": 0.30, "rice": 0.36, "stack": 0.17}[recipe.dish]
 	if recipe.has("size"):
 		room = 1.0
 	var wait := 0.7
@@ -1245,11 +1339,28 @@ func _dish_up() -> void:
 		wait += 0.07
 
 
-## Fried eggs slide onto the plate in the order they lay in the pan.
+## Fried eggs slide onto the plate in the order they lay in the pan, pancakes make a stack, noodles go into the broth.
 func _move_eggs() -> void:
+	if recipe.adds == "batter":
+		# The widest at the bottom.
+		eggs.sort_custom(func(a: Pancake, b: Pancake) -> bool: return a.radius > b.radius)
 	for i in eggs.size():
 		var egg := eggs[i]
 		var from := egg.position
+		if egg.kind != "egg":
+			var goal := bowl.position + Vector3(0, BROTH_LEVEL - 0.135, 0)
+			var size := PLATED
+			if egg.kind == "pancake":
+				egg.on_plate = true
+				goal.y = bowl.position.y + 0.078 + (i * (Pancake.THICK + 0.004) + (Pancake.THICK if egg.turns % 2 else 0.0)) * PLATED
+				goal += Vector3(_random.randf_range(-0.05, 0.05), 0, _random.randf_range(-0.05, 0.05))
+			var was: float = egg.scale.x
+			var fly := create_tween()
+			fly.tween_interval(0.25 + i * 0.16)
+			fly.tween_method(func(t: float) -> void:
+				egg.position = from.lerp(goal, t) + Vector3(0, sin(t * PI) * 0.8, 0)
+				egg.scale = Vector3.ONE * lerpf(was, size, t), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			continue
 		var to := bowl.position + Vector3((from.x - Kitchen.POT_AT.x) * 0.82, 0.09 + i * 0.004, (from.z - Kitchen.POT_AT.z) * 0.82)
 		var tween := create_tween()
 		tween.tween_interval(0.5 + i * 0.15)
@@ -1267,8 +1378,8 @@ func _make_dish() -> void:
 	# Pale food is served on dark dishes, or it would get lost.
 	var china := Shapes.paint(recipe.china, 0.12)
 	var rim := Shapes.paint(recipe.rim, 0.2)
-	bowl.set_meta("deep", recipe.dish == "bowl")
-	if recipe.dish == "bowl":
+	bowl.set_meta("deep", recipe.dish in ["bowl", "rice"])
+	if recipe.dish in ["bowl", "rice"]:
 		var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.48, 0), Vector2(0.54, 0.06), Vector2(0.84, 0.24), Vector2(1.03, 0.58), Vector2(1.06, 0.62), Vector2(1.03, 0.645),
 			Vector2(0.985, 0.60), Vector2(0.80, 0.27), Vector2(0.4, 0.10), Vector2(0, 0.09)]
 		bowl.add_child(Shapes.lathe(Shapes.smooth(outline), china, 80))
@@ -1282,45 +1393,58 @@ func _make_dish() -> void:
 		bowl.add_child(Shapes.lathe(PackedVector2Array(line), rim, 96))
 	if recipe.dish == "nest":
 		_spaghetti()
+	elif recipe.dish == "rice":
+		_rice()
 	if not recipe.broth:
 		return
 	var broth := _fill(bowl.position + Vector3(0, BROTH_LEVEL, 0), 0.945, bowl)
 	broth.material_override.set_shader_parameter("beet", _redness())
+	broth.material_override.set_shader_parameter("soy", float(recipe.soy))
 	bowl.set_meta("broth", broth)
 
 
 ## A nest of spaghetti with sauce on top. Three strands are wound by hand, the rest are their copies.
 func _spaghetti() -> void:
-	var paint := Shapes.paint(Color.WHITE, 0.32)
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	var tones: Array[Color] = [Color("d9ab5e"), Color("e2b86f"), Color("cc9a4c")]
-	var strands := []
-	for kind in 3:
-		var line: Array[Vector3] = []
-		for i in 17:
-			var angle := i / 16.0 * TAU * 1.25
-			var out := 1.0 + 0.10 * sin(angle * 2.0 + kind * 2.1) + 0.05 * sin(angle * 5.0 + kind)
-			line.append(Vector3(cos(angle) * out, 0.10 * sin(angle * 3.0 + kind * 1.7), sin(angle) * out))
-		var strand := Shapes.rope(line, 0.036, paint).mesh
-		var places: Array[Transform3D] = []
-		for i in 24:
-			var t := (i + kind / 3.0) / 24.0
-			# Wide loops lie at the bottom, small ones climb to the top.
-			var wide := lerpf(0.84, 0.20, t)
-			var turn := Basis.from_euler(Vector3(_random.randf_range(-0.13, 0.13), _random.randf() * TAU, _random.randf_range(-0.13, 0.13)))
-			places.append(Transform3D(turn.scaled_local(Vector3(wide, 0.62, wide)), Vector3(_random.randf_range(-0.06, 0.06), 0.11 + 0.25 * sqrt(t), _random.randf_range(-0.06, 0.06))))
-		bowl.add_child(Shapes.crowd(strand, places, paint, tones))
-		strands.append(bowl.get_child(-1))
+	# Wide loops lie at the bottom, small ones climb to the top.
+	var strands := Noodles.wind(bowl, _random, Noodles.strand_paint(), [Color("d9ab5e"), Color("e2b86f"), Color("cc9a4c")], 0.036, 24, func(t: float) -> Vector2: return Vector2(lerpf(0.84, 0.20, t), 0.11 + 0.25 * sqrt(t)))
 	bowl.set_meta("strands", strands)
-	var heap: Array[Vector2] = [Vector2(0.66, 0.27), Vector2(0.60, 0.345), Vector2(0.40, 0.40), Vector2(0.2, 0.415), Vector2(0, 0.42)]
+	_pour_sauce([Vector2(0.66, 0.27), Vector2(0.60, 0.345), Vector2(0.40, 0.40), Vector2(0.2, 0.415), Vector2(0, 0.42)], 1.0)
+
+
+## A spoonful of sauce with an uneven edge, over pasta or rice.
+func _pour_sauce(heap: Array[Vector2], much: float) -> void:
 	var sauce := Shapes.lathe(Shapes.smooth(heap), Shapes.shaded(preload("res://game/shaders/soup.gdshader"), {"radius": 0.9, "sauce": 1.0, "ragged": 1.0, "drops": _no_drops()}), 72)
 	bowl.add_child(sauce)
 	bowl.set_meta("sauce", sauce)
 	sauce.scale = Vector3(0.1, 1, 0.1)
 	var tween := create_tween()
 	tween.tween_interval(0.6)
-	tween.tween_property(sauce, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(sauce, "scale", Vector3(much, 1, much), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A bowl of rice, grain by grain on top of a white mound.
+func _rice() -> void:
+	var mound: Array[Vector2] = [Vector2(0.865, 0.405), Vector2(0.76, 0.445), Vector2(0.50, 0.475), Vector2(0.2, 0.48), Vector2(0, 0.48)]
+	bowl.add_child(Shapes.lathe(Shapes.smooth(mound), Shapes.paint(Color("aba697"), 0.6), 48))
+	var grain := SphereMesh.new()
+	grain.radius = 0.5
+	grain.height = 1.0
+	grain.radial_segments = 6
+	grain.rings = 4
+	var places: Array[Transform3D] = []
+	for i in 620:
+		var out := sqrt((i + 0.5) / 620.0) * 0.85
+		var angle := i * 2.399963
+		var high := 0.478 - 0.065 * smoothstep(0.35, 0.86, out)
+		var turn := Basis.from_euler(Vector3(_random.randf_range(-0.5, 0.5), _random.randf() * TAU, _random.randf_range(-0.3, 0.3)))
+		places.append(Transform3D(turn.scaled_local(Vector3(0.036, 0.034, 0.088)), Vector3(cos(angle) * out, high + _random.randf_range(-0.004, 0.012), sin(angle) * out)))
+	var paint := Shapes.paint(Color.WHITE, 0.4)
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	bowl.add_child(Shapes.crowd(grain, places, paint, [Color("d2cdbf"), Color("c4beae"), Color("dcd8cc")]))
+	var juice := _juice()
+	if juice > 0.05:
+		_pour_sauce([Vector2(0.62, 0.468), Vector2(0.56, 0.494), Vector2(0.36, 0.505), Vector2(0.2, 0.508), Vector2(0, 0.51)], lerpf(0.55, 1.05, juice))
 
 
 ## Where the finger touches the soup, a spoon of sour cream lands; the next touches add dill.
@@ -1353,6 +1477,16 @@ func _garnish(at: Vector2) -> void:
 		bowl.add_child(dollop)
 		create_tween().tween_property(dollop, "scale", Vector3(1.1, 1, 0.95), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
+	if topping == "nori":
+		# A sheet stands at the side and leans on the rim.
+		var sheet := Shapes.rounded_box(Vector3(0.54, 0.60, 0.022), 0.01, Shapes.paint(Color("2c4a2a"), 0.5))
+		var turned := Basis(Vector3.UP, 0.62) * Basis(Vector3.RIGHT, -0.16)
+		sheet.transform = Transform3D(turned, Vector3(-0.46, 0.70, -0.62))
+		bowl.add_child(sheet)
+		bowl.set_meta("toppings", bowl.get_meta("toppings", []) + [sheet])
+		sheet.position.y += 0.8
+		create_tween().tween_property(sheet, "position:y", 0.70, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		return
 	if _sour > 14:
 		return
 	var leaf := SphereMesh.new()
@@ -1361,12 +1495,14 @@ func _garnish(at: Vector2) -> void:
 	leaf.radial_segments = 6
 	leaf.rings = 3
 	var places: Array[Transform3D] = []
-	var fine := {"dill": Vector2(0.28, 0.14), "cheese": Vector2(0.34, 0.26), "sugar": Vector2(1.0, 0.6)}
+	var fine := {"dill": Vector2(0.28, 0.14), "cheese": Vector2(0.34, 0.26), "sugar": Vector2(1.0, 0.6), "sesame": Vector2(0.55, 0.36)}
 	var shape: Vector2 = fine[topping]
-	for i in {"dill": 22, "cheese": 60, "sugar": 40}[topping]:
+	for i in {"dill": 22, "cheese": 60, "sugar": 40, "sesame": 34}[topping]:
 		var around := flat + Vector2.from_angle(_random.randf() * TAU) * sqrt(_random.randf()) * (0.26 if topping == "dill" else 0.42)
 		around = around.limit_length(0.86)
 		var size := _random.randf_range(0.05, 0.11) if topping != "sugar" else _random.randf_range(0.008, 0.02)
+		if topping == "sesame":
+			size = _random.randf_range(0.036, 0.048)
 		var turn := Basis.from_euler(Vector3(_random.randf_range(-0.4, 0.4), _random.randf() * TAU, 0))
 		places.append(Transform3D(turn.scaled_local(Vector3(size * shape.x, size * shape.y, size)), Vector3(around.x, _top_at(around) + 0.012, around.y)))
 	var paint := Shapes.paint(Color.WHITE, 0.6)
@@ -1377,6 +1513,8 @@ func _garnish(at: Vector2) -> void:
 		tones = [Color("f3dc9a"), Color("ead087"), Color("f8e8b8")]
 	elif topping == "sugar":
 		tones = [Color("efeae4")]
+	elif topping == "sesame":
+		tones = [Color("f0dfae"), Color("e4cd92"), Color("2c2522")]
 	bowl.add_child(Shapes.crowd(leaf, places, paint, tones))
 	bowl.set_meta("toppings", bowl.get_meta("toppings", []) + [bowl.get_child(-1)])
 
@@ -1404,10 +1542,14 @@ func _top_at(flat: Vector2) -> float:
 	var from := bowl.position + Vector3(flat.x, 1.4, flat.y)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.3)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var ground := 0.475 if recipe.broth else 0.2 if recipe.dish == "bowl" else 0.08
+	var ground := 0.475 if recipe.broth else 0.2 if recipe.dish == "bowl" else 0.50 if recipe.dish == "rice" else 0.08
+	if recipe.dish == "stack" and eggs.size() and flat.length() < eggs[-1].radius * PLATED:
+		ground = _serving_level()
 	if recipe.dish == "nest":
 		ground = 0.10 + 0.32 * sqrt(maxf(1.0 - pow(flat.length() / 0.92, 2.0), 0.0))
 	for egg in eggs:
+		if egg.kind != "egg":
+			continue
 		var away := Vector2(egg.position.x - bowl.position.x, egg.position.z - bowl.position.z).distance_to(flat)
 		if away < 0.40:
 			ground = maxf(ground, 0.12 + 0.12 * sqrt(maxf(1.0 - pow(away / 0.14, 2.0), 0.0)))
@@ -1459,10 +1601,8 @@ func praise() -> void:
 func _say_by_day(opinion: Dictionary) -> Array:
 	var lines := [opinion.words]
 	var who := Regulars.by_name(guest.guest)
-	if who == "":
-		return lines
-	# Somebody else's dish is no ground for comparing.
-	if Regulars.ALL[who].dish != recipe.id:
+	# Somebody else's dish is no ground for comparing, and a stranger has nothing to compare with.
+	if who == "" or Regulars.ALL[who].dish != recipe.id:
 		if spice != "":
 			lines.append("И это ещё %s. Неожиданно, но мне нравится." % Regulars.spice(spice).with)
 		return lines
@@ -1510,7 +1650,7 @@ func _set_aside() -> void:
 	for egg in eggs:
 		egg.reparent(bowl, true)
 	bowl.set_meta("eggs", eggs.duplicate())
-	var fried := eggs.map(func(egg: Egg) -> float: return egg.done)
+	var fried := eggs.map(func(egg: Node3D) -> float: return egg.done)
 	done.append_array(fried)
 	eggs.clear()
 	remove_child(bowl)

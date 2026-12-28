@@ -8,7 +8,8 @@ const Guests := preload("res://game/guests.gd")
 
 
 ## How fast it cooks next to a potato of the same thickness.
-const SPEED := {"beet": 0.70, "carrot": 0.80, "potato": 1.0, "onion": 1.2, "cabbage": 1.3, "tomato": 1.45}
+const SPEED := {"beet": 0.70, "carrot": 0.80, "potato": 1.0, "onion": 1.2, "cabbage": 1.3, "tomato": 1.45, "scallion": 1.6,
+	"omelet": 1.25, "pancake": 1.9, "noodles": 1.5}
 const VERB := {"pot": "варится", "pan": "жарится"}
 
 
@@ -19,7 +20,9 @@ static func speed(heat: float, thickness: float, kind := "") -> float:
 
 ## A word about how to cut this, so that everything in the pot is ready together. Empty when any way will do.
 static func advice(recipe: Dictionary, kind: String, name: String) -> String:
-	var others: Array = recipe.order.map(func(one: String) -> float: return SPEED.get(one, 1.0))
+	if kind in recipe.get("aside", []):
+		return ""
+	var others: Array = recipe.order.filter(func(one: String) -> bool: return not one in recipe.get("aside", [])).map(func(one: String) -> float: return SPEED.get(one, 1.0))
 	if not recipe.heat or others.size() < 2:
 		return ""
 	var much: float = SPEED.get(kind, 1.0)
@@ -33,6 +36,11 @@ static func advice(recipe: Dictionary, kind: String, name: String) -> String:
 ## `pieces` need `thick()` and `done`. `wish` is a key of Guests.WISHES. Returns stars (1 to 3) and what the guest says.
 ## `help` is what the knife and the produce add or take, see progress.gd.
 static func judge(pieces: Array, spills: int, recipe := {"heat": true}, wish := "any", eggs := [], help := 0.0) -> Dictionary:
+	# Torn egg is an egg, however unevenly it is torn.
+	var curds := pieces.filter(func(piece: Object) -> bool: return piece.get("kind") == "omelet")
+	if curds.size():
+		pieces = pieces.filter(func(piece: Object) -> bool: return piece.get("kind") != "omelet")
+		eggs = eggs + curds
 	if pieces.is_empty() and eggs.is_empty():
 		return {"stars": 1, "words": "Очень лёгкое блюдо. Почти воздух!", "even": 0.0, "good": 0.0, "mean": 0.0, "pleased": false}
 	var mean := 0.0

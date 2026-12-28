@@ -5,7 +5,8 @@ enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON, COIN,
 
 const Taste := preload("res://game/taste.gd")
 
-const TONES := {"carrot": Color("ff8a24"), "beet": Color("c2214f"), "potato": Color("f0cd72"), "onion": Color("eef0d2"), "tomato": Color("ee3322"), "cucumber": Color("7fc04a"), "cabbage": Color("c4dd8a"), "dough": Color("eec684"), "egg": Color("fff6d8")}
+const TONES := {"carrot": Color("ff8a24"), "beet": Color("c2214f"), "potato": Color("f0cd72"), "onion": Color("eef0d2"), "tomato": Color("ee3322"), "cucumber": Color("7fc04a"), "cabbage": Color("c4dd8a"), "dough": Color("eec684"), "egg": Color("fff6d8"),
+	"scallion": Color("a6d45a"), "strawberry": Color("ee3350"), "banana": Color("f5de8c"), "naruto": Color("f7a8c0"), "boiled": Color("fff1dc"), "omelet": Color("ffd24a"), "pancake": Color("eebb66"), "noodles": Color("f3d98a")}
 const GOLD := Color("ffc53d")
 
 var kind := BOX

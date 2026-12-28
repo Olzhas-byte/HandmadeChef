@@ -60,7 +60,7 @@ func _initialize() -> void:
 		await _things()
 	if args.size() > 1 and args[1] == "produce":
 		for kind in cooking.Produce.KINDS:
-			if kind != "dough":
+			if not kind in cooking.Produce.MADE and (args.size() < 3 or kind in args[2].split(",")):
 				await _produce(kind)
 	quit()
 
@@ -863,7 +863,7 @@ func _next(talk: Node) -> void:
 func _produce(kind: String) -> void:
 	cooking.start_free(kind)
 	_alone([cooking.world])
-	cooking.held.rotation = Vector3(0.1, 0.45, 0.25)
+	cooking.held.rotation = Vector3(0.1, 0.45 if kind != "naruto" else -0.75, 0.25 if kind != "naruto" else 0.0)
 	var middle: Vector3 = cooking.held.global_position
 	cooking.camera.fov = 24.0
 	await process_frame
@@ -878,6 +878,63 @@ func _produce(kind: String) -> void:
 	picture.resize(280, int(280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
 	picture.save_webp("res://game/textures/produce/%s.webp" % kind, true, 0.92)
 	RenderingServer.render_loop_enabled = false
+
+
+## What is poured or thrown in, with the finger: see game/stove.gd.
+func add_things(pictures := false) -> void:
+	var middle: Vector3 = Vector3(0.75, cooking._level(), -1.95)
+	var photo := func(part: String) -> void:
+		if pictures:
+			await save(part)
+	match cooking.recipe.adds:
+		"beaten":
+			for spot in [Vector3(-0.2, 0, 0.1), Vector3(0.25, 0, 0.0), Vector3(0.0, 0, -0.2)]:
+				var at: Vector2 = cooking.camera.unproject_position(middle + spot)
+				touch(at, true)
+				touch(at, false)
+				await pause(0.7)
+			await photo.call("_5_poured")
+			while cooking.in_pot.any(func(piece: Node) -> bool: return piece.kind == "omelet" and piece.done < 0.4):
+				await pause(0.1)
+			await photo.call("_5_set")
+		"noodles":
+			while cooking.in_pot.any(func(piece: Node) -> bool: return piece.done < 0.45):
+				await pause(0.1)
+			await photo.call("_5_before")
+			var at: Vector2 = cooking.camera.unproject_position(middle)
+			touch(at, true)
+			touch(at, false)
+			await pause(0.8)
+			await photo.call("_5_noodles")
+		"batter":
+			for i in 3:
+				var at: Vector2 = cooking.camera.unproject_position(middle + Vector3(0.05, 0, 0.05))
+				touch(at, true)
+				await pause(0.9)
+				if i == 0:
+					await photo.call("_5_pour")
+				await pause([1.5, 1.9, 1.1][i])
+				touch(at, false)
+				var cake: Node = cooking.stove.pancake
+				for side in 2:
+					while cake.sides[cake.low] < [1.0, 1.15, 0.8][i]:
+						await pause(0.1)
+					if i == 0:
+						await photo.call("_5_side%d" % side)
+					flick(at)
+					await pause(0.3)
+					if i == 0:
+						await photo.call("_5_air%d" % side)
+					await pause(0.9)
+
+
+func flick(at: Vector2) -> void:
+	touch(at, true)
+	for i in range(1, 7):
+		var event := InputEventScreenDrag.new()
+		event.position = at + Vector2(0, -25.0 * i)
+		root.push_input(event, true)
+	touch(at + Vector2(0, -150), false)
 
 
 func pause(seconds: float) -> void:
@@ -943,15 +1000,22 @@ func _play(until: String) -> void:
 		"dough": [[0.95, 0.0], [0.62, 0.0], [0.30, 0.05], [-0.02, 0.0], [-0.34, 0.0], [-0.66, 0.0], [-0.95, 0.0]],
 		"tomato": [[0.30, 0.0], [0.14, 0.0], [-0.02, 0.0], [-0.18, 0.05]],
 		"cucumber": [[0.92, 0.0], [0.74, 0.0], [0.60, 0.05], [0.44, 0.0], [0.26, 0.0], [0.05, 0.12], [-0.15, 0.0], [-0.4, 0.0], [-0.6, 0.0]],
+		"scallion": [[1.22, 0.0], [1.06, 0.0], [0.90, 0.0], [0.74, 0.05], [0.58, 0.0], [0.40, 0.0], [0.20, 0.0], [0.0, 0.08], [-0.2, 0.0], [-0.45, 0.0]],
+		"strawberry": [[0.36, 0.0], [0.20, 0.0], [0.04, 0.0], [-0.12, 0.0], [-0.28, 0.0]],
+		"banana": [[0.70, 0.0], [0.52, 0.0], [0.34, 0.0], [0.16, 0.05], [-0.04, 0.0], [-0.26, 0.0], [-0.50, 0.0], [-0.74, 0.0]],
+		"naruto": [[0.74, 0.0], [0.58, 0.0], [0.42, 0.0], [0.24, 0.0], [0.06, 0.05], [-0.14, 0.0], [-0.36, 0.0]],
+		"boiled": [],
 	}
 	for kind in cooking.recipe.order:
 		var first := true
 		for line in cuts[kind]:
 			await swipe(Vector3(line[0] - line[1], 0.55, 1.25), Vector3(line[0] + line[1], 0.55, -0.35), "_2_knife_" + kind if first else "")
 			first = false
-		if kind not in ["carrot", "cucumber"]:
-			for z in [0.62, 0.20] if kind != "dough" else [0.78, 0.42, 0.06]:
-				await swipe(Vector3(2.6, 0.4, z), Vector3(-0.7, 0.4, z + 0.05))
+		if kind not in ["carrot", "cucumber", "scallion", "strawberry", "banana", "naruto"]:
+			for z in [0.42] if kind == "boiled" else [0.62, 0.20] if kind != "dough" else [0.78, 0.42, 0.06]:
+				# An egg is halved right through the middle, and that lies higher.
+				var high := 0.66 if kind == "boiled" else 0.4
+				await swipe(Vector3(2.6, high, z), Vector3(-0.7, high, z + 0.05 if kind != "boiled" else z))
 		await pause(0.8)
 		await save("_3_cut_" + kind)
 		cooking.send_to_pot()
@@ -972,7 +1036,9 @@ func _play(until: String) -> void:
 			touch(at, false)
 			await pause(0.5)
 		await save("_5_eggs")
-	for turn in 40:
+	if cooking.recipe.adds != "":
+		await add_things(true)
+	for turn in 40 if cooking.recipe.adds != "batter" else 0:
 		var angle := turn * 0.5
 		var middle: Vector3 = Vector3(0.75, cooking._level(), -1.95)
 		var at: Vector2 = cooking.camera.unproject_position(middle + Vector3(cos(angle), 0, sin(angle)) * 0.6)
@@ -984,7 +1050,7 @@ func _play(until: String) -> void:
 		await pause(0.1)
 	await save("_6_boil")
 	for i in 60:
-		if not cooking.recipe.heat or cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
+		if not cooking.recipe.heat or cooking.recipe.adds == "batter" or (cooking.eggs + cooking.in_pot).all(func(p: Node) -> bool: return p.done > 0.7):
 			break
 		await pause(0.5)
 	touch(Vector2.ZERO, false)
@@ -1002,7 +1068,11 @@ func _play(until: String) -> void:
 		await icon()
 		return
 	# As if this guest had been here before and did not like it.
+	if "stop" in only:
+		return
 	var who: String = cooking.Regulars.by_name(cooking.guest.guest)
+	if who == "":
+		who = "sofi"
 	cooking.Regulars.keep(who, {"found": false, "tried": {}, "last": {"even": 0.2, "raw": 0.8, "soft": 0.0, "spice": "", "grade": 0, "words": ""}})
 	cooking.add_spice(cooking.Regulars.secret(who))
 	RenderingServer.render_loop_enabled = true

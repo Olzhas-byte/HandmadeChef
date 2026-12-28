@@ -6,15 +6,17 @@ cd "$(dirname "$0")/.."
 
 version=4.8-stable
 templates_sha256=b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+app_sha256=dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
 home=~/godot
 
 if [ ! -f "$home/ios.zip" ]; then
   mkdir -p "$home"
   base="https://github.com/godotengine/godot/releases/download/$version"
   curl -fsSL --retry 3 -o "$home/templates.tpz" "$base/Godot_v${version}_export_templates.tpz" & templates=$!
-  curl -fsSL --retry 3 -o "$home/app.zip" "$base/Godot_v${version}_macos.universal.zip"
+  curl -fsSL --retry 3 -o "$home/app.zip" "$base/Godot_v${version}_macos.arm64.zip"
   wait "$templates"
   echo "$templates_sha256  $home/templates.tpz" | shasum -a 256 --check
+  echo "$app_sha256  $home/app.zip" | shasum -a 256 --check
   unzip -q "$home/app.zip" -d "$home"
   unzip -q -j "$home/templates.tpz" templates/version.txt templates/ios.zip -d "$home"
   rm "$home/templates.tpz" "$home/app.zip"

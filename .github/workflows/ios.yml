@@ -16,7 +16,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/godot
-          key: godot-ios-4.8-stable
+          key: godot-ios-4.8-stable-arm64
       - name: Make the Xcode project
         run: bash scripts/ios_project.sh
       - name: Compile for iPhone, unsigned

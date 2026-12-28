@@ -22,7 +22,9 @@ var _panel := PanelContainer.new()
 var _name := Label.new()
 var _words := Label.new()
 var _more := Label.new()
-var _row := HBoxContainer.new()
+var _row := GridContainer.new()
+## The answers stand in the middle of the screen and not at its foot.
+var _middle := false
 var _typing: Tween
 
 
@@ -52,13 +54,15 @@ func _ready() -> void:
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	column.add_child(_name)
+	_words.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(_words)
 	_panel.add_child(column)
 	_area.add_child(_panel)
 	_dress(_more, 24, Color("d8b98c"))
 	_more.text = "дальше"
 	_area.add_child(_more)
-	_row.add_theme_constant_override("separation", 24)
+	_row.add_theme_constant_override("h_separation", 24)
+	_row.add_theme_constant_override("v_separation", 20)
 	_area.add_child(_row)
 	_dark.color = Color(0.02, 0.012, 0.010, 0.0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,7 +106,7 @@ func _arrange() -> void:
 	_more.reset_size()
 	_more.position = _panel.position + _panel.size - _more.size - Vector2(26, 12)
 	_row.reset_size()
-	_row.position = Vector2((safe.size.x - _row.size.x) / 2, safe.size.y - _row.size.y - 4)
+	_row.position = Vector2((safe.size.x - _row.size.x) / 2, (safe.size.y - _row.size.y) / 2 if _middle else safe.size.y - _row.size.y - 4)
 	_big.position = Vector2(0, full.y / 2 - 90)
 	_big.size = Vector2(full.x, 100)
 	_small.position = Vector2(0, full.y / 2 + 22)
@@ -148,22 +152,31 @@ func say(who: String, words: String, stay := false) -> void:
 		hush()
 
 
-## Buttons instead of a line. Returns which one was pressed.
-func choose(options: Array) -> int:
+## Buttons instead of a line. Returns which one was pressed. More than four stand in rows; `closed` cannot be pressed.
+func choose(options: Array, closed: Array = []) -> int:
 	hush()
 	answers.clear()
 	for child in _row.get_children():
+		_row.remove_child(child)
 		child.queue_free()
+	_row.columns = 4 if options.size() > 4 else maxi(options.size(), 1)
+	_middle = options.size() > 4
 	for i in options.size():
 		var button := Button.new()
 		button.text = options[i]
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(340, 104)
 		button.add_theme_font_size_override("font_size", 34)
-		for state in ["normal", "hover", "pressed"]:
+		if _middle:
+			button.add_theme_font_size_override("font_size", 27)
+			button.custom_minimum_size = Vector2(370, 124)
+		if i in closed:
+			button.disabled = true
+			button.modulate.a = 0.62
+		for state in ["normal", "hover", "pressed", "disabled"]:
 			var box := Interface._glass(34, Interface.GOLD if options.size() == 1 else Interface.LINE, Color("5a3410") if state == "pressed" else Interface.GLASS, 3)
 			button.add_theme_stylebox_override(state, box)
-		for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
 			button.add_theme_color_override(state, Interface.CREAM)
 		button.pressed.connect(func() -> void:
 			sound.play(Sound.TAP, -6.0)

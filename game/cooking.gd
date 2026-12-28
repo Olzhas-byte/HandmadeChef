@@ -240,6 +240,8 @@ func start_order(id: String, from: Dictionary, count: int) -> void:
 
 func _take(id: String, from: Dictionary) -> void:
 	recipe = Recipes.find(id)
+	if from.has("on"):
+		recipe.dish = from.on
 	heavy = Progress.heavy(recipe.ware)
 	_set_vessel()
 	_freshen(fresh)
@@ -1131,6 +1133,7 @@ func _make_dish() -> void:
 	# Pale food is served on dark dishes, or it would get lost.
 	var china := Shapes.paint(recipe.china, 0.12)
 	var rim := Shapes.paint(recipe.rim, 0.2)
+	bowl.set_meta("deep", recipe.dish == "bowl")
 	if recipe.dish == "bowl":
 		var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.48, 0), Vector2(0.54, 0.06), Vector2(0.84, 0.24), Vector2(1.03, 0.58), Vector2(1.06, 0.62), Vector2(1.03, 0.645),
 			Vector2(0.985, 0.60), Vector2(0.80, 0.27), Vector2(0.4, 0.10), Vector2(0, 0.09)]
@@ -1149,6 +1152,7 @@ func _make_dish() -> void:
 		return
 	var broth := _fill(bowl.position + Vector3(0, BROTH_LEVEL, 0), 0.945, bowl)
 	broth.material_override.set_shader_parameter("beet", _redness())
+	bowl.set_meta("broth", broth)
 
 
 ## A nest of spaghetti with sauce on top. Three strands are wound by hand, the rest are their copies.
@@ -1209,6 +1213,7 @@ func _garnish(at: Vector2) -> void:
 			dollop.add_child(part)
 		var curl: Array[Vector3] = [Vector3(0.05, 0.13, 0.03), Vector3(-0.03, 0.17, 0.05), Vector3(-0.05, 0.20, -0.02), Vector3(0.02, 0.235, -0.04)]
 		dollop.add_child(Shapes.rope(curl, 0.055, cream, 0.006))
+		bowl.set_meta("cream", bowl.get_meta("cream", []) + [dollop])
 		dollop.position = Vector3(flat.x, _top_at(flat) + 0.02, flat.y)
 		dollop.scale = Vector3.ONE * 0.1
 		bowl.add_child(dollop)
@@ -1299,6 +1304,8 @@ func _set_aside() -> void:
 		body.set_meta("centre", piece.centre)
 		body.set_meta("why", why)
 		body.set_meta("kind", piece.kind)
+		body.set_meta("thick", piece.thick())
+		body.set_meta("size", piece.volume)
 		if why != "":
 			reasons.append(why)
 		still.append(body)

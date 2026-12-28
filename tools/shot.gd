@@ -201,11 +201,16 @@ func _knives() -> void:
 func _night(night: Node) -> void:
 	var talk: Node = night.talk
 	if "walk" in only:
-		await _walk(night, "emma" if "emma" in only else "thomas")
+		var who := Array(only).filter(func(word: String) -> bool: return night.counter.Looks.GUESTS.has(word))
+		await _walk(night, who[0] if who.size() else "thomas")
 		return
 	if "emma" in only:
 		await _emma(night, talk)
 		return
+	for one in night.Story.NIGHTS:
+		if one.id in only and one.id != "thomas":
+			await _visit(night, talk, one.id)
+			return
 	await save("_n0_menu")
 	night.begin("thomas")
 	while night.scene != "hello" or talk._dark.color.a > 0.9:
@@ -341,6 +346,116 @@ func _walk(night: Node, who: String) -> void:
 	for i in 15:
 		await pause(every)
 		await save("_w_%s_%s_%02d" % [who, "out" if leaving else "in", i])
+
+
+## Any of the later nights. The word "seat" stops as soon as the guest sits, "other" gives the second answer everywhere.
+func _visit(night: Node, talk: Node, id: String) -> void:
+	var pick := 1 if "other" in only else 0
+	var name := "_v_%s_" % id
+	var short := "seat" in only
+	only = []
+	# Nothing is drawn but the pictures, see save().
+	RenderingServer.render_loop_enabled = false
+	if "menu" in Array(OS.get_cmdline_user_args()[-1].split(",")):
+		night.Story.remember({"asked": true})
+		Progress.pretend = 6
+		night.begin()
+		await _line(talk)
+		await pause(0.5)
+		await save(name + "00_menu")
+		return
+	night.begin(id)
+	await _line(talk)
+	await pause(1.6)
+	await save(name + "01_seat")
+	if short:
+		return
+	while talk.answers.is_empty():
+		await _next(talk)
+	talk.answers[pick].pressed.emit()
+	await _next(talk)
+	while night.scene != "cook" or talk._dark.color.a > 0.1:
+		await process_frame
+	for kind in cooking.recipe.order:
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for i in 4:
+			for piece in cooking.pieces.duplicate():
+				var x := lerpf(ends.x, ends.y, (i + 1) / 5.0)
+				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x + 0.02 * i, 0.5, -0.6))
+		for piece in cooking.pieces.duplicate():
+			cooking.cut(piece, Vector3(2.6, 0.5, 0.42), Vector3(-1.6, 0.5, 0.42))
+		cooking.send_to_pot()
+		while cooking.phase == cooking.Phase.DROP:
+			await process_frame
+	await pause(0.8)
+	if cooking.recipe.eggs:
+		var pan := Vector3(cooking.Kitchen.POT_AT.x, cooking.Kitchen.PAN_FLOOR, cooking.Kitchen.POT_AT.z)
+		for x: float in [-0.45, 0.45]:
+			cooking._break_egg(cooking.camera.unproject_position(pan + Vector3(x, 0, 0)))
+			await pause(0.6)
+	for step in 10:
+		for piece in cooking.in_pot:
+			piece.cook(0.1)
+		await pause(0.1)
+	for piece in cooking.in_pot:
+		piece.done = 1.0
+	for egg in cooking.eggs:
+		egg.cook(1.05 - egg.done)
+	cooking.serve()
+	while night.scene != "serve":
+		await pause(3.4)
+		for spot in [Vector3(0.25, 0.7, 0.35), Vector3(0.7, 0.7, 0.6)]:
+			var at: Vector2 = cooking.camera.unproject_position(spot)
+			touch(at, true)
+			touch(at, false)
+			await pause(0.3)
+		if name.ends_with("02_"):
+			break
+		cooking.praise()
+		await process_frame
+		if cooking.phase == cooking.Phase.AWAY:
+			break
+	while night.scene != "eat":
+		if talk.waiting:
+			await _next(talk)
+		await process_frame
+	await pause(0.3)
+	await save(name + "02_served")
+	var last := ""
+	var count := 0
+	var photographed := false
+	# From here on a picture of every line that is said, and one now and then between them.
+	for i in 400:
+		if night.scene == "plates" and not photographed:
+			# The night takes its photo of the plate here and waits for a drawn frame.
+			photographed = true
+			await pause(1.5)
+			RenderingServer.render_loop_enabled = true
+			await _line(talk)
+			RenderingServer.render_loop_enabled = false
+		if talk.answers.size():
+			RenderingServer.render_loop_enabled = false
+			await pause(0.5)
+			await save("%s1%02d_choice" % [name, count])
+			count += 1
+			var end: bool = talk.answers.size() == 1
+			talk.answers[mini(pick, talk.answers.size() - 1)].pressed.emit()
+			if end:
+				break
+		elif talk.waiting and talk._words.text != last:
+			last = talk._words.text
+			await pause(1.8)
+			RenderingServer.render_loop_enabled = false
+			await save("%s1%02d_%s" % [name, count, night.scene])
+			count += 1
+			await _next(talk)
+		else:
+			await pause(0.35)
+			if i % 14 == 13:
+				RenderingServer.render_loop_enabled = false
+				await save("%s1%02d_%s" % [name, count, night.scene])
+				count += 1
+	RenderingServer.render_loop_enabled = true
 
 
 ## The second night. The word "onion" forgets what she has said about it, "wake" does not let her sleep.

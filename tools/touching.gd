@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays with a pretend finger and looks at every moment whether something goes through something, see touch.gd.
-## godot --headless --fixed-fps 60 --path . --script res://tools/touching.gd -- <vegetables to cut | dishes to cook | thomas | emma>
+## godot --headless --fixed-fps 60 --path . --script res://tools/touching.gd -- <vegetables to cut | dishes to cook | guests>
 
 const Touch := preload("res://tools/touch.gd")
 const Recipes := preload("res://game/recipes.gd")
@@ -30,8 +30,9 @@ func _initialize() -> void:
 	load("res://game/progress.gd").pretend = 10
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args[0] in ["thomas", "emma"]:
-		await guest(args[0])
+	if load("res://game/looks.gd").GUESTS.has(args[0]):
+		for who in args:
+			await guest(who)
 	elif Recipes.ALL.any(func(dish: Dictionary) -> bool: return dish.id == args[0]):
 		for dish in args:
 			await cook(dish)
@@ -119,7 +120,12 @@ func guest(who: String) -> void:
 			plate.add_child(bit)
 			pieces.append(bit)
 		plate.set_meta("pieces", pieces)
-		plate.set_meta("sauce", Node3D.new())
+		if who in ["leo", "oscar", "aya"]:
+			plate.set_meta("deep", true)
+			for bit: Node3D in pieces:
+				bit.position = Vector3(bit.position.x * 0.8, 0.45, bit.position.z * 0.8)
+		else:
+			plate.set_meta("sauce", Node3D.new())
 		state.now = "serve"
 		bar.serve(plate, 0)
 		await create_timer(1.2).timeout
@@ -132,8 +138,18 @@ func guest(who: String) -> void:
 			state.now = "wake"
 			bar.wake()
 			await create_timer(0.8).timeout
+		if who == "leo":
+			state.now = "drum"
+			bar.drum()
+			await create_timer(4.0).timeout
+		if who == "sofi":
+			state.now = "arrange"
+			await bar.arrange(pieces.slice(9), [Vector3(-0.5, 0, 0.14), Vector3(0.5, 0, 0.14), Vector3(0.1, 0, 0.63)])
+		if who == "nora":
+			state.now = "write"
+			await bar.write_more()
 		state.now = "lay fork"
-		await bar.lay_fork()
+		await bar.lay_fork(who in ["sofi", "nora"])
 		await create_timer(0.8).timeout
 		state.now = "leave"
 		await bar.leave()
@@ -145,3 +161,4 @@ func guest(who: String) -> void:
 		count += 1
 		if count % 3 == 0 and bar.guest.visible:
 			touch_.counter(bar, state.now)
+	bar.free()

@@ -5,6 +5,7 @@ extends RefCounted
 const Produce := preload("res://game/produce.gd")
 const Hands := preload("res://game/hands.gd")
 const Kitchen := preload("res://game/kitchen.gd")
+const Counter := preload("res://game/counter.gd")
 
 const DEEPEST := 0.02
 
@@ -106,10 +107,13 @@ func counter(bar: Node3D, when: String) -> void:
 				note(name + " / counter", minf(minf(-p.y, p.y + 0.42), p.z + 2.50), [when, p])
 			note(name + " / glass", in_drum(p, Vector3(-4.95, 0, -1.30), 0.48, 1.29), [when, p])
 			for i in 2:
-				note(name + " / salt", in_drum(p, Vector3(1.55 + i * 0.48, 0, -1.75 + i * 0.10), 0.18, 0.65), [when, p])
+				note(name + " / salt", in_drum(p, bar._look.salt + Vector3(i * 0.48, 0, i * 0.10), 0.18, 0.65), [when, p])
 			for plate: Node3D in bar.plates:
-				note(name + " / plate", in_dish(plate.transform.affine_inverse() * p), [when, p])
+				note(name + " / plate", in_dish(plate.transform.affine_inverse() * p, plate.get_meta("deep", false)), [when, p])
 			var q: Vector3 = bar.belongings.transform.affine_inverse() * p
+			if bar.belongings.visible and bar._carry == 0.0:
+				for solid: Array in bar.belongings.get_meta("solid", []):
+					note("%s / thing at %.1f" % [name, solid[0].x], in_box(q, solid[0], solid[1], solid[2]), [when, p])
 			if bar.belongings.visible and who == "thomas":
 				# Crown and brim of the hat.
 				note(name + " / hat", maxf(minf(1.0 - Vector2(q.x / 1.1, q.z / 0.92).length(), 1.15 - q.y), minf(1.6 - Vector2(q.x, q.z).length(), minf(0.13 - q.y, q.y))) if q.y > 0.0 else -1.0, [when, p])
@@ -124,11 +128,11 @@ func counter(bar: Node3D, when: String) -> void:
 	note(who + " left / right", 0.06 - sqrt(near), [when])
 	if bar._fork_hand.visible:
 		var held: Transform3D = body * bar._fork_hand.transform
-		for local: Vector3 in [bar.TINES, bar.TINES + Vector3(0.09, 0, 0), bar.TINES - Vector3(0.09, 0, 0), bar.TINES * 0.6]:
+		for local: Vector3 in [bar.tip, bar.tip + Vector3(0.09, 0, 0), bar.tip - Vector3(0.09, 0, 0), bar.tip * 0.6]:
 			var p := held * local
 			note(who + " fork / counter", -p.y, [when, p])
 			for plate: Node3D in bar.plates:
-				note(who + " fork / plate", in_dish(plate.transform.affine_inverse() * p), [when, p])
+				note(who + " fork / plate", in_dish(plate.transform.affine_inverse() * p, plate.get_meta("deep", false)), [when, p])
 
 
 ## Pieces that lie in a pot or on a dish: how deep any two are inside each other, as the physics itself sees it.
@@ -148,8 +152,14 @@ func pieces(all: Array) -> Array:
 
 
 ## A plate rises towards its rim.
-static func in_dish(p: Vector3) -> float:
+static func in_dish(p: Vector3, deep := false) -> float:
 	var far := Vector2(p.x, p.z).length()
+	if deep:
+		# The wall of a bowl is thin: outside, inside, and the bottom.
+		if far > 1.06 or p.y < 0.0 or p.y > 0.64:
+			return -1.0
+		var inner := Counter._bowl_at(maxf(p.y, 0.10)) if p.y > 0.10 else 0.0
+		return minf(far - inner, minf(inner + 0.10 - far, 0.62 - p.y)) if p.y > 0.10 else minf(0.10 - p.y, 0.5 - far)
 	if far > 1.24 or p.y < -0.1:
 		return -1.0
 	var top := 0.07 if far < 0.86 else lerpf(0.085, 0.21, (far - 0.86) / 0.38)

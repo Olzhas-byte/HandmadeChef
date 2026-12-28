@@ -29,6 +29,7 @@ func _ready() -> void:
 	counter.position = AWAY
 	counter.visible = false
 	kitchen.add_child.call_deferred(counter)
+	counter.tapped.connect(func() -> void: cooking.sound.play(Sound.THUD, -16.0))
 	talk.sound = cooking.sound
 	add_child(talk)
 
@@ -40,19 +41,30 @@ func begin(who := "") -> void:
 	running = true
 	cooking.leave_kitchen()
 	if who == "":
-		var nights := Progress.nights(Story.seen())
-		var names := nights.map(func(one: String) -> String: return {"emma": "Эмма, врач", "thomas": "Томас, постоянный гость"}[one])
-		var which: int = await talk.choose(names + ["Назад"])
-		if which >= nights.size():
+		var seen := Story.seen()
+		var names := []
+		var closed := []
+		for one in Story.NIGHTS:
+			var missing := Progress.missing(one, seen)
+			names.append("%s\n%s" % [one.who, missing if missing else "ещё раз" if one.id in seen else "ждёт сегодня"])
+			if missing:
+				closed.append(names.size() - 1)
+		var which: int = await talk.choose(names + ["Назад"], closed)
+		if which >= names.size():
 			running = false
 			cooking.restart()
 			over.emit()
 			return
-		who = nights[which]
-	if who == "emma":
-		await _emma()
-	else:
-		await _thomas()
+		who = Story.NIGHTS[which].id
+	match who:
+		"emma":
+			await _emma()
+		"thomas":
+			await _thomas()
+		"thomas2":
+			await _thomas_again()
+		_:
+			await _visit(who)
 	scene = ""
 	running = false
 	await talk.light()
@@ -143,10 +155,216 @@ func _emma() -> void:
 	await _wait(1.7)
 	await _take_photo()
 	await talk.say("", Story.half_left(reasons))
-	counter.see(cooking.camera, "badge", 1.8)
+	counter.see(cooking.camera, "behind", 1.8)
 	await _wait(1.9)
 	await talk.say("", story.forgot)
 	await _close("emma", story, opinion)
+
+
+## The nights of the others: the same evening, and in the middle of it something that only this guest does.
+func _visit(id: String) -> void:
+	var one: Dictionary = Story.night(id)
+	var story: Dictionary = one.story
+	var memory := Story.memory()
+	var asked := await _arrive(one.look, story)
+	await talk.say(story.guest, story.answer[asked])
+	var served: Array = await _cook(story, 1)
+	await _serve_first(served)
+
+	scene = "eat"
+	var opinion: Dictionary = served[0].opinion
+	var reasons: Array = served[0].reasons
+	var thick: Array = served[0].node.get_meta("pieces").map(func(node: Node3D) -> float: return node.get_meta("thick"))
+	var keep := _kept(id, served[0].node)
+	if id == "oscar":
+		counter.stand_outside()
+	var done := _start_eating(1.0, false, keep)
+	await _wait(2.4)
+	if id == "emma2":
+		var again: bool = "hated" in reasons and memory.get("onion", false)
+		await talk.say(story.guest, "Опять лук. Ничего. Мои пациенты тоже не с первого раза запоминают." if again else
+			"А я сегодня про лук ни слова не сказала. И его нет." if not "hated" in reasons else Story.emma_says(opinion, reasons, served[0].eggs))
+	else:
+		await talk.say(story.guest, Story.tastes(id, opinion, reasons, served[0].eggs, thick))
+	await _until(done)
+
+	scene = "moment"
+	var picked := 0
+	match id:
+		"sofi":
+			await talk.say(story.guest, story.wait)
+			counter.see(cooking.camera, "first", 1.6)
+			await counter.arrange(keep, PLAN.slice(0, PLAN.size() - 1))
+			await talk.say(story.guest, story.plan)
+			picked = await talk.choose(story.choice)
+			await talk.say(story.guest, story.after_choice[picked])
+			if picked == 0 and keep.size():
+				# She takes a seat at the counter.
+				await counter.arrange([keep[-1]], [PLAN[-1]])
+		"mei", "aya", "emma2":
+			cooking.sound.play(Sound.PHONE, -4.0)
+			cooking.sound.buzz(300)
+			counter.ring()
+			await _wait(0.8)
+			await talk.say(story.guest, story.ring)
+			picked = await talk.choose(story.choice)
+			await talk.say(story.guest, story.after_choice[picked])
+			if id == "mei" and picked == 0:
+				await talk.say(story.guest, story.big if keep.size() and keep[0].get_meta("thick") > 0.32 else story.small)
+		"leo":
+			await talk.say(story.guest, story.song)
+			counter.drum()
+			await _wait(3.2)
+			picked = await talk.choose(story.choice)
+			if picked == 0:
+				cooking.sound.rain(0.35)
+				cooking.sound.play(Sound.GUITAR, -5.0)
+				counter.see(cooking.camera, "street", 3.0)
+				await _wait(1.6)
+				await talk.say("", story.music)
+				await _wait(0.6)
+				counter.see(cooking.camera, "guest", 2.4)
+				await _wait(1.6)
+				cooking.sound.rain(0.8)
+			await talk.say(story.guest, story.after_choice[picked])
+		"nora":
+			counter.record(true)
+			cooking.sound.rain(1.0)
+			await talk.say("", story.record)
+			picked = await talk.choose(story.choice)
+			await talk.say(story.guest, story.after_choice[picked])
+			counter.record(false)
+			counter.write_more()
+			await talk.say("", story.writes)
+		"oscar":
+			counter.see(cooking.camera, "outside", 1.8)
+			await _wait(1.5)
+			await talk.say("", story.outside)
+			picked = await talk.choose(story.choice)
+			if picked == 0:
+				counter.nod()
+				await _wait(1.2)
+			counter.see(cooking.camera, "guest", 1.6)
+			await _wait(1.0)
+			await talk.say(story.guest, story.after_choice[picked])
+			counter.go_away()
+			await talk.say("", story.leaves)
+	Story.remember({id: picked})
+	if id == "aya":
+		var eaten := counter.eaten
+		await talk.say(story.guest, Story.counted(eaten, await counter.pack(keep)))
+	if id == "sofi":
+		counter.see(cooking.camera, "guest", 1.6)
+	await counter.lay_fork(id in ["sofi", "nora"])
+	if id == "emma2" and "hated" in reasons:
+		story = story.duplicate()
+		story.bye = [story.onion_bye] + story.bye.slice(1)
+	await _goodbye(story)
+
+	scene = "plates"
+	counter.see(cooking.camera, "first", 1.6)
+	await _wait(1.7)
+	await _take_photo()
+	var left: Variant = story.get("plates", "")
+	if id == "sofi":
+		left = left[1 if picked == 0 else 0]
+	elif id == "emma2":
+		left = left[1 if "hated" in reasons else 0]
+	elif id == "oscar" or (id == "leo" and reasons.size()):
+		left = Story.leftovers(reasons)
+	await talk.say("", left)
+	if id == "oscar":
+		counter.see(cooking.camera, "window", 2.2)
+		await _wait(2.3)
+		await talk.say("", story.window)
+	elif counter.behind:
+		counter.see(cooking.camera, "behind", 1.8)
+		await _wait(1.9)
+		await talk.say("", story.behind[picked] if story.behind is Array else story.behind)
+	await _close(id, story, opinion)
+
+
+## Sofi's kitchen, seen from above: three pieces are the counter, two the stove, one the cook, and one, if she likes, herself.
+const PLAN := [Vector3(-0.50, 0, 0.14), Vector3(0.0, 0, 0.17), Vector3(0.50, 0, 0.14), Vector3(-0.27, 0, -0.66), Vector3(0.27, 0, -0.67), Vector3(0.0, 0, -0.25), Vector3(0.10, 0, 0.63)]
+
+
+## Pieces that this guest leaves on the plate on purpose.
+func _kept(id: String, plate: Node3D) -> Array:
+	var good: Array = plate.get_meta("pieces").filter(func(node: Node3D) -> bool: return node.get_meta("why") == "")
+	good.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.get_meta("thick") > b.get_meta("thick"))
+	match id:
+		"sofi":
+			# The smallest of every kind, so that they lie apart: the counter is of one kind, the stove of another.
+			good.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.get_meta("size") < b.get_meta("size"))
+			var kinds := {}
+			for node: Node3D in good:
+				kinds.get_or_add(node.get_meta("kind"), []).append(node)
+			var ways := kinds.values()
+			ways.sort_custom(func(a: Array, b: Array) -> bool: return a.size() > b.size())
+			var plan := []
+			for i in 3:
+				var from: Array = ways[mini(i, ways.size() - 1)] if ways.size() else []
+				for node: Node3D in from.filter(func(one: Node3D) -> bool: return not one in plan).slice(0, 3 - i):
+					plan.append(node)
+			return plan
+		"mei":
+			# Big ones are no fault for her: that is how they cut at home.
+			var red: Array = plate.get_meta("pieces").filter(func(node: Node3D) -> bool: return node.get_meta("kind") == "tomato")
+			red.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.get_meta("size") > b.get_meta("size"))
+			return red.slice(0, 1)
+		"aya":
+			return good.slice(0, 1)
+	return []
+
+
+## Thomas for the second time: the cook sits down.
+func _thomas_again() -> void:
+	var story: Dictionary = Story.THOMAS_AGAIN
+	var known: Dictionary = story.duplicate()
+	known.hello = story.hello + [story.remembers[0 if Story.memory().get("asked", false) else 1], story.order]
+	var asked := await _arrive("thomas", known)
+	await talk.say(story.guest, story.answer[asked])
+	var served: Array = await _cook(story, 2)
+	await _serve_first(served)
+	counter.point_beside()
+	await talk.say(story.guest, story.beside)
+	cooking.sound.play(Sound.PLATE, -5.0)
+	counter.serve(served[1].node, 1)
+	await _wait(1.0)
+
+	scene = "eat"
+	var opinion: Dictionary = served[0].opinion
+	var reasons: Array = served[0].reasons
+	var done := _start_eating(1.0, true)
+	await _wait(2.4)
+	await talk.say(story.guest, Story.verdict(opinion, reasons))
+	await _until(done)
+
+	scene = "moment"
+	counter.point_beside()
+	await talk.say(story.guest, story.cold)
+	var picked: int = await talk.choose(story.choice)
+	Story.remember({"sat": picked == 0})
+	if picked == 0:
+		await talk.dark(1.2)
+		counter.empty_second()
+		counter.cool(0.1)
+		await talk.chapter(story.sat, "", 1.4)
+		await talk.light(1.4)
+		await _wait(0.6)
+	await talk.say(story.guest, story.after_choice[picked])
+	await _goodbye(story)
+
+	scene = "plates"
+	counter.see(cooking.camera, "first", 1.6)
+	await _wait(1.7)
+	await talk.say("", Story.leftovers(reasons))
+	counter.see(cooking.camera, "second", 2.0)
+	await _wait(2.1)
+	await _take_photo()
+	await talk.say("", story.second[picked])
+	counter.see(cooking.camera, "guest", 2.2)
+	await _close("thomas2", story, opinion)
 
 
 # --- What every night has -----------------------------------------------------------------------
@@ -167,6 +385,8 @@ func _arrive(who: String, story: Dictionary) -> int:
 	cooking.sound.play(Sound.BELL, -4.0)
 	await _wait(0.35)
 	await counter.come()
+	if story.has("opens"):
+		await talk.say("", story.opens)
 	for line in story.hello:
 		await talk.say(story.guest, line)
 	return await talk.choose(story.ask)
@@ -177,7 +397,7 @@ func _cook(story: Dictionary, portions: int) -> Array:
 	_move(false)
 	cooking.sound.rain(0.30)
 	scene = "cook"
-	cooking.start_order(story.dish, {"guest": story.guest, "wish": "any", "slip": story.slip, "hates": story.get("hates", []), "choosy": story.has("hates")}, portions)
+	cooking.start_order(story.dish, {"guest": story.guest, "wish": "any", "slip": story.slip, "hates": story.get("hates", []), "choosy": story.has("hates")}.merged({"on": story.on} if story.has("on") else {}), portions)
 	await talk.light()
 	return await cooking.plated
 
@@ -196,10 +416,10 @@ func _serve_first(served: Array) -> void:
 
 
 ## Eating goes on while they talk. The answer is a list with one value: whether it is over.
-func _start_eating(appetite: float, to_the_end: bool) -> Array:
+func _start_eating(appetite: float, to_the_end: bool, keep: Array = []) -> Array:
 	var done := [false]
 	var eating := func() -> void:
-		await counter.eat(appetite)
+		await counter.eat(appetite, keep)
 		if to_the_end:
 			await counter.lay_fork()
 		counter.bitten.disconnect(_clink)
@@ -241,7 +461,8 @@ func _close(who: String, story: Dictionary, opinion: Dictionary) -> void:
 
 
 func _clink() -> void:
-	cooking.sound.play(Sound.FORK, -14.0)
+	if counter.who != "aya":
+		cooking.sound.play(Sound.FORK, -14.0)
 
 
 func _wait(seconds: float) -> void:

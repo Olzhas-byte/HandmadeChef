@@ -22,11 +22,18 @@ test.gd board
 test.gd walk
 test.gd thomas
 test.gd emma
+test.gd mei leo
+test.gd sofi nora
+test.gd oscar emma2
+test.gd thomas2 aya
 touching.gd carrot dough
 touching.gd cucumber beet cabbage
 touching.gd potato onion tomato
 touching.gd thomas
 touching.gd emma
+touching.gd sofi mei
+touching.gd leo nora
+touching.gd oscar aya
 touching.gd borscht soup
 touching.gd salad eggs
 touching.gd pasta baursak

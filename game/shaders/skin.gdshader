@@ -5,6 +5,8 @@ uniform float shine = 0.16;
 uniform vec3 young = vec3(0.90, 0.585, 0.465);
 uniform vec3 old = vec3(0.74, 0.50, 0.375);
 uniform float age = 0.0; // 1: thin old skin with spots and more lines
+uniform vec3 nail = vec3(1.0, 0.66, 0.56);
+uniform vec4 polish : source_color = vec4(0.0); // of the nails; alpha 0: none
 varying vec3 spot;
 
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -29,8 +31,9 @@ void fragment() {
 	float s = (UV.x - 0.5) / 4.0;
 	float fold = exp(-pow(s / 0.0045, 2.0)) * UV.y;
 	colour *= mix(vec3(1.0), vec3(0.80, 0.58, 0.52), fold * mix(0.25, 0.8, age));
-	colour = mix(colour, mix(vec3(1.0, 0.66, 0.56), colour, age * 0.5), plate);
-	colour = mix(colour, vec3(1.0, 0.90, 0.84), plate * smoothstep(0.93, 0.95, UV2.y + 0.05 * across * across));
+	colour = mix(colour, mix(nail, colour, age * 0.5), plate);
+	colour = mix(colour, nail * vec3(1.0, 1.36, 1.5), plate * smoothstep(0.93, 0.95, UV2.y + 0.05 * across * across));
+	colour = mix(colour, polish.rgb, plate * polish.a);
 	colour *= mix(vec3(1.0), vec3(0.90, 0.74, 0.70), rim);
 	ALBEDO = colour;
 	ROUGHNESS = mix(0.9, 0.6, plate);

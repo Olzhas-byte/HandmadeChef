@@ -5,24 +5,59 @@ extends RefCounted
 const Shapes := preload("res://game/shapes.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
+const Wear := preload("res://game/wear.gd")
 const Letters := preload("res://game/fonts/Nunito-ExtraBold.ttf")
 
 ## `size` is that of the hands, `broad` that of the shoulders, `age` is for the skin. `places`: how many are laid.
+## `skin`: its colour in linear light, `polish`: of the nails. `tool`: what the guest eats with. `wear`: clothes, see wear.gd; `cuff` shows under the sleeve.
+## `left_early`: what stays behind has lain there from the beginning. `brim`: a hat is seen through the wet glass.
 ## `grip`, `grip_turn`: the left hand on the things it lays down, in the guest's own space; `in_hand`: they are seen on the way; `hold`: where the wrist is then; `walk`: seconds from the door.
 const GUESTS := {
 	"thomas": {"rest": preload("res://game/models/thomas_left_hand.res"), "fork": preload("res://game/models/thomas_right_hand.res"), "street": preload("res://game/textures/street.webp"),
-		"size": 1.0, "broad": 1.0, "age": 1.0, "ring": true, "coat": Color("2a303c"), "places": 2,
+		"size": 1.0, "broad": 1.0, "age": 1.0, "ring": Color("e0a94a"), "coat": Color("2a303c"), "places": 2, "brim": true,
 		"grip": Vector3(-5.85, 1.22, -0.72), "grip_turn": 0.62, "in_hand": true, "hold": Vector3(-2.5, 0.95, 1.15), "walk": 3.3},
 	"emma": {"rest": preload("res://game/models/emma_left_hand.res"), "fork": preload("res://game/models/emma_right_hand.res"), "street": preload("res://game/textures/hospital.webp"),
-		"size": 0.88, "broad": 0.84, "age": 0.0, "ring": false, "coat": Color("85704f"), "places": 1,
+		"size": 0.88, "broad": 0.84, "age": 0.0, "coat": Color("85704f"), "soft": true, "places": 1, "left_early": true,
 		"grip": Vector3(-4.65, 0.12, -2.20), "grip_turn": 0.42, "in_hand": false, "walk": 2.9},
+	"emma2": {"like": "emma", "coat": Color("c08a2c"), "wear": {"shirt": Color("c08a2c"), "knit": true, "legs": Color("39465e")}, "grip": Vector3(-4.33, 0.13, -2.05)},
+	"sofi": {"like": "emma", "street": preload("res://game/textures/dark.webp"), "size": 0.90, "skin": Vector3(0.93, 0.64, 0.53), "polish": Color("2a2c38"), "soft": false, "coat": Color("d9d2c4"), "cuff": Color("ebe5da"),
+		"wear": {"shirt": Color("2b2d36"), "over": Color("d9d2c4"), "lapel": Color("ebe5da"), "legs": Color("3b4660")}, "extra": "pendant", "grip": Vector3(-4.43, 0.14, -1.95)},
+	"mei": {"like": "emma", "street": preload("res://game/textures/campus.webp"), "size": 0.84, "broad": 0.80, "skin": Vector3(0.91, 0.62, 0.46), "polish": Color("e58aa6"), "coat": Color("8a7cc4"),
+		"wear": {"shirt": Color("8a7cc4"), "legs": Color("2f3340")}, "extra": "hoodie", "grip": Vector3(-4.13, 0.14, -1.95), "left_early": false, "walk": 2.7},
+	"leo": {"like": "thomas", "street": preload("res://game/textures/station.webp"), "rest": preload("res://game/models/leo_left_hand.res"), "fork": preload("res://game/models/leo_right_hand.res"), "age": 0.0, "broad": 0.94, "skin": Vector3(0.36, 0.175, 0.105), "nail": Vector3(0.66, 0.40, 0.31), "ring": Color("cfd3da"),
+		"coat": Color("45628a"), "cuff": Color("d98a35"), "wear": {"shirt": Color("d98a35"), "over": Color("45628a"), "lapel": Color("5a7aa6"), "legs": Color("23252c")}, "extra": "guitar", "tool": "spoon", "places": 1, "brim": false,
+		"grip": Vector3(-4.28, 0.58, -1.75), "grip_turn": 0.42, "in_hand": false, "walk": 3.0},
+	"nora": {"like": "emma", "street": preload("res://game/textures/tower.webp"), "size": 0.89, "broad": 0.86, "skin": Vector3(0.74, 0.44, 0.31), "polish": Color("8a1a30"), "soft": false, "coat": Color("7a2438"), "cuff": Color("23222a"),
+		"wear": {"shirt": Color("23222a"), "over": Color("7a2438"), "lapel": Color("8f2f45"), "legs": Color("23222a")}, "extra": "turtle", "salt": Vector3(4.25, 0, -2.10), "grip": Vector3(-4.23, 0.14, -1.95), "left_early": false, "walk": 3.0},
+	"oscar": {"like": "thomas", "street": preload("res://game/textures/taxi.webp"), "rest": preload("res://game/models/oscar_left_hand.res"), "fork": preload("res://game/models/oscar_right_hand.res"), "size": 1.06, "broad": 1.06, "age": 0.35, "skin": Vector3(0.84, 0.50, 0.38),
+		"coat": Color("5a3524"), "cuff": Color("3a4a44"), "wear": {"shirt": Color("7d8f86"), "over": Color("5a3524"), "lapel": Color("6d4430"), "legs": Color("2b3140"), "belly": 0.30}, "tool": "spoon", "places": 1, "brim": false, "ring": null,
+		"grip": Vector3(-4.08, 0.56, -1.75), "grip_turn": 0.42, "in_hand": false, "walk": 3.4},
+	"aya": {"like": "emma", "street": preload("res://game/textures/hill.webp"), "fork": preload("res://game/models/aya_right_hand.res"), "size": 0.86, "skin": Vector3(0.74, 0.43, 0.285), "polish": Color("f2c230"), "soft": false, "coat": Color("1b8f88"), "cuff": Color("22262c"),
+		"wear": {"shirt": Color("22262c"), "over": Color("1b8f88"), "edge": Color("22262c"), "open": 0.0, "stripe": Color("f3f0dc"), "legs": Color("22262c")}, "tool": "hand", "grip": Vector3(-4.16, 1.08, -1.75), "left_early": false, "walk": 2.4},
 }
+
+
+## Everything about a guest, with what is taken over from another one filled in.
+static func of(who: String) -> Dictionary:
+	var look: Dictionary = GUESTS[who]
+	var whole := {"skin": Vector3(0.90, 0.585, 0.465), "polish": null, "nail": Vector3(1.0, 0.66, 0.56), "ring": null, "tool": "fork", "soft": false, "brim": false, "left_early": false, "salt": Vector3(1.55, 0, -1.75), "cuff": Color("a39c90")}
+	if look.has("like"):
+		whole.merge(of(look.like), true)
+		# The hands of the later guests go where the salt stood.
+		whole.salt = Vector3(4.10, 0, -1.75)
+		if not look.get("in_hand", true):
+			whole.erase("hold")
+	whole.merge(look, true)
+	return whole
 
 
 static func body(who: String) -> Node3D:
 	var trunk := Node3D.new()
 	trunk.position = Vector3(0, -2.2, 2.75)
-	if who == "emma":
+	var look := of(who)
+	if look.has("wear"):
+		Wear.dress(trunk, look)
+	elif who == "emma":
 		_scrubs(trunk, Shapes.shaded(Cloth, {"tone": GUESTS[who].coat, "knit": Vector2(72, 66)}))
 	else:
 		_coat(trunk, Shapes.shaded(Cloth, {"tone": GUESTS[who].coat}))
@@ -33,7 +68,12 @@ static func body(who: String) -> Node3D:
 static func belongings(who: String) -> Node3D:
 	if who == "emma":
 		return _stethoscope()
-	return _hat()
+	return _hat() if who == "thomas" else Wear.things(who)
+
+
+## What is left behind, or null.
+static func left(who: String) -> Node3D:
+	return badge() if who == "emma" else Wear.left(who)
 
 
 ## A felt hat that has seen some rain: a crease along the crown, two pinches in front, the brim turned down before the eyes.
@@ -218,13 +258,13 @@ static func _stethoscope() -> Node3D:
 	_on(Shapes.lathe(Shapes.smooth(rim), rubber, 56), Vector3(1.50, 0.0, 0.62), all)
 	_on(Shapes.blob(Vector2(1.1, 1.0), 0.6, 0.4), Vector3(1.54, 0.006, 0.66), all)
 	_on(Shapes.blob(Vector2(2.4, 1.9), 0.35, 0.2), Vector3(2.80, 0.005, -0.10), all)
-	var phone := _phone()
+	var phone := phone("Приёмный\nпокой", "вызов")
 	phone.name = "phone"
 	_on(phone, Vector3(3.72, 0, 1.02), all, Vector3(0, -13, 0))
 	return all
 
 
-static func _phone() -> Node3D:
+static func phone(name: String, what: String) -> Node3D:
 	var phone := Node3D.new()
 	phone.add_child(Shapes.blob(Vector2(1.4, 2.4), 0.7, 0.6))
 	phone.get_child(0).position = Vector3(0.03, 0.005, 0.04)
@@ -241,8 +281,8 @@ static func _phone() -> Node3D:
 	screen.material_override = glow
 	screen.visible = false
 	_on(screen, Vector3(0, 0.1185, 0), phone)
-	_words("Приёмный\nпокой", 44, Color("eef4ff"), Vector3(0, 0.004, -0.42), screen)
-	_words("вызов", 30, Color("8fb4ff"), Vector3(0, 0.004, -0.08), screen)
+	_words(name, 44, Color("eef4ff"), Vector3(0, 0.004, -0.42), screen)
+	_words(what, 30, Color("8fb4ff"), Vector3(0, 0.004, -0.08), screen)
 	for part in [[-0.21, Color("d8453a")], [0.21, Color("3fae5a")]]:
 		var dot := Shapes.ball(0.11, Shapes.paint(part[1], 0.5), Vector3(1, 0.03, 1))
 		dot.material_override = dot.material_override if dot.material_override else null
@@ -253,6 +293,8 @@ static func _phone() -> Node3D:
 ## The badge that she forgets: her name, and a fried egg stuck over the photograph.
 static func badge() -> Node3D:
 	var all := Node3D.new()
+	all.position = Vector3(2.30, 0, 1.22)
+	all.rotation_degrees.y = 9
 	all.add_child(Shapes.blob(Vector2(1.25, 1.75), 0.6, 0.5))
 	all.get_child(0).position = Vector3(0.03, 0.005, 0.03)
 	_on(Shapes.rounded_box(Vector3(0.90, 0.035, 1.36), 0.016, Shapes.paint(Color("e9e6e0"), 0.22)), Vector3(0, 0.02, 0), all)
@@ -279,13 +321,14 @@ static func badge() -> Node3D:
 ## A sleeve from the wrist (z = 0) to the elbow, with the cuff that shows under it.
 static func sleeve(who: String, long: float) -> Node3D:
 	var arm := Node3D.new()
-	var cloth := Shapes.shaded(Cloth, {"tone": GUESTS[who].coat, "knit": Vector2(50, 46) if who == "emma" else Vector2.ZERO})
-	if who == "emma":
+	var look := of(who)
+	var cloth := Shapes.shaded(Cloth, {"tone": look.coat, "knit": Vector2(50, 46) if look.soft else Vector2.ZERO})
+	if look.soft:
 		# A big soft cardigan: deep folds, a ribbed cuff that slides down to the hand.
 		arm.add_child(Shapes.tube(-0.02, long, func(z: float, angle: float) -> float:
 			var t := z / long
 			return 0.40 + 0.21 * smoothstep(0.0, 0.16, t) + 0.05 * t + 0.055 * smoothstep(0.03, 0.3, t) * (sin(z * 7.0 + sin(angle + 0.4) * 2.4) + 0.5 * sin(z * 13.0 - sin(angle * 2.0) * 1.5)), cloth, 90, 48))
-		var ribs := Shapes.shaded(Cloth, {"tone": GUESTS[who].coat})
+		var ribs := Shapes.shaded(Cloth, {"tone": look.coat})
 		arm.add_child(Shapes.tube(-0.46, 0.14, func(z: float, angle: float) -> float:
 			# The end turns inwards, so that no thin edge is seen.
 			var end := smoothstep(-0.46, -0.36, z)
@@ -296,8 +339,12 @@ static func sleeve(who: String, long: float) -> Node3D:
 		return 0.47 + 0.16 * t + 0.045 * smoothstep(0.05, 0.4, t) * (sin(z * 6.0 + sin(angle + 0.6) * 2.0) + 0.6 * sin(z * 11.0 - sin(angle * 2.0))) - 0.05 * smoothstep(0.03, 0.0, t), cloth, 70, 48))
 	# The cuff of his jersey shows under the coat.
 	arm.add_child(Shapes.tube(-0.24, 0.06, func(z: float, angle: float) -> float:
-		return 0.362 + 0.007 * sin(angle * 30.0) + 0.03 * sqrt(maxf(0.0, 1.0 - pow((z + 0.09) / 0.16, 2.0))), Shapes.shaded(Cloth, {"tone": Color("a39c90")}), 16, 140))
+		return 0.362 + 0.007 * sin(angle * 30.0) + 0.03 * sqrt(maxf(0.0, 1.0 - pow((z + 0.09) / 0.16, 2.0))), Shapes.shaded(Cloth, {"tone": look.cuff}), 16, 140))
 	return arm
+
+
+static func tool(what: String) -> Node3D:
+	return Wear.spoon() if what == "spoon" else Node3D.new() if what == "hand" else fork()
 
 
 ## Its neck runs along -Z from the hand, the tines at the end.

@@ -30,6 +30,9 @@ func _initialize() -> void:
 		await check_night()
 	if wanted.call("emma"):
 		await check_emma()
+	for one in Story.NIGHTS:
+		if parts.has(one.id) and not one.id in ["thomas", "emma"] or parts.is_empty() and one.level > 1 and not one.id in ["thomas", "emma"]:
+			await check_visit(one.id)
 	if wanted.call("kitchen"):
 		await check_cooking()
 		for dish in Recipes.ALL:
@@ -340,7 +343,7 @@ func check_night() -> void:
 	expect(night.running and cooking.phase == cooking.Phase.AWAY and not cooking.ui.visible, "the kitchen is left for the counter")
 	while not night.talk.waiting:
 		await process_frame
-	night.talk.answers[1].pressed.emit()
+	night.talk.answers[Story.NIGHTS.find(Story.night("thomas"))].pressed.emit()
 	await tap_until(night, "cook")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "pasta" and cooking.portions == 2 and cooking.ui.visible, "two portions of pasta are ordered")
 	expect(not night.counter.visible, "only one of the two places is drawn")
@@ -417,7 +420,7 @@ func check_emma() -> void:
 	cooking.ui._night_button.pressed.emit()
 	while not night.talk.waiting:
 		await process_frame
-	expect(night.talk.answers.size() == 3, "both nights are offered")
+	expect(night.talk.answers.size() == Story.NIGHTS.size() + 1 and night.talk.answers.filter(func(button: Button) -> bool: return not button.disabled).size() >= 3, "the nights are offered, and those that are still closed say why")
 	night.talk.answers[0].pressed.emit()
 	await tap_until(night, "cook")
 	expect(cooking.recipe.id == "eggs" and cooking.ui._without.visible, "Emma wants eggs, and a vegetable may be left out")
@@ -440,7 +443,7 @@ func check_emma() -> void:
 	await tap_until(night, "bye")
 	expect(night.counter._asleep < 0.1, "the phone has woken her")
 	await tap_until(night, "plates")
-	expect(not night.counter.guest.visible and night.counter.badge.visible and not night.counter.belongings.visible, "she has gone and forgotten her badge")
+	expect(not night.counter.guest.visible and night.counter.behind.visible and not night.counter.belongings.visible, "she has gone and forgotten her badge")
 	await tap_until(night, "")
 	expect(cooking.phase == cooking.Phase.LOOK and not cooking.to_counter and Book.dishes().size() == before + 1, "the kitchen is back, the night is in the album")
 	expect(night.counter._loose.is_empty() and night.counter.plates.is_empty(), "the counter is clean again")
@@ -458,6 +461,65 @@ func check_emma() -> void:
 	expect(got.size() == 1 and got[0].node.get_meta("pieces").all(func(node: Node) -> bool: return node.get_meta("kind") == "tomato"), "there is none on the plate")
 	expect("запомнили" in Story.emma_says(got[0].opinion, got[0].reasons, got[0].eggs), "and she has noticed")
 	got[0].node.free()
+	kitchen.free()
+
+
+## Any of the other nights, once with every first answer.
+func check_visit(id: String) -> void:
+	var one: Dictionary = Story.night(id)
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	var night: Node = kitchen.night
+	var counter: Node3D = night.counter
+	var before := Book.dishes().size()
+	night.begin(id)
+	await tap_until(night, "cook")
+	expect(cooking.recipe.id == one.story.dish and counter.who == one.look, "%s comes and orders %s" % [id, one.story.dish])
+	for kind in cooking.recipe.order:
+		await cut_all(cooking)
+	if cooking.recipe.eggs:
+		await fry(cooking)
+	else:
+		for piece in cooking.in_pot:
+			piece.done = 1.0
+		cooking.serve()
+		for plate in cooking.portions:
+			await create_timer(3.4).timeout
+			var at: Vector2 = cooking.camera.unproject_position(cooking.bowl.position + Vector3(0.1, 0.3, 0.1))
+			touch(at, true)
+			touch(at, false)
+			if plate < cooking.portions - 1:
+				cooking.praise()
+	cooking.praise()
+	await tap_until(night, "eat")
+	var dish: Node3D = counter.plates[0]
+	var there := func() -> Array: return dish.get_meta("pieces").filter(func(node: Variant) -> bool: return is_instance_valid(node) and not node.is_queued_for_deletion() and node.get_parent() == dish)
+	var all: int = there.call().size()
+	var fine: int = there.call().filter(func(node: Node) -> bool: return node.get_meta("why") == "").size()
+	expect(all > 0, "%s has %d pieces on the plate, %d of them good" % [id, all, fine])
+	await tap_until(night, "moment")
+	var left: int = there.call().size()
+	match id:
+		"sofi":
+			expect(left - (all - fine) == mini(6, fine), "Sofi keeps a few pieces for her plan, %d" % left)
+		"mei":
+			var red: Array = there.call().filter(func(node: Node) -> bool: return node.get_meta("kind") == "tomato")
+			expect(red.size() > 0, "Mei keeps a tomato, %d" % red.size())
+		"aya":
+			expect(counter.eaten == mini(7, fine - 1), "Aya has eaten %d with her fingers" % counter.eaten)
+		_:
+			expect(left == all - fine, "%s eats all that is good, %d left" % [id, left])
+	await tap_until(night, "bye")
+	if id == "aya":
+		expect(there.call().size() == 1 + all - fine, "the last one is for the cook")
+	if id == "thomas2":
+		expect(counter.plates[1].get_meta("pieces").is_empty(), "this time the second plate is empty too")
+	await tap_until(night, "plates")
+	expect(not counter.guest.visible and not counter.belongings.visible and (counter.behind == null or counter.behind.visible or id == "thomas2"), "%s has gone" % id)
+	await tap_until(night, "")
+	expect(id in Story.seen() and cooking.phase == cooking.Phase.LOOK and Book.dishes().size() == before + 1, "the night of %s is in the album" % id)
 	kitchen.free()
 
 

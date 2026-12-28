@@ -187,3 +187,35 @@ on = np.convolve(on, np.ones(400) / 400, mode="same")
 hum = np.sign(np.sin(2 * np.pi * 158 * t)) * 0.5 + np.sin(2 * np.pi * 158 * t) + 0.35 * np.sin(2 * np.pi * 474 * t + 0.4)
 rattle = band(1.5, 1400, 5200) * np.maximum(np.sin(2 * np.pi * 79 * t), 0) ** 6
 save("phone", ending(on * (hum * 0.5 + rattle * 0.9)), 0.30)
+
+
+# Leo's chorus: plucked strings, each one a noise that runs round and round and loses its edge (Karplus and Strong).
+def pluck(note, seconds):
+    period = int(round(RATE / (440 * 2 ** ((note - 69) / 12))))
+    ring_ = np.convolve(rng.uniform(-1, 1, period), np.ones(3) / 3, mode="same")
+    n = int(RATE * seconds)
+    out = np.empty(n)
+    for start in range(0, n, period):
+        part = min(period, n - start)
+        out[start:start + part] = ring_[:part]
+        ring_ = 0.9965 * 0.5 * (ring_ + np.roll(ring_, 1))
+    return out
+
+
+step = 0.27
+# A minor, F, C, G: broken chords with a small tune on top.
+chords = [(45, 52, 57, 60, 64, 72), (41, 53, 57, 60, 65, 69), (48, 52, 55, 60, 64, 67), (43, 50, 55, 59, 62, 71)]
+order = [0, 2, 3, 5, 4, 3, 5, 2]
+song = np.zeros(int(RATE * (step * 33 + 2.6)))
+for bar, chord in enumerate(chords):
+    for i, string in enumerate(order):
+        start = int(RATE * (step * (bar * 8 + i) + rng.uniform(0, 0.012)))
+        one = pluck(chord[string], 2.4) * (1.0 if i % 4 == 0 else 0.62)
+        song[start:start + len(one)] += one[:len(song) - start]
+for i, note in enumerate((45, 57, 60, 64)):
+    start = int(RATE * (step * 32 + i * 0.03))
+    one = pluck(note, 2.5) * 0.9
+    song[start:start + len(one)] += one[:len(song) - start]
+end = int(RATE * 1.2)
+song[-end:] *= np.linspace(1, 0, end) ** 2
+save("guitar", song, 0.5)

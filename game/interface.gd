@@ -256,7 +256,8 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_play_button.visible = true
 	_night_button.visible = true
 	var nights := Progress.nights(Story.seen())
-	_night_words.text = "Ждут: " + ", ".join(nights.map(func(who: String) -> String: return {"thomas": Story.THOMAS, "emma": Story.EMMA}[who].guest)) if nights else "Первый гость: уровень 2"
+	var fresh := nights.filter(func(id: String) -> bool: return not id in Story.seen()).map(func(id: String) -> String: return Story.night(id).story.title)
+	_night_words.text = "Первый гость: уровень 2" if nights.is_empty() else "Можно пережить ещё раз" if fresh.is_empty() else "Ждут: %s" % ", ".join(fresh.slice(0, 2)) + (" и ещё %d" % (fresh.size() - 2) if fresh.size() > 2 else "")
 	_night_button.disabled = nights.is_empty()
 	_night_button.modulate.a = 0.75 if nights.is_empty() else 1.0
 	_count.visible = false
@@ -559,9 +560,9 @@ func _open_way() -> void:
 			gift.modulate.a = 1.0 if done else 0.55
 			card.add_child(gift)
 		var who: Array = Recipes.ALL.filter(func(recipe: Dictionary) -> bool: return recipe.level == level).map(func(recipe: Dictionary) -> String: return "%s, %s" % [Guests.STORIES[recipe.id].guest, Guests.STORIES[recipe.id].who])
-		for night_guest in Progress.NIGHTS:
-			if Progress.NIGHTS[night_guest] == level:
-				who.append("ночью: " + {"thomas": Story.THOMAS, "emma": Story.EMMA}[night_guest].guest)
+		var late := Story.NIGHTS.filter(func(one: Dictionary) -> bool: return one.level == level).map(func(one: Dictionary) -> String: return one.story.title)
+		if late.size():
+			who.append("ночью: " + ", ".join(late))
 		_text_on(card, "\n".join(who), 24, CREAM if done else Color("b9aa98"), Rect2(12, 448, card.custom_minimum_size.x - 24, 80), true)
 	# The present level comes into sight by itself, with a bit of the one before it.
 	await get_tree().process_frame

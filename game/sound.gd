@@ -23,6 +23,7 @@ const ORDER := [preload("res://game/sounds/order.wav")]
 const BELL := [preload("res://game/sounds/bell.wav")]
 const PLATE := [preload("res://game/sounds/plate.wav")]
 const FORK := [preload("res://game/sounds/fork.wav")]
+const GUITAR := [preload("res://game/sounds/guitar.wav")]
 const PHONE := [preload("res://game/sounds/phone.wav")]
 
 var sound_on := true
@@ -68,7 +69,7 @@ func play(variants: Array, volume := 0.0, pitch := 1.0) -> void:
 	var voice := _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	voice.stream = variants[randi() % variants.size()]
-	voice.pitch_scale = pitch * randf_range(0.93, 1.08) if variants != PRAISE and variants != ORDER else 1.0
+	voice.pitch_scale = pitch * randf_range(0.93, 1.08) if not variants in [PRAISE, ORDER, GUITAR] else 1.0
 	voice.volume_db = volume
 	voice.play()
 

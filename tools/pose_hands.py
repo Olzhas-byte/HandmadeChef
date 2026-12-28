@@ -1,5 +1,5 @@
 """Puts real anatomy on the carrot and on the knife.
-   python3 tools/pose_hands.py <folder of MakeHuman> [left right thomas_left thomas_right emma_left emma_right]      (needs numpy and scipy)
+   python3 tools/pose_hands.py <folder of MakeHuman> [left right thomas_left ... aya_right]      (needs numpy and scipy)
 The body, its bones and weights come from MakeHuman and are CC0, see docs/credits.md.
 The arm is cut off below the elbow, its fingers are bent joint by joint until they reach the points in POSES,
 the skin follows the bones (dual quaternions, so knuckles keep their volume), is smoothed twice
@@ -57,6 +57,19 @@ POSES["emma_left"] = {
         [(-0.30, 0.42, 0.42), (-0.35, 0.43, 0.10), (-0.38, 0.27, -0.12), (-0.39, 0.09, -0.26)]],
 }
 POSES["emma_right"] = POSES["thomas_right"]
+# Leo is young and thin, Oscar broad and no longer young.
+for man in ("leo", "oscar"):
+    POSES[man + "_left"], POSES[man + "_right"] = POSES["thomas_left"], POSES["thomas_right"]
+# Aya takes food with her fingers: thumb, first and middle finger meet.
+POSES["aya_right"] = {
+    "wrist": (0.00, 0.62, 1.22), "elbow": (1.10, 0.95, 4.10),
+    "fingers": [
+        [(-0.24, 0.46, 0.92), (-0.38, 0.28, 0.64), (-0.34, 0.09, 0.34), (-0.20, -0.06, 0.10)],
+        [(-0.25, 0.68, 0.32), (-0.30, 0.60, -0.10), (-0.25, 0.27, -0.26), (-0.16, -0.02, -0.16)],
+        [(-0.06, 0.72, 0.24), (-0.07, 0.64, -0.23), (-0.06, 0.28, -0.36), (-0.06, -0.03, -0.20)],
+        [(0.13, 0.68, 0.30), (0.17, 0.54, -0.12), (0.17, 0.24, -0.20), (0.12, 0.03, -0.02)],
+        [(0.30, 0.60, 0.42), (0.37, 0.44, 0.12), (0.36, 0.22, 0.02), (0.30, 0.09, 0.14)]],
+}
 
 
 def read_body(who):
@@ -85,7 +98,11 @@ def read_body(who):
             ("macrodetails/universal-male-old-averagemuscle-minweight", 0.55)]
     her = [("macrodetails/caucasian-female-young", 0.7), ("macrodetails/asian-female-young", 0.3),
            ("macrodetails/universal-female-young-averagemuscle-averageweight", 0.6), ("macrodetails/universal-female-young-averagemuscle-minweight", 0.4)]
-    for name, much in {"thomas": aged, "emma": her}.get(who, young):
+    thin = [("macrodetails/african-male-young", 1.0), ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.5),
+            ("macrodetails/universal-male-young-averagemuscle-minweight", 0.5)]
+    broad = [("macrodetails/caucasian-male-old", 0.5), ("macrodetails/caucasian-male-young", 0.5), ("macrodetails/universal-male-old-averagemuscle-averageweight", 0.5),
+             ("macrodetails/universal-male-young-averagemuscle-maxweight", 0.5)]
+    for name, much in {"thomas": aged, "emma": her, "aya": her, "leo": thin, "oscar": broad}.get(who, young):
         for line in open(f"{ROOT}/targets/{name}.target"):
             part = line.split()
             if len(part) == 4 and part[0][0] != "#":

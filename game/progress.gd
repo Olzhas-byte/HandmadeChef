@@ -4,6 +4,7 @@ extends RefCounted
 
 const Book := preload("res://game/book.gd")
 const Recipes := preload("res://game/recipes.gd")
+const Story := preload("res://game/story.gd")
 
 const FILE := "user://progress.json"
 ## Stars needed for each level.
@@ -25,9 +26,6 @@ const KNIVES := ["простой", "поварской", "японский"]
 const FRESH := ["Обычные", "Фермерские", "Отборные"]
 const FRESH_LEVEL := [1, 5, 8]
 const PRICE := [0, 5, 12]
-## The guests of the night scenes and the level that brings them.
-const NIGHTS := {"emma": 2, "thomas": 4}
-
 ## For the checks and the pictures: as if this level was reached. 0: the real one.
 static var pretend := 0
 
@@ -73,7 +71,20 @@ static func open(recipe: Dictionary) -> bool:
 
 
 static func nights(seen: Array) -> Array:
-	return NIGHTS.keys().filter(func(who: String) -> bool: return level() >= NIGHTS[who] or who in seen)
+	return Story.NIGHTS.filter(func(one: Dictionary) -> bool: return missing(one, seen) == "").map(func(one: Dictionary) -> String: return one.id)
+
+
+## What still has to happen before this night, or "" when the guest is ready to come.
+static func missing(one: Dictionary, seen: Array) -> String:
+	if one.id in seen:
+		return ""
+	if level() < one.level:
+		return "с %d уровня" % one.level
+	if one.has("night") and not one.night in seen:
+		return "после первой ночи"
+	if one.has("dish") and met(one.dish) == 0:
+		return "сначала днём: %s" % Recipes.find(one.dish).name.to_lower()
+	return ""
 
 
 ## 0 plain, 1 the cook's, 2 Japanese.

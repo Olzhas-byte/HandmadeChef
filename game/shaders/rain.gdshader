@@ -7,6 +7,8 @@ uniform float bright = 1.0;
 // Somebody goes by outside: place across the window, a little up and down, how dark. All blurred by the wet glass.
 uniform vec3 passer = vec3(0.0);
 uniform float hat = 0.0;
+// A spoon that somebody has drawn on the wet glass with a finger, 0 to 1: how much of it.
+uniform float drawn = 0.0;
 
 vec3 hash3(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -50,9 +52,21 @@ float shade_of(vec2 uv) {
 	// Head, shoulders and a long coat.
 	float head = smoothstep(0.075, 0.030, length(q * vec2(1.15, 0.9)));
 	float brim = smoothstep(0.030, 0.0, length(max(abs(q - vec2(0.0, -0.035)) - vec2(0.075, 0.004), 0.0))) * hat;
-	float wide = mix(0.085, 0.155, smoothstep(0.06, 0.24, q.y)) + 0.05 * smoothstep(0.24, 0.9, q.y);
-	float coat = smoothstep(wide + 0.035, wide - 0.035, abs(q.x)) * smoothstep(0.05, 0.13, q.y);
-	return clamp(max(max(head, brim), coat), 0.0, 1.0) * passer.z;
+	float wide = mix(0.085, 0.155, smoothstep(0.03, 0.19, q.y)) + 0.05 * smoothstep(0.24, 0.9, q.y);
+	float coat = smoothstep(wide + 0.035, wide - 0.035, abs(q.x)) * smoothstep(0.035, 0.095, q.y);
+	float neck = smoothstep(0.046, 0.026, abs(q.x)) * smoothstep(0.0, 0.04, q.y) * smoothstep(0.20, 0.12, q.y);
+	return clamp(max(max(head, brim), max(coat, neck)), 0.0, 1.0) * passer.z;
+}
+
+float spoon_at(vec2 uv) {
+	vec2 q = (uv - vec2(0.685, 0.47)) * vec2(aspect, 1.0);
+	q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * q;
+	q.x += 0.004 * sin(q.y * 60.0);
+	// Its bowl above, then the long handle.
+	float bowl = abs(length((q - vec2(0.0, -0.085)) * vec2(1.35, 1.0)) - 0.048);
+	float handle = length(vec2(q.x, q.y - clamp(q.y, -0.036, 0.13)));
+	float line = min(bowl, handle);
+	return smoothstep(0.0105, 0.0060, line) * step(q.y, mix(-0.15, 0.16, drawn)) * step(0.001, drawn);
 }
 
 void fragment() {
@@ -65,12 +79,16 @@ void fragment() {
 	float wet = clamp(drop.z, 0.0, 1.0);
 	vec2 look = UV + vec2(-drop.x / aspect, drop.y) * 0.13 * wet;
 	vec3 colour = texture(picture, clamp(look, 0.0, 1.0)).rgb;
-	colour *= 1.0 - 0.86 * shade_of(look);
+	float shade = shade_of(look);
+	// The neon over the door catches the edge of whoever stands there.
+	colour = colour * (1.0 - 0.92 * shade) + vec3(0.95, 0.42, 0.24) * pow(4.0 * shade * (1.0 - shade), 2.0) * 0.30;
 	// A drop gathers light at its lower side and is dark at its upper rim.
 	float lit = clamp(0.5 - drop.y * 0.5, 0.0, 1.0);
 	colour *= mix(1.0, mix(0.45, 1.75, lit), wet);
 	colour += vec3(0.05, 0.07, 0.11) * wet * lit;
 	colour *= 1.0 + max(a, b) * 0.18 * (1.0 - wet);
+	// Where the finger went the glass is clear and catches the neon.
+	colour = mix(colour, colour * 0.5 + vec3(1.0, 0.72, 0.42) * 0.75, spoon_at(UV));
 	float glow = max(colour.r, colour.g);
 	ALBEDO = colour * bright * mix(0.8, 1.7, smoothstep(0.5, 1.0, glow));
 }

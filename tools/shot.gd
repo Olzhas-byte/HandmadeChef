@@ -41,6 +41,10 @@ func _initialize() -> void:
 		await _night(kitchen.night)
 	if args.size() > 1 and args[1] == "level":
 		await _levels()
+	if args.size() > 1 and args[1] == "guests":
+		await _guests()
+	if args.size() > 1 and args[1] == "spices":
+		await _spices(args[2] if args.size() > 2 else "salad")
 	if args.size() > 1 and args[1] == "knives":
 		await _knives()
 	if args.size() > 1 and args[1] == "things":
@@ -113,6 +117,56 @@ func _levels() -> void:
 	await save("_l5_level")
 
 
+## The notebook, a page of it and the store room, half way through the game.
+func _guests() -> void:
+	var ui: CanvasLayer = cooking.ui
+	var regulars: GDScript = cooking.Regulars
+	Progress.pretend = 6
+	Progress.earn(20)
+	cooking.Story.remember({"seen": ["emma", "thomas", "mei", "sofi", "emma2"], "guests": {}})
+	regulars.tasted("thomas", {"even": 0.5, "raw": 0.2, "soft": 0.0}, "honey", regulars.taste("thomas", "honey")[1])
+	regulars.tasted("thomas", {"even": 0.8, "raw": 0.0, "soft": 0.0}, "basil", regulars.taste("thomas", "basil")[1])
+	regulars.clue("thomas")
+	regulars.clue("thomas")
+	regulars.tasted("mei", {"even": 0.8, "raw": 0.0, "soft": 0.0}, "sugar", regulars.taste("mei", "sugar")[1])
+	regulars.keep("mei", {"found": true, "chapter": 1})
+	cooking.restart()
+	await pause(1.0)
+	await save("_g0_menu")
+	ui.Guestbook.open(ui)
+	await pause(0.2)
+	await save("_g1_all")
+	ui.Guestbook.page(ui, "thomas")
+	await pause(0.2)
+	await save("_g2_thomas")
+	ui._open_store()
+	await pause(0.2)
+	await save("_g3_store")
+
+
+## Every spice on the same plate, one after another.
+func _spices(dish: String) -> void:
+	for one in cooking.Regulars.SPICES:
+		cooking.restart()
+		cooking.start(dish)
+		for kind in cooking.recipe.order:
+			var ends: Vector2 = cooking._reach(cooking.held)
+			for i in 5:
+				for piece in cooking.pieces.duplicate():
+					var x := lerpf(ends.x, ends.y, (i + 1) / 6.0)
+					cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6))
+			cooking.send_to_pot()
+			while cooking.phase == cooking.Phase.DROP:
+				await process_frame
+		for piece in cooking.in_pot:
+			piece.done = 1.0
+		cooking.serve()
+		await pause(2.8)
+		cooking.add_spice(one.id)
+		await pause(0.6)
+		await save("_s_%s_%s" % [dish, one.id])
+
+
 ## The little pictures of knives, pots and pans, game/textures/things.
 func _things() -> void:
 	var kitchen: Node3D = cooking.get_parent()
@@ -125,6 +179,12 @@ func _things() -> void:
 		knife.rotation = Vector3(0.0, 0.9, -1.25)
 		await _thing("knife%d" % i, Vector3(-0.3, 40, -0.25), Vector3(0, 6.0, 3.0))
 		knife.queue_free()
+	for one in cooking.Regulars.SPICES:
+		var thing: Node3D = cooking.Shelf.thing(one.id)
+		cooking.add_child(thing)
+		thing.position = Vector3(0, 40, 0)
+		await _thing("spice_" + one.id, Vector3(0, 40.52, 0), Vector3(0, 1.9, 3.9))
+		thing.queue_free()
 	for ware in ["pot", "pan"]:
 		kitchen.wares[ware].visible = true
 		for heavy in 2:
@@ -204,6 +264,9 @@ func _night(night: Node) -> void:
 		var who := Array(only).filter(func(word: String) -> bool: return night.counter.Looks.GUESTS.has(word))
 		await _walk(night, who[0] if who.size() else "thomas")
 		return
+	if "back" in only:
+		await _visit(night, talk, only[0])
+		return
 	if "emma" in only:
 		await _emma(night, talk)
 		return
@@ -212,7 +275,7 @@ func _night(night: Node) -> void:
 			await _visit(night, talk, one.id)
 			return
 	await save("_n0_menu")
-	night.begin("thomas")
+	night.begin("again thomas")
 	while night.scene != "hello" or talk._dark.color.a > 0.9:
 		await process_frame
 		if talk._big.modulate.a > 0.95 and talk._dark.color.a >= 1.0 and not talk.has_meta("shot"):
@@ -351,20 +414,26 @@ func _walk(night: Node, who: String) -> void:
 ## Any of the later nights. The word "seat" stops as soon as the guest sits, "other" gives the second answer everywhere.
 func _visit(night: Node, talk: Node, id: String) -> void:
 	var pick := 1 if "other" in only else 0
-	var name := "_v_%s_" % id
+	# "back" is a later evening, "final" the last of them, and the name of a spice goes on the plate.
+	var words := Array(only)
+	var back := "back" in words
+	var spices := words.filter(func(word: String) -> bool: return not night.Regulars.spice(word).is_empty())
+	var spice: String = spices[0] if spices.size() else ""
+	var name := "_v_%s%s_" % [id, "_back" if back else ""]
 	var short := "seat" in only
 	only = []
 	# Nothing is drawn but the pictures, see save().
 	RenderingServer.render_loop_enabled = false
-	if "menu" in Array(OS.get_cmdline_user_args()[-1].split(",")):
-		night.Story.remember({"asked": true})
-		Progress.pretend = 6
-		night.begin()
-		await _line(talk)
-		await pause(0.5)
-		await save(name + "00_menu")
-		return
-	night.begin(id)
+	if back:
+		# Everybody has been here before, and the last plate was a poor one.
+		var regulars: GDScript = night.Regulars
+		night.Story.remember({"seen": night.Story.NIGHTS.map(func(one: Dictionary) -> String: return one.id), "guests": {}})
+		regulars.tasted(id, {"even": 0.3, "raw": 0.7 if id != "sofi" else 0.0, "soft": 0.0}, "honey" if id != "aya" else "garlic", "")
+		var final := "final" in words
+		regulars.keep(id, {"chapter": 2 if final else 0, "found": final and spice != regulars.secret(id)})
+		night.begin(id)
+	else:
+		night.begin("again " + id)
 	await _line(talk)
 	await pause(1.6)
 	await save(name + "01_seat")
@@ -409,8 +478,11 @@ func _visit(night: Node, talk: Node, id: String) -> void:
 			touch(at, true)
 			touch(at, false)
 			await pause(0.3)
-		if name.ends_with("02_"):
-			break
+		if spice != "":
+			await save(name + "015_shelf")
+			cooking.add_spice(spice)
+			await pause(0.7)
+			await save(name + "016_spice")
 		cooking.praise()
 		await process_frame
 		if cooking.phase == cooking.Phase.AWAY:
@@ -460,15 +532,7 @@ func _visit(night: Node, talk: Node, id: String) -> void:
 
 ## The second night. The word "onion" forgets what she has said about it, "wake" does not let her sleep.
 func _emma(night: Node, talk: Node) -> void:
-	if "nights" in only:
-		night.begin()
-		while talk.answers.is_empty():
-			await process_frame
-		await pause(0.3)
-		await save("_e0_nights")
-		talk.answers[1].pressed.emit()
-	else:
-		night.begin("emma")
+	night.begin("again emma")
 	await _line(talk)
 	await pause(2.0)
 	await save("_e1_seat")
@@ -730,11 +794,21 @@ func _play(until: String) -> void:
 	if "icon" in only:
 		await icon()
 		return
+	# As if this guest had been here before and did not like it.
+	var who: String = cooking.Regulars.by_name(cooking.guest.guest)
+	cooking.Regulars.keep(who, {"found": false, "tried": {}, "last": {"even": 0.2, "raw": 0.8, "soft": 0.0, "spice": "", "grade": 0, "words": ""}})
+	cooking.add_spice(cooking.Regulars.secret(who))
 	RenderingServer.render_loop_enabled = true
 	cooking.praise()
 	for i in 6:
 		await process_frame
 	RenderingServer.render_loop_enabled = false
+	var talk: Node = cooking.get_parent().night.talk
+	for i in 3:
+		await _line(talk)
+		await pause(1.6)
+		await save("_8_says_%d" % i)
+		await _next(talk)
 	await pause(1.2)
 	var opinion: Dictionary = cooking.Taste.judge(cooking.in_bowl + cooking.in_pot, cooking.spills, cooking.recipe, cooking.guest.wish, cooking.eggs)
 	print(cooking.guest, " ", opinion)

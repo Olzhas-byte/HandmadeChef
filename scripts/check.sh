@@ -26,6 +26,9 @@ test.gd mei leo
 test.gd sofi nora
 test.gd oscar emma2
 test.gd thomas2 aya
+test.gd again_sofi again_mei again_leo
+test.gd again_thomas again_emma
+test.gd again_nora again_oscar again_aya
 touching.gd carrot dough
 touching.gd cucumber beet cabbage
 touching.gd potato onion tomato

@@ -195,6 +195,8 @@ static func left(who: String) -> Node3D:
 			return _card("АЙЯ\nдовезу что угодно*", Color("167f78"), Color("f7f3e4"), Vector2(1.45, 0.90), 40, "*кроме пианино")
 		"emma2":
 			return _plasters()
+		"oscar":
+			return _souvenir()
 	return null
 
 
@@ -413,16 +415,39 @@ static func _cap(all: Node3D) -> void:
 	on(ring, Vector3(0, 0.03, 0), keys)
 	on(Shapes.rounded_box(Vector3(0.30, 0.13, 0.52), 0.06, Shapes.paint(Color("1b1d22"), 0.4)), Vector3(-0.22, 0.07, 0.42), keys, Vector3(0, -24, 0))
 	on(Shapes.rounded_box(Vector3(0.10, 0.03, 0.55), 0.01, steel), Vector3(-0.42, 0.06, 0.88), keys, Vector3(0, -24, 0))
-	# The plane: he has not flown for eleven years.
+	on(_plane(), Vector3(0.42, 0.10, 0.26), keys, Vector3(0, 52, 0))
+	_shade(keys, Vector3(0.0, 0.005, 0.35), Vector2(1.3, 1.3))
+
+
+## He has not flown for eleven years.
+static func _plane() -> Node3D:
 	var white := Shapes.paint(Color("eef1f5"), 0.3)
 	var plane := Node3D.new()
-	on(plane, Vector3(0.42, 0.10, 0.26), keys, Vector3(0, 52, 0))
 	on(Shapes.ball(0.095, white, Vector3(1, 0.9, 4.2)), Vector3.ZERO, plane)
 	for side: float in [-1.0, 1.0]:
 		on(Shapes.rounded_box(Vector3(0.42, 0.03, 0.15), 0.012, white), Vector3(side * 0.24, 0, 0.05), plane, Vector3(0, -side * 24, 0))
 		on(Shapes.rounded_box(Vector3(0.17, 0.025, 0.08), 0.01, white), Vector3(side * 0.10, 0.02, 0.34), plane, Vector3(0, -side * 24, 0))
 	on(Shapes.rounded_box(Vector3(0.025, 0.17, 0.11), 0.01, Shapes.paint(Color("d8453a"), 0.4)), Vector3(0, 0.10, 0.35), plane)
-	_shade(keys, Vector3(0.0, 0.005, 0.35), Vector2(1.3, 1.3))
+	return plane
+
+
+## The plane without the keys: his last present.
+static func _souvenir() -> Node3D:
+	var all := Node3D.new()
+	on(_plane(), Vector3(0, 0.10, 0), all).scale = Vector3.ONE * 1.5
+	var steel := Shapes.shaded(Steel, {"tone": Color("d9d5d0"), "rough": 0.16, "brushing": 0.1})
+	on(Shapes.rope([Vector3(0, 0.06, 0.55), Vector3(0.10, 0.03, 0.72), Vector3(0.02, 0.03, 0.90)] as Array[Vector3], 0.02, steel), Vector3.ZERO, all)
+	var ring := MeshInstance3D.new()
+	ring.mesh = TorusMesh.new()
+	ring.mesh.inner_radius = 0.17
+	ring.mesh.outer_radius = 0.205
+	ring.material_override = steel
+	on(ring, Vector3(-0.02, 0.03, 1.08), all)
+	_shade(all, Vector3(0, 0.005, 0.3), Vector2(1.6, 2.0))
+	all.position = Vector3(2.35, 0, 0.10)
+	all.rotation_degrees.y = -35
+	_solid(all, Vector3(0, 0.12, 0.3), Vector3(1.2, 0.24, 1.9))
+	return all
 
 
 ## A bicycle helmet lies on its back like a bowl. What she takes home goes in there.

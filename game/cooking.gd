@@ -23,6 +23,8 @@ const Feel := preload("res://game/feel.gd")
 const Mess := preload("res://game/mess.gd")
 const Story := preload("res://game/story.gd")
 const Progress := preload("res://game/progress.gd")
+const Regulars := preload("res://game/regulars.gd")
+const Shelf := preload("res://game/shelf.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE, AWAY }
 
@@ -120,6 +122,8 @@ var mess := Mess.new()
 var free := false
 ## How many plates the guest has asked for, and those that are ready.
 var portions := 1
+## What the cook has added to this plate on his own, see regulars.gd.
+var spice := ""
 var plates := []
 ## The dish goes to the counter and not into the hands of an ordinary guest.
 var to_counter := false
@@ -175,6 +179,7 @@ func _ready() -> void:
 	ui.leave_out.connect(leave_out)
 	ui.done_boiling.connect(serve)
 	ui.give.connect(praise)
+	ui.add.connect(add_spice)
 	ui.again.connect(restart)
 	ui.chosen.connect(start)
 	ui.play.connect(start_free)
@@ -1089,6 +1094,7 @@ func serve() -> void:
 ## One plate. What is left in the pot waits for the next one.
 func _dish_up() -> void:
 	_sour = 0
+	spice = ""
 	_make_dish()
 	ui.show_serving(recipe, plates.size())
 	# A ladle's worth: a fair mix of everything that was cut.
@@ -1247,6 +1253,24 @@ func _garnish(at: Vector2) -> void:
 	bowl.set_meta("toppings", bowl.get_meta("toppings", []) + [bowl.get_child(-1)])
 
 
+## From the shelf onto the plate: one thing, and it cannot be taken back.
+func add_spice(id: String) -> void:
+	if phase != Phase.SERVE or spice != "" or Progress.stock(id) == 0:
+		return
+	spice = id
+	Progress.use(id)
+	sound.play(Sound.CREAM if id in ["butter", "honey", "lemon"] else Sound.SPRINKLE, -3.0)
+	sound.buzz(20)
+	var laid: Array = Shelf.add(id, bowl, _top_at, _random)
+	bowl.set_meta("toppings", bowl.get_meta("toppings", []) + laid[0])
+	bowl.set_meta("cream", bowl.get_meta("cream", []) + laid[1])
+	for node: Node3D in laid[0] + laid[1]:
+		var rest := node.position
+		node.position = rest + Vector3(0, 1.1, 0)
+		create_tween().tween_property(node, "position", rest, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ui.added(id)
+
+
 ## Height of whatever lies at this place of the bowl, seen from the bowl's foot.
 func _top_at(flat: Vector2) -> float:
 	var from := bowl.position + Vector3(flat.x, 1.4, flat.y)
@@ -1271,25 +1295,67 @@ func praise() -> void:
 	phase = Phase.PRAISE
 	var opinion := Taste.judge(in_bowl + in_pot, spills, recipe, guest.wish, eggs, Progress.help(recipe, knife, fresh))
 	opinion["guest"] = guest.guest
-	opinion["tips"] = Progress.tips(opinion.stars, recipe, opinion.pleased)
+	var lines := _say_by_day(opinion)
+	opinion["tips"] = Progress.tips(opinion.stars, recipe, opinion.pleased or opinion.get("grade", 0) > 0)
 	Progress.earn(opinion.tips)
 	# The story goes on when the dish was a good one.
-	opinion["after"] = guest.get("after", "") if opinion.stars > 1 else ""
+	# But not while the guest marvels at the very taste they have been looking for.
+	opinion["after"] = guest.get("after", "") if opinion.stars > 1 and opinion.get("grade", 0) < 2 else ""
 	if opinion.after != "":
 		Progress.meet(recipe.id)
-	ui.visible = false
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var photo := get_viewport().get_texture().get_image()
-	ui.visible = true
+	var photo: Image
+	# In checks without a screen nothing is ever drawn, and the wait would have no end.
+	if DisplayServer.get_name() != "headless":
+		if spice != "":
+			await get_tree().create_timer(0.35).timeout
+		ui.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		photo = get_viewport().get_texture().get_image()
+		ui.visible = true
 	if photo:
 		var side := mini(photo.get_width(), photo.get_height())
 		var middle := camera.unproject_position(bowl.position + Vector3(0, 0.4, 0)) / get_viewport().get_visible_rect().size
 		var left := clampi(int(middle.x * photo.get_width() - side / 2.0), 0, photo.get_width() - side)
 		photo = photo.get_region(Rect2i(left, 0, side, side))
 		photo.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	ui.hush()
+	var talk: Node = get_parent().night.talk
+	for line in lines:
+		await talk.say(guest.guest, line)
 	sound.play(Sound.PRAISE, -3.0)
 	ui.show_praise(opinion, photo, recipe)
+
+
+## What is said over the plate by day: the food, the last time next to it, and what the cook has added.
+func _say_by_day(opinion: Dictionary) -> Array:
+	var lines := [opinion.words]
+	var who := Regulars.by_name(guest.guest)
+	if who == "":
+		return lines
+	# Somebody else's dish is no ground for comparing.
+	if Regulars.ALL[who].dish != recipe.id:
+		if spice != "":
+			lines.append("И это ещё %s. Неожиданно, но мне нравится." % Regulars.spice(spice).with)
+		return lines
+	var known := Regulars.record(who)
+	var now := Regulars.plate(opinion.even, (in_bowl + in_pot + eggs).map(func(one: Node) -> float: return one.done) if recipe.heat else [])
+	var than := Regulars.compare(who, known.last, now)
+	if than != "":
+		lines.append(than)
+	var words := ""
+	if spice != "":
+		var secret: bool = spice == Regulars.secret(who)
+		words = Regulars.ALL[who].day if secret and not known.found else Regulars.taste(who, spice)[1]
+		lines.append(words)
+	else:
+		var clue := Regulars.clue(who)
+		if clue != "":
+			lines.append(clue)
+	opinion["grade"] = Regulars.tasted(who, now, spice, words if words != "" else opinion.words)
+	if spice != "":
+		opinion["note"] = "В блокнот: %s — %s." % [Regulars.spice(spice).name.to_lower(), {2: "то самое", 1: "по душе", 0: "не мешает", -1: "больше не надо"}[opinion.grade]]
+	return lines
 
 
 ## A finished plate leaves the board just as it is, with the very pieces that lie on it.
@@ -1297,6 +1363,7 @@ func _set_aside() -> void:
 	var opinion := Taste.judge(in_bowl, spills, recipe, guest.wish, eggs)
 	var still: Array[Node3D] = []
 	var reasons := []
+	var done := in_bowl.map(func(piece: Piece) -> float: return piece.done)
 	for piece in in_bowl:
 		var body := piece.body
 		var why := Story.refusal(piece.done, piece.thick(), piece.kind, guest.get("hates", []))
@@ -1316,9 +1383,10 @@ func _set_aside() -> void:
 		egg.reparent(bowl, true)
 	bowl.set_meta("eggs", eggs.duplicate())
 	var fried := eggs.map(func(egg: Egg) -> float: return egg.done)
+	done.append_array(fried)
 	eggs.clear()
 	remove_child(bowl)
-	plates.append({"node": bowl, "opinion": opinion, "reasons": reasons, "eggs": fried})
+	plates.append({"node": bowl, "opinion": opinion, "reasons": reasons, "eggs": fried, "spice": spice, "taste": Regulars.plate(opinion.even, done if recipe.heat else [])})
 	bowl = null
 	sound.play(Sound.PLATE, -6.0)
 	if plates.size() < portions:

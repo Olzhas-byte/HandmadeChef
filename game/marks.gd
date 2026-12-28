@@ -1,7 +1,7 @@
 extends Control
 ## Small drawn signs: tick boxes, a pin, stars, the fire slider and the scale of readiness.
 
-enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON, COIN, LOCK, TICK }
+enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON, COIN, LOCK, TICK, HEART, CROSS, SAME }
 
 const Taste := preload("res://game/taste.gd")
 
@@ -54,6 +54,12 @@ func _draw() -> void:
 			_lock(size / 2, size.x / 2)
 		TICK:
 			_tick(size / 2, size.x / 2)
+		HEART:
+			_heart(size / 2, size.x / 2)
+		CROSS, SAME:
+			draw_circle(size / 2, size.x / 2, Color("a83226") if kind == CROSS else Color("8d7a66"), true, -1.0, true)
+			for way in [Vector2(0.4, 0.4), Vector2(0.4, -0.4)] if kind == CROSS else [Vector2(0.5, 0.0)]:
+				draw_line(size / 2 - way * size.x / 2, size / 2 + way * size.x / 2, Color.WHITE, size.x * 0.11, true)
 		BAR:
 			var box := StyleBoxFlat.new()
 			box.set_corner_radius_all(int(size.y / 2))
@@ -115,6 +121,17 @@ func _lock(at: Vector2, r: float) -> void:
 	draw_style_box(box, Rect2(at + Vector2(-0.60, -0.14) * r, Vector2(1.20, 0.94) * r))
 	draw_circle(at + Vector2(0, 0.24) * r, r * 0.15, Color("4a3018"), true, -1.0, true)
 	draw_line(at + Vector2(0, 0.24) * r, at + Vector2(0, 0.52) * r, Color("4a3018"), r * 0.12, true)
+
+
+## Empty when `on` is false.
+func _heart(at: Vector2, r: float) -> void:
+	var edge := PackedVector2Array()
+	for i in 40:
+		var t := TAU * i / 40.0
+		edge.append(at + Vector2(pow(sin(t), 3.0) * 16.0, -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t)) - 1.5) * r / 17.0)
+	draw_colored_polygon(edge, Color("ff5a4a") if on else Color(1, 1, 1, 0.10))
+	edge.append(edge[0])
+	draw_polyline(edge, Color("ffb0a0") if on else Color(1, 1, 1, 0.45), r * 0.10, true)
 
 
 func _tick(at: Vector2, r: float) -> void:

@@ -19,8 +19,9 @@
 - `bash scripts/shot.sh build/kitchen.png`: нарисовать сцену без видеокарты. Картинку открыть и посмотреть самому, прежде чем говорить, что всё хорошо.
 - `bash scripts/shot.sh build/a.png play salad bowl,praise`: сыграть блюдо «пальцем» и сохранить кадры. Весь борщ идёт минуты две, поэтому выбирать нужные кадры последним словом и запускать в фоне.
 - `bash scripts/shot.sh build/a.png feel carrot,tomato`: крупные планы нарезки на свободной доске; `produce` вместо `feel` перерисовывает картинки овощей.
+- `bash scripts/shot.sh build/g.png guests`: меню, блокнот гостей, страница Томаса, кладовая. `spices salad`: каждая добавка на тарелке.
 - `bash scripts/shot.sh build/l.png level`: меню, карточка заказа, путь по уровням. `knives`: три ножа в деле.
-- `bash scripts/shot.sh build/n.png night seat,words,second`: ночь с Томасом у стойки. Последнее слово выбирает кадры, `raw` подкладывает сырой кусок. Ночь Эммы: `night emma,seat,asleep`, слова `onion` (забыть про лук) и `wake` (разбудить).
+- `bash scripts/shot.sh build/n.png night seat,words,second`: ночь с Томасом у стойки. Последнее слово выбирает кадры, `raw` подкладывает сырой кусок. Ночь Эммы: `night emma,seat,asleep`, слова `onion` (забыть про лук) и `wake` (разбудить). Остальные: `night mei` (или sofi, leo, nora, oscar, aya, emma2, thomas2), `other` — второй ответ. Гость пришёл снова: `night leo,back,chili`; `final` — последняя глава, последнее слово — добавка. С `SIZE=844x390` вчетверо быстрее, по три ночи рядом, каждой свой `XDG_DATA_HOME`.
 - `bash scripts/shot.sh build/n.png night walk`: как гость приходит, кадр за кадром. `leave` — как уходит, `close` — вблизи, как садится или встаёт, `emma` — Эмма. С `SIZE=844x390` перед командой рисует вчетверо быстрее.
 - `godot --headless --fixed-fps 60 --path . --script res://tools/bench.gd`: сколько миллисекунд стоит разрез и кадр. Запускать одно, без соседних команд.
 - `bash scripts/film.sh tomato 576`: вертикальный ролик настоящей нарезки со звуком. Идёт минуты полторы на овощ, запускать в фоне по одному.
@@ -35,10 +36,11 @@
 - `game/piece.gd`: кусок; плавает и держится в посуде по формулам, а не стенками.
 - `game/feel.gd`: как каждый овощ отвечает ножу (упругость, звук, вибрация, сок, крошки). `game/mess.gd`: что остаётся на доске.
 - `game/recipes.gd`: блюдо описано здесь целиком: что режем, в чём готовим, на чём подаём, слова на кнопках. Размеры посуды — `WARES` и `DISHES` в `cooking.gd`.
-- `game/night.gd`: порядок ночи с гостем; `game/story.gd`: его слова и память; `game/counter.gd`: стойка и как гость ест; `game/looks.gd`: руки, одежда и вещи каждого гостя; `game/talk.gd`: реплики и затемнение.
+- `game/night.gd`: порядок ночи с гостем; `game/story.gd`: его слова и память; `game/counter.gd`: стойка и как гость ест; `game/looks.gd` и `game/wear.gd`: руки, одежда и вещи каждого гостя; `game/talk.gd`: реплики и затемнение.
+- `game/regulars.gd`: добавки, что о каждой думает каждый гость, подсказки, сравнение с прошлым разом, главы после первых ночей и что гость запомнил. `game/shelf.gd`: как добавки выглядят. `game/guestbook.gd`: блокнот гостей. Кладовая и полка у тарелки — в `game/interface.gd`.
 - `game/progress.gd`: десять уровней, что открывает каждый, ножи, посуда, качество продуктов, чаевые. `game/guests.gd`: гость каждого блюда и его история из пяти встреч. `game/taste.gd`: варка, советы и оценка.
 - `Progress.pretend` — только для проверок и картинок: играть так, будто достигнут этот уровень.
-- Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, ножей и посуды `... things`, фон `tools/paint_room.py` и `tools/paint_street.py` (с `hospital` — улица Эммы), звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
+- Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, ножей и посуды `... things`, фон `tools/paint_room.py` и `tools/paint_street.py` (с `hospital` — улица Эммы, `campus`, `station`, `tower`, `taxi`, `hill`, `dark` — остальных), звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
 - Аниме-вид (владелец выбрал его 28 декабря 2026): свет в две ступени `game/shaders/toon.gdshaderinc`, контур `game/shaders/ink.gdshader`, свет комнаты `_light()` в `kitchen.gd`.
 - `tools/`: проверки и снимок, в приложение не попадают.
 

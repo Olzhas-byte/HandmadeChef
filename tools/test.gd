@@ -12,6 +12,7 @@ const Story := preload("res://game/story.gd")
 const Book := preload("res://game/book.gd")
 const Progress := preload("res://game/progress.gd")
 const Guests := preload("res://game/guests.gd")
+const Regulars := preload("res://game/regulars.gd")
 
 var failures := 0
 
@@ -33,6 +34,9 @@ func _initialize() -> void:
 	for one in Story.NIGHTS:
 		if parts.has(one.id) and not one.id in ["thomas", "emma"] or parts.is_empty() and one.level > 1 and not one.id in ["thomas", "emma"]:
 			await check_visit(one.id)
+	for guest: String in Regulars.ALL:
+		if parts.has("again_" + guest) or parts.is_empty():
+			await check_return(guest)
 	if wanted.call("kitchen"):
 		await check_cooking()
 		for dish in Recipes.ALL:
@@ -58,6 +62,48 @@ func check_board() -> void:
 	check_progress()
 	await check_free_board()
 	check_story()
+	check_regulars()
+
+
+## Those who would come tonight with a story.
+func waiting(seen: Array) -> Array:
+	Story.remember({"seen": seen, "guests": {}})
+	return Regulars.ALL.keys().filter(func(guest: String) -> bool: return Progress.next(guest).kind in ["night", "chapter"])
+
+
+## Tastes, comparing with the last time, and how the stories open one after another.
+func check_regulars() -> void:
+	for guest: String in Regulars.ALL:
+		var one: Dictionary = Regulars.ALL[guest]
+		var grades := Regulars.SPICES.map(func(spice: Dictionary) -> int: return Regulars.taste(guest, spice.id)[0])
+		expect(one.tastes.size() == Regulars.SPICES.size() and grades.count(2) == 1 and grades.count(-1) > 1 and grades.count(1) > 1, "%s has an opinion of everything on the shelf and one taste of their own" % guest)
+		expect(one.clues.size() == 3 and Regulars.LATER[guest].size() == 3 and Regulars.LATER[guest][2].has("final") and Recipes.find(one.dish).id == one.dish, "%s has hints and three more chapters" % guest)
+		# The taste can be found before the last chapter asks for it.
+		expect(Regulars.spice(Regulars.secret(guest)).level <= Regulars.LATER[guest][2].level, "%s: the taste is on the shelf in time" % guest)
+	var poor := {"even": 0.5, "raw": 0.6, "soft": 0.0}
+	var fine := {"even": 0.85, "raw": 0.0, "soft": 0.0}
+	var thomas: Dictionary = Regulars.ALL.thomas
+	expect(Regulars.compare("thomas", {}, fine) == "", "the first time there is nothing to compare with")
+	expect(Regulars.compare("thomas", poor, fine).begins_with(thomas.better) and "сыровато" in Regulars.compare("thomas", poor, fine), "better, and he says why")
+	expect(Regulars.compare("thomas", fine, poor).begins_with(thomas.worse) and Regulars.compare("thomas", fine, fine) == thomas.same, "worse and the same are noticed too")
+	Story.remember({"seen": ["thomas", "thomas2"], "guests": {}})
+	Regulars.tasted("thomas", fine, "honey", "")
+	expect("с мёдом" in Regulars.recall("thomas") and Regulars.record("thomas").tried == {"honey": -1.0}, "he remembers the honey")
+	var clues := [Regulars.clue("thomas"), Regulars.clue("thomas"), Regulars.clue("thomas"), Regulars.clue("thomas")]
+	expect(clues[0] != clues[1] and clues[1] != clues[2] and clues[2] == clues[3], "the hints get plainer")
+	expect(Progress.next("thomas").kind == "chapter", "the story goes on after the first nights")
+	Regulars.keep("thomas", {"chapter": 2})
+	expect(Progress.next("thomas").kind == "casual", "the end waits for his taste")
+	Regulars.keep("thomas", {"found": true})
+	expect(Progress.next("thomas").kind == "chapter" and Regulars.clue("thomas") == "" and Progress.told_of("thomas") == [4, 5], "and then comes")
+	Progress.pretend = 1
+	expect(Progress.stock("salt") == -1 and Progress.stock("honey") == 0 and not Progress.buy("honey"), "a beginner has salt and no honey")
+	Progress.pretend = 10
+	var had := Progress.stock("honey")
+	Progress.use("honey")
+	Progress.earn(3)
+	expect(Progress.stock("honey") == had - 1 and Progress.buy("honey") and Progress.stock("honey") == had + 2, "honey runs out and can be bought")
+	Story.remember({"seen": [], "guests": {}})
 
 
 ## Godot draws the side whose corners go clockwise. Both that side and the normals must look out.
@@ -119,13 +165,13 @@ func check_progress() -> void:
 		DirAccess.remove_absolute(path)
 	Progress.pretend = 0
 	var borscht := Recipes.find("borscht")
-	expect(Recipes.ALL.filter(func(one: Dictionary) -> bool: return Progress.open(one)).size() == 1 and Progress.knife() == 0 and Progress.nights([]).is_empty(), "a beginner has one dish and a plain knife")
+	expect(Recipes.ALL.filter(func(one: Dictionary) -> bool: return Progress.open(one)).size() == 1 and Progress.knife() == 0 and waiting([]).is_empty(), "a beginner has one dish and a plain knife")
 	Book.add(null, 1, "Борщ")
 	expect(Progress.open(borscht), "a dish that was cooked before the levels stays open")
 	expect(not Progress.pay(1), "no farm produce for a beginner")
 	for i in 8:
 		Book.add(null, 3, "Салат")
-	expect(Progress.level() == 5 and Progress.knife() == 1 and Progress.nights([]).size() == 2 and Progress.news() == [2, 5], "25 stars are level five")
+	expect(Progress.level() == 5 and Progress.knife() == 1 and waiting([]).size() == 2 and Progress.news() == [2, 5], "25 stars are level five")
 	Progress.told()
 	expect(Progress.news().is_empty(), "news is told once")
 	Progress.earn(7)
@@ -339,11 +385,8 @@ func check_night() -> void:
 	var before := Book.dishes().size()
 	# Earlier runs on this machine leave their memory behind.
 	Story.remember({"seen": [], "asked": false, "onion": false})
-	cooking.ui._night_button.pressed.emit()
+	await wait_for(cooking, "thomas")
 	expect(night.running and cooking.phase == cooking.Phase.AWAY and not cooking.ui.visible, "the kitchen is left for the counter")
-	while not night.talk.waiting:
-		await process_frame
-	night.talk.answers[Story.NIGHTS.find(Story.night("thomas"))].pressed.emit()
 	await tap_until(night, "cook")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "pasta" and cooking.portions == 2 and cooking.ui.visible, "two portions of pasta are ordered")
 	expect(not night.counter.visible, "only one of the two places is drawn")
@@ -383,6 +426,19 @@ func check_night() -> void:
 	kitchen.free()
 
 
+## The notebook, the page of this guest, and "let them come".
+func wait_for(cooking: Node3D, guest: String) -> void:
+	cooking.ui._night_button.pressed.emit()
+	await process_frame
+	cooking.ui._sheet.find_child(guest, true, false).pressed.emit()
+	await process_frame
+	for button: Button in cooking.ui._sheet.find_children("*", "Button", true, false):
+		if button.text == "Ждать гостя":
+			button.pressed.emit()
+			return
+	expect(false, "%s can be waited for" % guest)
+
+
 ## The held vegetable in four parts, into the pot.
 func cut_all(cooking: Node3D) -> void:
 	var ends: Vector2 = cooking._reach(cooking.held)
@@ -417,11 +473,8 @@ func check_emma() -> void:
 	var cooking: Node3D = kitchen.cooking
 	var night: Node = kitchen.night
 	var before := Book.dishes().size()
-	cooking.ui._night_button.pressed.emit()
-	while not night.talk.waiting:
-		await process_frame
-	expect(night.talk.answers.size() == Story.NIGHTS.size() + 1 and night.talk.answers.filter(func(button: Button) -> bool: return not button.disabled).size() >= 3, "the nights are offered, and those that are still closed say why")
-	night.talk.answers[0].pressed.emit()
+	Story.remember({"seen": [], "guests": {}})
+	await wait_for(cooking, "emma")
 	await tap_until(night, "cook")
 	expect(cooking.recipe.id == "eggs" and cooking.ui._without.visible, "Emma wants eggs, and a vegetable may be left out")
 	await cut_all(cooking)
@@ -474,7 +527,8 @@ func check_visit(id: String) -> void:
 	var night: Node = kitchen.night
 	var counter: Node3D = night.counter
 	var before := Book.dishes().size()
-	night.begin(id)
+	Story.remember({"seen": Story.NIGHTS.map(func(other: Dictionary) -> String: return other.id).slice(0, Story.NIGHTS.find(one)), "guests": {}})
+	night.begin("again " + id)
 	await tap_until(night, "cook")
 	expect(cooking.recipe.id == one.story.dish and counter.who == one.look, "%s comes and orders %s" % [id, one.story.dish])
 	for kind in cooking.recipe.order:
@@ -517,9 +571,54 @@ func check_visit(id: String) -> void:
 	if id == "thomas2":
 		expect(counter.plates[1].get_meta("pieces").is_empty(), "this time the second plate is empty too")
 	await tap_until(night, "plates")
-	expect(not counter.guest.visible and not counter.belongings.visible and (counter.behind == null or counter.behind.visible or id == "thomas2"), "%s has gone" % id)
+	expect(not counter.guest.visible and not counter.belongings.visible and (counter.behind == null or not counter.leaves or counter.behind.visible or id == "thomas2"), "%s has gone" % id)
 	await tap_until(night, "")
 	expect(id in Story.seen() and cooking.phase == cooking.Phase.LOOK and Book.dishes().size() == before + 1, "the night of %s is in the album" % id)
+	kitchen.free()
+
+
+## Somebody comes back: the last time is recalled, the cook adds something, and the story moves one chapter.
+func check_return(guest: String) -> void:
+	Story.remember({"seen": Story.NIGHTS.map(func(one: Dictionary) -> String: return one.id), "guests": {}})
+	var last: int = Regulars.LATER[guest].size() - 1
+	Regulars.tasted(guest, {"even": 0.3, "raw": 1.0, "soft": 0.0}, "pepper", "")
+	Regulars.keep(guest, {"chapter": last, "found": guest == "thomas"})
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	var night: Node = kitchen.night
+	var before := Book.dishes().size()
+	await wait_for(cooking, guest)
+	await tap_until(night, "cook")
+	expect(cooking.recipe.id == Regulars.ALL[guest].dish, "%s comes back for the same dish" % guest)
+	for kind in cooking.recipe.order:
+		if kind in cooking.guest.get("hates", []):
+			cooking.leave_out()
+		else:
+			await cut_all(cooking)
+	if cooking.recipe.eggs:
+		await fry(cooking)
+	else:
+		for piece in cooking.in_pot:
+			piece.done = 1.0
+		cooking.serve()
+	for plate in cooking.portions:
+		await create_timer(3.4).timeout
+		if plate == 0:
+			var jar: Button = cooking.ui.shelf.find_child(Regulars.secret(guest), true, false)
+			jar.pressed.emit()
+			expect(cooking.spice == Regulars.secret(guest) and cooking.ui._action.visible and not is_instance_valid(cooking.ui.shelf), "%s is on the plate, and that is enough" % cooking.spice)
+			cooking.add_spice("pepper")
+			expect(cooking.spice == Regulars.secret(guest), "only one thing goes on a plate")
+		cooking.praise()
+	await tap_until(night, "eat")
+	await tap_until(night, "bye")
+	var known := Regulars.record(guest)
+	expect(known.found and known.last.spice == Regulars.secret(guest) and known.visits == 2.0, "%s has found the taste and will remember this plate" % guest)
+	await tap_until(night, "")
+	expect(cooking.phase == cooking.Phase.LOOK and Book.dishes().size() == before + 1, "the evening is in the album")
+	expect(int(Regulars.record(guest).chapter) == last + int(guest == "thomas"), "the story of %s has moved on when it could" % guest)
 	kitchen.free()
 
 

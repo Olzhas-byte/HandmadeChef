@@ -70,6 +70,8 @@ var guest := Node3D.new()
 ## What the guest has laid on the counter, and what is left there when the guest has gone.
 var belongings := Node3D.new()
 var behind: Node3D
+## Whether it is left tonight.
+var leaves := true
 var _salt := Node3D.new()
 var who := ""
 ## Places all over the left hand that must not go through the edge of the counter. The other hand is its mirror.
@@ -243,7 +245,8 @@ func _things() -> void:
 # --- The guest ----------------------------------------------------------------------------------
 
 ## Another guest: other hands, clothes and things, and another street behind the window.
-func invite(name: String) -> void:
+func invite(name: String, leaves_ := true) -> void:
+	leaves = leaves_
 	if who == name:
 		return
 	who = name
@@ -571,7 +574,7 @@ func _draw_chair(to: Array, seconds: float) -> void:
 func _let_go() -> void:
 	belongings.transform = _things_home
 	if behind:
-		behind.visible = _look.left_early
+		behind.visible = leaves and _look.left_early
 	var from := _left_goal
 	create_tween().tween_property(self, "_left_turn", 0.0, 0.6)
 	create_tween().tween_method(func(t: float) -> void:
@@ -584,7 +587,7 @@ func sit() -> void:
 	belongings.visible = true
 	belongings.transform = _things_home
 	if behind:
-		behind.visible = _look.left_early
+		behind.visible = leaves and _look.left_early
 	_chair.position = CHAIR_IN[0]
 	_chair.rotation_degrees.y = CHAIR_IN[1]
 	_where = SEAT
@@ -614,7 +617,7 @@ func leave() -> void:
 	# What stays has lain under the things.
 	tween.tween_callback(func() -> void:
 		if behind:
-			behind.visible = true)
+			behind.visible = leaves)
 	tween.tween_property(self, "_carry", 1.0, 0.12)
 	tween.tween_property(self, "_hang_left", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_callback(func() -> void:

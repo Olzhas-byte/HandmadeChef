@@ -11,6 +11,7 @@ const Recipes := preload("res://game/recipes.gd")
 const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
 const Progress := preload("res://game/progress.gd")
+const Regulars := preload("res://game/regulars.gd")
 
 ## The counter stands far behind the cook, so neither place is ever seen from the other.
 const AWAY := Vector3(0, 0, 60)
@@ -34,29 +35,19 @@ func _ready() -> void:
 	add_child(talk)
 
 
-## Without a name the player chooses whose night it is.
-func begin(who := "") -> void:
+## `who`: a guest from the notebook, who comes with whatever is next in the story; or "again" and a night that has been already.
+func begin(who: String) -> void:
 	if running:
 		return
 	running = true
 	cooking.leave_kitchen()
-	if who == "":
-		var seen := Story.seen()
-		var names := []
-		var closed := []
-		for one in Story.NIGHTS:
-			var missing := Progress.missing(one, seen)
-			names.append("%s\n%s" % [one.who, missing if missing else "ещё раз" if one.id in seen else "ждёт сегодня"])
-			if missing:
-				closed.append(names.size() - 1)
-		var which: int = await talk.choose(names + ["Назад"], closed)
-		if which >= names.size():
-			running = false
-			cooking.restart()
-			over.emit()
-			return
-		who = Story.NIGHTS[which].id
-	match who:
+	var id := who.trim_prefix("again ")
+	if id == who:
+		var coming := Progress.next(who)
+		id = coming.id if coming.kind == "night" else ""
+	match id:
+		"":
+			await _return(who)
 		"emma":
 			await _emma()
 		"thomas":
@@ -64,7 +55,7 @@ func begin(who := "") -> void:
 		"thomas2":
 			await _thomas_again()
 		_:
-			await _visit(who)
+			await _visit(id)
 	scene = ""
 	running = false
 	await talk.light()
@@ -92,7 +83,7 @@ func _thomas() -> void:
 	var done := _start_eating(1.0, true)
 	await _wait(2.4)
 	await talk.say(story.guest, Story.verdict(opinion, reasons))
-	await _wait(1.0)
+	await _react("thomas", story.guest, served[0], Story.verdict(opinion, reasons))
 	await talk.say(story.guest, story.memory[asked])
 	await _until(done)
 	await _goodbye(story)
@@ -124,6 +115,7 @@ func _emma() -> void:
 	var done := _start_eating(0.5, false)
 	await _wait(1.6 if "hated" in reasons else 2.6)
 	await talk.say(story.guest, Story.emma_says(opinion, reasons, served[0].eggs))
+	await _react("emma", story.guest, served[0], Story.emma_says(opinion, reasons, served[0].eggs))
 	await _until(done)
 	await talk.say(story.guest, story.yawn)
 
@@ -166,7 +158,8 @@ func _visit(id: String) -> void:
 	var one: Dictionary = Story.night(id)
 	var story: Dictionary = one.story
 	var memory := Story.memory()
-	var asked := await _arrive(one.look, story)
+	# The little plane is for the last evening of all.
+	var asked := await _arrive(one.look, story, id != "oscar")
 	await talk.say(story.guest, story.answer[asked])
 	var served: Array = await _cook(story, 1)
 	await _serve_first(served)
@@ -180,12 +173,14 @@ func _visit(id: String) -> void:
 		counter.stand_outside()
 	var done := _start_eating(1.0, false, keep)
 	await _wait(2.4)
+	var words := ""
 	if id == "emma2":
 		var again: bool = "hated" in reasons and memory.get("onion", false)
-		await talk.say(story.guest, "Опять лук. Ничего. Мои пациенты тоже не с первого раза запоминают." if again else
-			"А я сегодня про лук ни слова не сказала. И его нет." if not "hated" in reasons else Story.emma_says(opinion, reasons, served[0].eggs))
+		words = "Опять лук. Ничего. Мои пациенты тоже не с первого раза запоминают." if again else "А я сегодня про лук ни слова не сказала. И его нет." if not "hated" in reasons else Story.emma_says(opinion, reasons, served[0].eggs)
 	else:
-		await talk.say(story.guest, Story.tastes(id, opinion, reasons, served[0].eggs, thick))
+		words = Story.tastes(id, opinion, reasons, served[0].eggs, thick)
+	await talk.say(story.guest, words)
+	await _react(Regulars.who(id), story.guest, served[0], words)
 	await _until(done)
 
 	scene = "moment"
@@ -338,6 +333,7 @@ func _thomas_again() -> void:
 	var done := _start_eating(1.0, true)
 	await _wait(2.4)
 	await talk.say(story.guest, Story.verdict(opinion, reasons))
+	await _react("thomas", story.guest, served[0], Story.verdict(opinion, reasons))
 	await _until(done)
 
 	scene = "moment"
@@ -352,7 +348,7 @@ func _thomas_again() -> void:
 		await talk.chapter(story.sat, "", 1.4)
 		await talk.light(1.4)
 		await _wait(0.6)
-	await talk.say(story.guest, story.after_choice[picked])
+	await talk.say(story.guest, story.salted if picked == 0 and "salt" in [served[0].spice, served[1].spice] else story.after_choice[picked])
 	await _goodbye(story)
 
 	scene = "plates"
@@ -367,13 +363,128 @@ func _thomas_again() -> void:
 	await _close("thomas2", story, opinion)
 
 
+## After the first nights: the guest comes back for the same dish, remembers the last one, and the story goes on
+## when there is something to tell. Otherwise it is an evening like any other.
+func _return(guest: String) -> void:
+	var one: Dictionary = Regulars.ALL[guest]
+	var known := Regulars.record(guest)
+	var chapter: Dictionary = Regulars.LATER[guest][known.chapter] if Progress.next(guest).kind == "chapter" else {}
+	var first: Dictionary = Story.night(guest).story
+	var visits := int(known.visits)
+	var found: bool = known.found
+	var story := {"title": one.name, "guest": one.name, "dish": one.dish, "slip": "как обычно", "end": "Погасить неон"}
+	for key in ["on", "hates"]:
+		if first.has(key):
+			story[key] = first[key]
+	story.when = chapter.get("when", Regulars.LATE[visits % Regulars.LATE.size()])
+	story.hello = [Regulars.recall(guest)] + chapter.get("hello", one.casual[visits % one.casual.size()])
+	story.ask = chapter.get("ask", ["Как обычно?", "Хотите чего-то нового?"])
+	story.bye = chapter.get("bye", [Regulars.LEAVE[guest][0]])
+	story.after = chapter.get("after", Regulars.LEAVE[guest][1])
+	var look: String = chapter.get("look", one.look)
+	var asked := await _arrive(look, story, chapter.has("final"))
+	var clue := ""
+	if chapter.is_empty():
+		clue = Regulars.clue(guest)
+		await talk.say(one.name, clue if clue else ["С тем самым. Вы знаете.", "Лучше уже не найдёте. Но я попробую."][asked])
+	else:
+		await talk.say(one.name, chapter.answer[asked])
+	var portions: int = chapter.get("portions", 1)
+	var served: Array = await _cook(story, portions)
+	await _serve_first(served)
+	if portions > 1:
+		cooking.sound.play(Sound.PLATE, -5.0)
+		counter.serve(served[1].node, 1)
+		await _wait(1.0)
+
+	scene = "eat"
+	var opinion: Dictionary = served[0].opinion
+	var reasons: Array = served[0].reasons
+	var good: Array = served[0].node.get_meta("pieces").filter(func(node: Node3D) -> bool: return node.get_meta("why") == "")
+	var keep := good.slice(0, 1) if guest == "aya" else []
+	var done := _start_eating(1.0, portions > 1, keep)
+	await _wait(2.2)
+	var words := Regulars.compare(guest, known.last, served[0].taste)
+	if "hated" in reasons:
+		words = "Лук. Мы же с вами это уже обсуждали."
+	elif words == "":
+		words = opinion.words
+	await talk.say(one.name, words)
+	await _react(guest, one.name, served[0], words, clue == "", true)
+	await _until(done)
+
+	scene = "moment"
+	if chapter.has("mid"):
+		await talk.say(one.name, chapter.mid)
+	if chapter.has("clara"):
+		cooking.sound.play(Sound.BELL, -4.0)
+		for line in chapter.clara:
+			await talk.say("", line)
+		await talk.dark(1.2)
+		counter.empty_second()
+		counter.cool(0.1)
+		await talk.chapter(chapter.sat, "", 1.4)
+		await talk.light(1.4)
+	if guest == "aya":
+		var eaten := counter.eaten
+		await talk.say(one.name, Story.counted(eaten, await counter.pack(keep)))
+	if guest == "nora" and chapter.has("final"):
+		await counter.write_more()
+		await counter.lay_fork(true)
+	elif portions == 1:
+		await counter.lay_fork()
+	if not found and Regulars.record(guest).found:
+		await talk.say("", "Запомнить: %s." % Regulars.spice(Regulars.secret(guest)).name.to_lower())
+	await _goodbye(story)
+
+	scene = "plates"
+	counter.see(cooking.camera, "second" if portions > 1 else "first", 1.8)
+	await _wait(1.9)
+	await _take_photo()
+	await talk.say("", "Всё, кроме лука. Лук отдельно, на краю." if "hated" in reasons else Story.leftovers(reasons) if guest != "aya" else "Остался один. Последний всегда повару.")
+	if chapter.has("gift"):
+		if counter.behind and counter.behind.visible:
+			counter.see(cooking.camera, "behind", 1.8)
+			await _wait(1.9)
+		await talk.say("", chapter.gift)
+	if chapter.size():
+		Regulars.keep(guest, {"chapter": int(known.chapter) + 1})
+	await _close("", story, opinion)
+
+
+## What they say to the cook's own idea, or a hint when there was none. In their first nights the guests have something else
+## on their mind, so the very taste only gets a word there; later it opens a memory (`whole`).
+func _react(guest: String, called: String, plate: Dictionary, words: String, hint := true, whole := false) -> void:
+	var one: Dictionary = Regulars.ALL[guest]
+	var silent: bool = called != one.name
+	var say := func(line: String) -> void: await talk.say(called, "«%s»" % line if silent else line)
+	var known := Regulars.record(guest)
+	if plate.spice == "":
+		var clue := Regulars.clue(guest) if hint else ""
+		Regulars.tasted(guest, plate.taste, "", words)
+		if clue != "":
+			await say.call(clue)
+		return
+	var grade := Regulars.tasted(guest, plate.taste, plate.spice, Regulars.taste(guest, plate.spice)[1])
+	var line: String = Regulars.taste(guest, plate.spice)[1]
+	if grade < 0 and known.tried.has(plate.spice):
+		line = "Вы настойчивы. " + line
+	if grade == 2 and whole and not known.found:
+		Regulars.keep(guest, {"found": true})
+		cooking.sound.play(Sound.PRAISE, -12.0)
+		for part in one.found:
+			await say.call(part)
+		return
+	await say.call(line)
+
+
 # --- What every night has -----------------------------------------------------------------------
 
-## The dark, the head of the chapter, the bell on the door, the first words. Returns the chosen answer.
-func _arrive(who: String, story: Dictionary) -> int:
+## The dark, the head of the chapter, the bell on the door, the first words. `leaves`: something is left behind that night. Returns the chosen answer.
+func _arrive(who: String, story: Dictionary, leaves := true) -> int:
 	await talk.dark()
 	_move(true)
-	counter.invite(who)
+	counter.invite(who, leaves)
 	counter.clear()
 	counter.see(cooking.camera, "empty")
 	cooking.sound.rain(1.0)
@@ -449,7 +560,7 @@ func _close(who: String, story: Dictionary, opinion: Dictionary) -> void:
 	Book.add(_photo, opinion.stars, Recipes.find(story.dish).name)
 	Progress.earn(Progress.tips(opinion.stars, Recipes.find(story.dish), true))
 	var seen := Story.seen()
-	if not who in seen:
+	if who != "" and not who in seen:
 		seen.append(who)
 	Story.remember({"seen": seen})
 	cooking.sound.rain(0.0)

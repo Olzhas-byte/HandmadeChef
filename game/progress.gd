@@ -5,6 +5,7 @@ extends RefCounted
 const Book := preload("res://game/book.gd")
 const Recipes := preload("res://game/recipes.gd")
 const Story := preload("res://game/story.gd")
+const Regulars := preload("res://game/regulars.gd")
 
 const FILE := "user://progress.json"
 ## Stars needed for each level.
@@ -26,6 +27,10 @@ const KNIVES := ["простой", "поварской", "японский"]
 const FRESH := ["Обычные", "Фермерские", "Отборные"]
 const FRESH_LEVEL := [1, 5, 8]
 const PRICE := [0, 5, 12]
+## The shelf: salt and pepper never run out, everything else comes by the handful.
+const ALWAYS := ["salt", "pepper"]
+const HANDFUL := 3
+const SPICE_PRICE := 3
 ## For the checks and the pictures: as if this level was reached. 0: the real one.
 static var pretend := 0
 
@@ -68,10 +73,6 @@ static func way_up(stars: int) -> float:
 ## Whoever cooked a dish before there were levels keeps it.
 static func open(recipe: Dictionary) -> bool:
 	return level() >= recipe.level or Book.dishes().any(func(old: Dictionary) -> bool: return old.get("dish", "") == recipe.name)
-
-
-static func nights(seen: Array) -> Array:
-	return Story.NIGHTS.filter(func(one: Dictionary) -> bool: return missing(one, seen) == "").map(func(one: Dictionary) -> String: return one.id)
 
 
 ## What still has to happen before this night, or "" when the guest is ready to come.
@@ -143,7 +144,70 @@ static func gifts(which: int) -> Array:
 	for recipe in Recipes.ALL:
 		if recipe.level == which:
 			all.append([recipe.id, recipe.name, "новое блюдо"])
-	return all + GIFTS.get(which, [])
+	all += GIFTS.get(which, [])
+	for one in Regulars.SPICES:
+		if one.level == which:
+			all.append(["spice_" + one.id, one.name, "на полку добавок"])
+	return all
+
+
+## How many plates this will do for, -1 when it never runs out and 0 before its level. The first handful is a gift.
+static func stock(spice: String) -> int:
+	if level() < Regulars.spice(spice).level:
+		return 0
+	return -1 if spice in ALWAYS else HANDFUL + int(_read().get("shelf", {}).get(spice, 0))
+
+
+static func _put(spice: String, much: int) -> void:
+	var shelf: Dictionary = _read().get("shelf", {})
+	shelf[spice] = int(shelf.get(spice, 0)) + much
+	_write({"shelf": shelf})
+
+
+static func use(spice: String) -> void:
+	if not spice in ALWAYS:
+		_put(spice, -1)
+
+
+static func buy(spice: String) -> bool:
+	if coins() < SPICE_PRICE or stock(spice) < 0 or level() < Regulars.spice(spice).level:
+		return false
+	earn(-SPICE_PRICE)
+	_put(spice, HANDFUL)
+	return true
+
+
+## What this guest would come for tonight. `kind`: "night" with its `id`, "chapter", "casual" or "closed"; `why`: what the story still waits for.
+static func next(guest: String) -> Dictionary:
+	var seen := Story.seen()
+	var been := false
+	for one in Story.NIGHTS:
+		if Regulars.who(one.id) != guest:
+			continue
+		if one.id in seen:
+			been = true
+			continue
+		var why := missing(one, seen)
+		if why == "":
+			return {"kind": "night", "id": one.id, "why": ""}
+		return {"kind": "casual" if been else "closed", "why": why}
+	var known := Regulars.record(guest)
+	var later: Array = Regulars.LATER[guest]
+	if known.chapter >= later.size():
+		return {"kind": "casual", "why": ""}
+	var chapter: Dictionary = later[known.chapter]
+	if level() < chapter.level:
+		return {"kind": "casual", "why": "с %d уровня" % chapter.level}
+	if chapter.has("final") and not known.found:
+		return {"kind": "casual", "why": "найди любимый вкус"}
+	return {"kind": "chapter", "why": ""}
+
+
+## How much of a story is behind: [chapters and nights, all of them].
+static func told_of(guest: String) -> Array:
+	var seen := Story.seen()
+	var nights_: Array = Story.NIGHTS.filter(func(one: Dictionary) -> bool: return Regulars.who(one.id) == guest)
+	return [nights_.filter(func(one: Dictionary) -> bool: return one.id in seen).size() + int(Regulars.record(guest).chapter), nights_.size() + Regulars.LATER[guest].size()]
 
 
 static func met(guest: String) -> int:

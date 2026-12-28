@@ -9,7 +9,9 @@ signal give
 signal again
 signal chosen(id: String, fresh: int)
 signal play(kind: String)
-signal night
+signal night(guest: String)
+## Something from the shelf goes on the plate.
+signal add(spice: String)
 signal fire_changed(value: float)
 
 const Book := preload("res://game/book.gd")
@@ -20,6 +22,8 @@ const Recipes := preload("res://game/recipes.gd")
 const Sound := preload("res://game/sound.gd")
 const Story := preload("res://game/story.gd")
 const Progress := preload("res://game/progress.gd")
+const Regulars := preload("res://game/regulars.gd")
+const Guestbook := preload("res://game/guestbook.gd")
 
 const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто"}
 const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
@@ -36,7 +40,8 @@ const DISHES := {"borscht": preload("res://game/textures/dishes/borscht.webp"), 
 const PRODUCE := {"carrot": preload("res://game/textures/produce/carrot.webp"), "beet": preload("res://game/textures/produce/beet.webp"), "potato": preload("res://game/textures/produce/potato.webp"),
 	"onion": preload("res://game/textures/produce/onion.webp"), "tomato": preload("res://game/textures/produce/tomato.webp"), "cucumber": preload("res://game/textures/produce/cucumber.webp"), "cabbage": preload("res://game/textures/produce/cabbage.webp")}
 const THINGS := {"knife0": preload("res://game/textures/things/knife0.webp"), "knife1": preload("res://game/textures/things/knife1.webp"), "knife2": preload("res://game/textures/things/knife2.webp"),
-	"pot0": preload("res://game/textures/things/pot0.webp"), "pot1": preload("res://game/textures/things/pot1.webp"), "pan0": preload("res://game/textures/things/pan0.webp"), "pan1": preload("res://game/textures/things/pan1.webp")}
+	"pot0": preload("res://game/textures/things/pot0.webp"), "pot1": preload("res://game/textures/things/pot1.webp"), "pan0": preload("res://game/textures/things/pan0.webp"), "pan1": preload("res://game/textures/things/pan1.webp"),
+	"spice_salt": preload("res://game/textures/things/spice_salt.webp"), "spice_pepper": preload("res://game/textures/things/spice_pepper.webp"), "spice_lemon": preload("res://game/textures/things/spice_lemon.webp"), "spice_butter": preload("res://game/textures/things/spice_butter.webp"), "spice_sugar": preload("res://game/textures/things/spice_sugar.webp"), "spice_garlic": preload("res://game/textures/things/spice_garlic.webp"), "spice_basil": preload("res://game/textures/things/spice_basil.webp"), "spice_chili": preload("res://game/textures/things/spice_chili.webp"), "spice_smoke": preload("res://game/textures/things/spice_smoke.webp"), "spice_ginger": preload("res://game/textures/things/spice_ginger.webp"), "spice_honey": preload("res://game/textures/things/spice_honey.webp")}
 const PAPER := Color("f3dfb8")
 const FAINT := Color("7d5a3a")
 const RED := Color("b3261c")
@@ -71,6 +76,10 @@ var _pending := Signal()
 var _hint_tween: Tween
 ## Cutting for pleasure: the button that leads there, the row of vegetables, and how many pieces lie on the board.
 var _play_button := Button.new()
+var _store_button := Button.new()
+## Jars at the foot of the screen while a plate is being finished.
+var shelf: ScrollContainer
+var _for_guest := ""
 var _night_button := Button.new()
 var _night_words: Label
 var _tray: HBoxContainer
@@ -102,7 +111,7 @@ func _ready() -> void:
 	_without.pressed.connect(func() -> void: leave_out.emit())
 	_style_button(_book_button, false)
 	_book_button.text = "Мои блюда"
-	_book_button.custom_minimum_size = Vector2(264, 88)
+	_book_button.custom_minimum_size = Vector2(296, 88)
 	_book_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var sign := _mark(Marks.BOOK, Rect2(26, 22, 44, 44))
 	_book_button.add_child(sign)
@@ -111,9 +120,16 @@ func _ready() -> void:
 	_book_button.pressed.connect(_open_book)
 	_style_button(_play_button, false)
 	_play_button.text = "Просто порезать"
-	_play_button.custom_minimum_size = Vector2(264, 88)
+	_play_button.custom_minimum_size = Vector2(296, 88)
 	_area.add_child(_play_button)
 	_play_button.pressed.connect(func() -> void: play.emit("carrot"))
+	_style_button(_store_button, false)
+	_store_button.text = "Кладовая"
+	_store_button.custom_minimum_size = Vector2(296, 88)
+	_area.add_child(_store_button)
+	_store_button.pressed.connect(func() -> void:
+		sound.play(Sound.TAP, -6.0)
+		_open_store())
 	_make_night_button()
 	_count.add_theme_stylebox_override("panel", _glass(24))
 	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -149,6 +165,11 @@ func _arrange() -> void:
 	_book_button.position = Vector2(safe.size.x - _book_button.size.x, 0)
 	_play_button.reset_size()
 	_play_button.position = Vector2(safe.size.x - _play_button.size.x, 104)
+	_store_button.reset_size()
+	_store_button.position = Vector2(safe.size.x - _store_button.size.x, 208)
+	if shelf:
+		shelf.position = Vector2(0, safe.size.y - shelf.size.y)
+		shelf.size.x = minf(safe.size.x - 330, shelf.get_child(0).get_combined_minimum_size().x)
 	_night_button.reset_size()
 	_night_button.position = Vector2(0, 104)
 	_count.reset_size()
@@ -255,11 +276,13 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_book_button.visible = true
 	_play_button.visible = true
 	_night_button.visible = true
-	var nights := Progress.nights(Story.seen())
-	var fresh := nights.filter(func(id: String) -> bool: return not id in Story.seen()).map(func(id: String) -> String: return Story.night(id).story.title)
-	_night_words.text = "Первый гость: уровень 2" if nights.is_empty() else "Можно пережить ещё раз" if fresh.is_empty() else "Ждут: %s" % ", ".join(fresh.slice(0, 2)) + (" и ещё %d" % (fresh.size() - 2) if fresh.size() > 2 else "")
-	_night_button.disabled = nights.is_empty()
-	_night_button.modulate.a = 0.75 if nights.is_empty() else 1.0
+	_store_button.visible = true
+	var coming: Array = Regulars.ALL.keys().map(func(who: String) -> Dictionary: return Progress.next(who).merged({"who": who}))
+	var fresh := coming.filter(func(one: Dictionary) -> bool: return one.kind in ["night", "chapter"]).map(func(one: Dictionary) -> String: return Regulars.ALL[one.who].name)
+	var quiet := coming.all(func(one: Dictionary) -> bool: return one.kind == "closed")
+	_night_words.text = "Первый гость: уровень 2" if quiet else "Гости просто проголодались" if fresh.is_empty() else "Ждут: %s" % ", ".join(fresh.slice(0, 2)) + (" и ещё %d" % (fresh.size() - 2) if fresh.size() > 2 else "")
+	_night_button.disabled = quiet
+	_night_button.modulate.a = 0.75 if quiet else 1.0
 	_count.visible = false
 	if _tray:
 		_tray.queue_free()
@@ -588,6 +611,7 @@ func _hide_choice() -> void:
 	_rank.visible = false
 	_play_button.visible = false
 	_night_button.visible = false
+	_store_button.visible = false
 	if _menu:
 		_menu.queue_free()
 		_menu = null
@@ -655,18 +679,20 @@ func _make_night_button() -> void:
 	_area.add_child(_night_button)
 	_night_button.pressed.connect(func() -> void:
 		sound.play(Sound.TAP, -6.0)
-		night.emit())
+		Guestbook.open(self))
 
 
 ## The scene is somewhere else.
 func leave() -> void:
 	_hide_choice()
+	_hide_shelf()
 	_without.visible = false
 	visible = false
 
 
 func start(recipe: Dictionary, guest: Dictionary, portions := 1) -> void:
 	var order: Array = recipe.order
+	_for_guest = Regulars.by_name(guest.guest.split(" ")[0])
 	_hide_choice()
 	for child in _note.get_children():
 		child.queue_free()
@@ -835,6 +861,136 @@ func show_serving(recipe: Dictionary, ready := 0) -> void:
 	_boil.visible = false
 	_offer("", Signal())
 	say(TOPPINGS[recipe.garnish[0]] if recipe.garnish[0] != "dill" else "Коснись тарелки — посыпь укропом")
+	_show_shelf()
+
+
+## One thing of the cook's own goes on every plate, or nothing. The signs remind what this guest thought of it.
+func _show_shelf() -> void:
+	_hide_shelf()
+	shelf = ScrollContainer.new()
+	shelf.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	shelf.size = Vector2(100, 176)
+	_area.add_child(shelf)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", _glass(24))
+	shelf.add_child(frame)
+	var column := VBoxContainer.new()
+	frame.add_child(column)
+	column.add_child(_label("Добавь одно от себя. Или ничего.", 23, GOLD))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var tried: Dictionary = Regulars.record(_for_guest).tried if _for_guest else {}
+	for one in Regulars.SPICES:
+		var left := Progress.stock(one.id)
+		if left == 0:
+			continue
+		var jar := Button.new()
+		jar.name = one.id
+		jar.focus_mode = Control.FOCUS_NONE
+		jar.custom_minimum_size = Vector2(108, 108)
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var box := _glass(18, GOLD if state == "pressed" else Color(1, 1, 1, 0.12), Color("5a3410") if state == "pressed" else Color(0.20, 0.13, 0.09, 0.9))
+			box.set_content_margin_all(0)
+			jar.add_theme_stylebox_override(state, box)
+		jar.mouse_filter = Control.MOUSE_FILTER_PASS
+		jar.add_child(_picture("spice_" + one.id, Rect2(16, 8, 76, 62)))
+		_text_on(jar, one.name, 20, CREAM, Rect2(0, 74, 108, 28), true)
+		if left > 0:
+			_text_on(jar, "%d" % left, 20, GOLD, Rect2(82, 2, 22, 24))
+		if tried.has(one.id):
+			jar.add_child(_grade(int(tried[one.id]), Rect2(4, 4, 28, 28)))
+		jar.pressed.connect(func() -> void: add.emit(one.id))
+		row.add_child(jar)
+	_arrange()
+	await get_tree().process_frame
+	_arrange()
+
+
+## The very taste, liked, neither, or never again.
+func _grade(grade: int, place: Rect2) -> Control:
+	var mark := _mark({2: Marks.HEART, 1: Marks.TICK, 0: Marks.SAME, -1: Marks.CROSS}[grade], place)
+	mark.on = true
+	return mark
+
+
+func _hide_shelf() -> void:
+	if shelf:
+		shelf.queue_free()
+		shelf = null
+
+
+## A jar has been opened: the shelf goes away, and the plate may be given even without herbs.
+func added(spice: String) -> void:
+	_hide_shelf()
+	say("Добавлено: %s" % Regulars.spice(spice).name.to_lower(), 2.0)
+	_offer("Подать", give)
+
+
+## Everything that the cook owns: knives, pots, and what stands on the shelf.
+func _open_store() -> void:
+	var sheet := _open_sheet(0.86)
+	var full := get_viewport().get_visible_rect().size
+	_text_on(sheet, "Кладовая", 46, CREAM, Rect2(_area.position + Vector2(8, 0), Vector2(600, 60)))
+	_text_on(sheet, "Добавки кладут на готовую тарелку, по одной. Горсти хватает на %d блюда." % Progress.HANDFUL, 26, Color("d8b98c"), Rect2(_area.position + Vector2(10, 62), Vector2(1000, 40)))
+	sheet.add_child(_mark(Marks.COIN, Rect2(full.x - _area.position.x - 400, _area.position.y + 26, 44, 44)))
+	_text_on(sheet, str(Progress.coins()), 36, GOLD, Rect2(full.x - _area.position.x - 346, _area.position.y + 22, 110, 50))
+	_button_on(sheet, "Назад", Rect2(full.x - _area.position.x - 220, _area.position.y, 220, 96), true, _close_sheet)
+	var row := _row_on(sheet, Rect2(_area.position.x, 140, full.x - _area.position.x * 2, full.y - 160))
+	var grid := GridContainer.new()
+	grid.columns = 7
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	row.add_child(grid)
+	var now := Progress.level()
+	var knife := Progress.knife()
+	var things := [["knife%d" % knife, "Нож", Progress.KNIVES[knife], "" if knife == 2 else "лучше: с %d уровня" % [4, 9][knife]]]
+	for ware in [["pot", "Кастрюля", ["тонкая", "толстая"], 6], ["pan", "Сковорода", ["тонкая", "чугунная"], 7]]:
+		var heavy := int(Progress.heavy(ware[0]))
+		things.append([ware[0] + str(heavy), ware[1], ware[2][heavy], "" if heavy else "лучше: с %d уровня" % ware[3]])
+	for thing in things:
+		var card := _store_card(grid, thing[0], thing[1], true)
+		_text_on(card, thing[2], 24, GOLD, Rect2(0, 190, 222, 34), true)
+		_text_on(card, thing[3], 21, Color("d8b98c"), Rect2(0, 226, 222, 34), true)
+	for one in Regulars.SPICES:
+		var have: bool = now >= one.level
+		var card := _store_card(grid, "spice_" + one.id, one.name, have)
+		var left := Progress.stock(one.id)
+		if not have:
+			_text_on(card, "с %d уровня" % one.level, 24, GOLD, Rect2(0, 206, 222, 34), true)
+		elif left < 0:
+			_text_on(card, "всегда есть", 24, GOLD, Rect2(0, 206, 222, 34), true)
+		else:
+			_text_on(card, "осталось: %d" % left, 22, Color("d8b98c"), Rect2(0, 176, 222, 30), true)
+			var more := _button_on(card, "+%d за %d   " % [Progress.HANDFUL, Progress.SPICE_PRICE], Rect2(16, 210, 190, 88), false, func() -> void:
+				if Progress.buy(one.id):
+					sound.play(Sound.TAP, -4.0)
+					var at: int = (row.get_parent() as ScrollContainer).scroll_horizontal
+					_show_rank()
+					_open_store()
+					await get_tree().process_frame
+					for scroll in _sheet.find_children("*", "ScrollContainer", true, false):
+						scroll.scroll_horizontal = at)
+			more.add_theme_font_size_override("font_size", 27)
+			more.add_child(_mark(Marks.COIN, Rect2(136, 30, 28, 28)))
+			more.mouse_filter = Control.MOUSE_FILTER_PASS
+			more.disabled = Progress.coins() < Progress.SPICE_PRICE
+			more.modulate.a = 0.5 if more.disabled else 1.0
+
+
+func _store_card(grid: Container, picture: String, words: String, have: bool) -> Panel:
+	var card := Panel.new()
+	card.add_theme_stylebox_override("panel", _glass(24, LINE, Color(0.15, 0.095, 0.06, 0.96) if have else Color(0.07, 0.06, 0.07, 0.92)))
+	card.custom_minimum_size = Vector2(222, 304)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_child(card)
+	var drawn := _picture(picture, Rect2(26, 14, 170, 118))
+	drawn.modulate = Color.WHITE if have else Color(0.12, 0.10, 0.12, 0.9)
+	card.add_child(drawn)
+	_text_on(card, words, 26, CREAM if have else Color("b9aa98"), Rect2(0, 138, 222, 36), true)
+	return card
 
 
 func garnished(recipe: Dictionary, times: int) -> void:
@@ -843,11 +999,17 @@ func garnished(recipe: Dictionary, times: int) -> void:
 	say(TOPPINGS[recipe.garnish[times]] if times < recipe.garnish.size() else "")
 
 
-func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
+## The guest speaks: everything flat goes away.
+func hush() -> void:
 	_tick(_rows.size())
 	_offer("", Signal())
 	say("")
+	_hide_shelf()
 	_note.visible = false
+	_book_button.visible = false
+
+
+func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
 	_book_button.visible = false
 	var number := Book.add(photo, opinion.stars, recipe.name)
 	var sheet := _open_sheet()
@@ -857,9 +1019,9 @@ func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:
 	var side := Vector2(card.size.x + 70, 0)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _glass(30))
-	var speech := "%s:\n«%s»" % [opinion.guest, opinion.words]
-	if opinion.get("after", "") != "":
-		speech += "\n\n«%s»" % opinion.after
+	var speech := "%s:\n«%s»" % [opinion.guest, opinion.after if opinion.get("after", "") != "" else opinion.words]
+	if opinion.get("note", "") != "":
+		speech += "\n\n" + opinion.note
 	var words := _label(speech, 30 if speech.length() > 90 else 36, CREAM)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(620, 0)

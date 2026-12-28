@@ -4,6 +4,9 @@ render_mode unshaded, shadows_disabled;
 uniform sampler2D picture : source_color, filter_linear_mipmap;
 uniform float aspect = 2.0;
 uniform float bright = 1.0;
+// Somebody goes by outside: place across the window, a little up and down, how dark. All blurred by the wet glass.
+uniform vec3 passer = vec3(0.0);
+uniform float hat = 0.0;
 
 vec3 hash3(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -42,6 +45,16 @@ vec3 running(vec2 p, float size, out float trail) {
 	return vec3(q / r, 1.0) * head + vec3(b / 0.10, 1.0) * bead;
 }
 
+float shade_of(vec2 uv) {
+	vec2 q = vec2((uv.x - passer.x) * aspect, uv.y - 0.40 + passer.y);
+	// Head, shoulders and a long coat.
+	float head = smoothstep(0.075, 0.030, length(q * vec2(1.15, 0.9)));
+	float brim = smoothstep(0.030, 0.0, length(max(abs(q - vec2(0.0, -0.035)) - vec2(0.075, 0.004), 0.0))) * hat;
+	float wide = mix(0.085, 0.155, smoothstep(0.06, 0.24, q.y)) + 0.05 * smoothstep(0.24, 0.9, q.y);
+	float coat = smoothstep(wide + 0.035, wide - 0.035, abs(q.x)) * smoothstep(0.05, 0.13, q.y);
+	return clamp(max(max(head, brim), coat), 0.0, 1.0) * passer.z;
+}
+
 void fragment() {
 	vec2 p = vec2(UV.x * aspect, 1.0 - UV.y);
 	float a;
@@ -52,6 +65,7 @@ void fragment() {
 	float wet = clamp(drop.z, 0.0, 1.0);
 	vec2 look = UV + vec2(-drop.x / aspect, drop.y) * 0.13 * wet;
 	vec3 colour = texture(picture, clamp(look, 0.0, 1.0)).rgb;
+	colour *= 1.0 - 0.86 * shade_of(look);
 	// A drop gathers light at its lower side and is dark at its upper rim.
 	float lit = clamp(0.5 - drop.y * 0.5, 0.0, 1.0);
 	colour *= mix(1.0, mix(0.45, 1.75, lit), wet);

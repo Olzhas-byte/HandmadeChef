@@ -79,6 +79,9 @@ func _feel(kind: String) -> void:
 ## The whole first night with a finger that taps and cuts. "seat" stops as soon as the guest sits.
 func _night(night: Node) -> void:
 	var talk: Node = night.talk
+	if "walk" in only:
+		await _walk(night, "emma" if "emma" in only else "thomas")
+		return
 	if "emma" in only:
 		await _emma(night, talk)
 		return
@@ -179,6 +182,44 @@ func _night(night: Node) -> void:
 	talk.answers[0].pressed.emit()
 	await pause(2.4)
 	await save("_n16_end")
+
+
+## How a guest comes in and goes: a picture every 0.4 seconds. "leave" shows the way out,
+## "close" looks at how the guest sits down or gets up, a picture every 0.12 seconds.
+func _walk(night: Node, who: String) -> void:
+	var leaving := "leave" in only
+	var close := "close" in only
+	only = []
+	var counter: Node3D = night.counter
+	cooking.leave_kitchen()
+	night._move(true)
+	counter.invite(who)
+	counter.clear()
+	var every := 0.12 if close else 0.40
+	if leaving:
+		counter.sit()
+		counter.see(cooking.camera, "guest")
+		await pause(0.5)
+		counter.leave()
+		if close:
+			await pause(0.9)
+	else:
+		counter.see(cooking.camera, "empty")
+		await pause(0.3)
+		counter.see(cooking.camera, "guest", 6.5)
+		if close:
+			await pause(2.6)
+		else:
+			counter.pass_by(2.3)
+			await pause(1.1)
+			await save("_w_%s_passer" % who)
+			await pause(1.5)
+		counter.come()
+		if close:
+			await pause(counter._look.walk)
+	for i in 15:
+		await pause(every)
+		await save("_w_%s_%s_%02d" % [who, "out" if leaving else "in", i])
 
 
 ## The second night. The word "onion" forgets what she has said about it, "wake" does not let her sleep.

@@ -55,6 +55,10 @@ const REACH := 1.38
 const POT_SIZE := 0.66
 const BOWL_SIZE := 0.46
 const MOST_PIECES := 70
+## A piece of this volume (a cube of a centimetre and a half) is small enough: the knife leaves it as it is.
+const SMALL := 0.012
+## A swipe along a sliced carrot meets thirty pieces at once. So many are cut in one frame, the rest in the next ones.
+const CUTS_A_FRAME := 3
 
 var phase := Phase.LOOK
 var recipe: Dictionary = Recipes.find("borscht")
@@ -99,6 +103,12 @@ var _finger := -1
 var _last := Vector2.ZERO
 var _started := {}
 var _fresh := {}
+## Cuts that the finger has finished and the knife has not: [piece, from, to].
+var _waiting := []
+var _made_now := 0
+## The finger has met something that is too small to cut.
+var _too_small := false
+var _recount := false
 ## piece -> how far the knife is through it, how many crackles were heard, and whether its skin gave in.
 var _bites := {}
 ## Height of the edge of the knife while it is in something, or -1.
@@ -199,6 +209,8 @@ func start(id: String) -> void:
 
 ## Nobody cooks: the scene is at the counter.
 func leave_kitchen() -> void:
+	if _camera_tween:
+		_camera_tween.kill()
 	phase = Phase.AWAY
 	ui.leave()
 
@@ -268,6 +280,7 @@ func _clear() -> void:
 	held = null
 	_greens = null
 	_bites.clear()
+	_waiting.clear()
 	mess.wipe()
 	if bowl:
 		bowl.queue_free()
@@ -364,6 +377,7 @@ func _touch(at: Vector2) -> void:
 			_bites.clear()
 			_fresh.clear()
 			_trail.clear()
+			_too_small = false
 			_scan(at, at)
 			_aim(at, Vector3.ZERO)
 		Phase.BOIL:
@@ -395,9 +409,11 @@ func _lift(at: Vector2) -> void:
 			if is_instance_valid(piece) and pieces.has(piece):
 				var to := _under(at, piece.global_position.y)
 				if to.distance_to(_started[piece]) > 0.16:
-					cut(piece, _started[piece], to)
+					_slice(piece, _started[piece], to)
 				if is_instance_valid(piece) and not piece.is_queued_for_deletion():
 					piece.shut()
+		if _too_small and _fresh.is_empty():
+			ui.say("Этот кусочек уже мелкий", 1.6)
 		_started.clear()
 		_bites.clear()
 		_edge = -1.0
@@ -423,14 +439,17 @@ func _scan(from: Vector2, to: Vector2) -> void:
 		for piece: Piece in outlines.keys():
 			var spot := _under(at, piece.global_position.y)
 			var inside := Geometry2D.is_point_in_polygon(Vector2(spot.x, spot.z), outlines[piece])
-			if inside and not _started.has(piece):
+			if inside and piece.volume < SMALL:
+				_too_small = true
+				outlines.erase(piece)
+			elif inside and not _started.has(piece):
 				_started[piece] = spot
 				if piece == held:
 					_pull_hand_back(spot.x)
 			elif not inside and _started.has(piece):
 				var start: Vector3 = _started[piece]
 				_started.erase(piece)
-				if start.distance_to(spot) > 0.10 and cut(piece, start, spot):
+				if _went_through(outlines[piece], start, spot) and _slice(piece, start, spot):
 					outlines.erase(piece)
 				else:
 					piece.shut()
@@ -524,11 +543,41 @@ func _pull_hand_back(x: float) -> void:
 
 # --- Cutting ------------------------------------------------------------------------------------
 
+## A real cut, and not a finger that has touched the edge: seven millimetres, or most of a thin slice.
+func _went_through(outline: PackedVector2Array, start: Vector3, spot: Vector3) -> bool:
+	var line := Vector2(spot.x - start.x, spot.z - start.z)
+	var long := line.length()
+	if long > 0.10 or long < 0.015:
+		return long > 0.10
+	var low := INF
+	var high := -INF
+	for p in outline:
+		var reach := p.dot(line / long)
+		low = minf(low, reach)
+		high = maxf(high, reach)
+	return long > (high - low) * 0.6
+
+
+## Cuts now, or soon if this frame has cut enough already.
+func _slice(piece: Piece, from: Vector3, to: Vector3) -> bool:
+	if _made_now >= CUTS_A_FRAME:
+		_waiting.append([piece, from, to])
+		_fresh[piece] = true
+		return true
+	_made_now += 1
+	return cut(piece, from, to)
+
+
+func _cut_next() -> void:
+	var next: Array = _waiting.pop_front()
+	if is_instance_valid(next[0]) and pieces.has(next[0]) and not cut(next[0], next[1], next[2]):
+		next[0].shut()
+
+
 ## Cuts one piece along the line that the finger drew from `from` to `to`. The knife stands upright.
 func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	if pieces.size() >= MOST_PIECES:
-		if free:
-			ui.say("Доска полная! Возьми новый овощ", 2.5)
+		ui.say("Доска полная! Возьми новый овощ" if free else "Хватит! Мельче уже не нужно", 2.5)
 		return false
 	var way := to - from
 	way.y = 0.0
@@ -571,14 +620,26 @@ func cut(piece: Piece, from: Vector3, to: Vector3) -> bool:
 	mess.splash(feel, from, to, height, much)
 	mess.stain(feel, from.lerp(to, 0.5), lerpf(0.6, 1.0, much))
 	if free:
-		var thinnest := INF
-		for one in pieces:
-			thinnest = minf(thinnest, one.thick())
-		ui.free_board(piece.kind, pieces.size(), thinnest)
+		_recount = true
 	else:
 		ui.cut_done(pieces.size())
 	cut_made.emit()
 	return true
+
+
+## How many there are and how thin. Measuring takes its time, so only a few new ones are measured in a frame.
+func _count_pieces() -> void:
+	var thinnest := INF
+	var measured := 0
+	for one in pieces:
+		if not one.known():
+			measured += 1
+			if measured > 6:
+				return
+		thinnest = minf(thinnest, one.thick())
+	_recount = false
+	if free and pieces.size():
+		ui.free_board(pieces[0].kind, pieces.size(), thinnest)
 
 
 ## The knife goes down to the board and comes back.
@@ -632,6 +693,8 @@ func _reach(piece: Piece) -> Vector2:
 func send_to_pot() -> void:
 	if phase != Phase.CUT or free or pieces.is_empty():
 		return
+	while _waiting.size():
+		_cut_next()
 	phase = Phase.DROP
 	_guide.visible = false
 	mess.sweep()
@@ -673,6 +736,7 @@ func leave_out() -> void:
 		piece.queue_free()
 	pieces.clear()
 	_bites.clear()
+	_waiting.clear()
 	held = null
 	_greens = null
 	_guide.visible = false
@@ -788,7 +852,7 @@ func _redness() -> float:
 	var amount := 0.0
 	for piece in in_pot + in_bowl:
 		if piece.kind == "beet" and not piece.flying:
-			amount += piece.solid.volume()
+			amount += piece.volume
 	return clampf(amount / 0.55, 0.0, 1.0)
 
 
@@ -802,6 +866,14 @@ func _begin_boiling() -> void:
 
 
 func _process(delta: float) -> void:
+	_made_now = 0
+	while _waiting.size() and _made_now < CUTS_A_FRAME:
+		_made_now += 1
+		_cut_next()
+		if _waiting.is_empty() and _finger < 0:
+			_suggest()
+	if _recount and _made_now == 0:
+		_count_pieces()
 	for i in 8:
 		if _drops[i].z >= 0.0:
 			_drops[i].z += delta
@@ -878,7 +950,7 @@ func _thicken() -> void:
 	var juice := 0.0
 	for piece in in_pot:
 		if piece.kind == "tomato":
-			juice += piece.solid.volume() * clampf(piece.done, 0.0, 1.2)
+			juice += piece.volume * clampf(piece.done, 0.0, 1.2)
 	var much := clampf(juice / 0.5, 0.0, 1.0)
 	gravy.visible = much > 0.02
 	gravy.position.y = Kitchen.PAN_FLOOR + 0.02 + much * 0.12
@@ -982,7 +1054,7 @@ func _dish_up() -> void:
 	var wait := 0.7
 	_move_eggs()
 	for piece: Piece in pool:
-		var size := piece.solid.volume() * pow(recipe.get("size", BOWL_SIZE), 3)
+		var size := piece.volume * pow(recipe.get("size", BOWL_SIZE), 3)
 		if size > room and in_bowl.size() > 0 or in_bowl.size() >= 34:
 			continue
 		room -= size

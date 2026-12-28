@@ -8,11 +8,14 @@ const Cloth := preload("res://game/shaders/cloth.gdshader")
 const Letters := preload("res://game/fonts/Nunito-ExtraBold.ttf")
 
 ## `size` is that of the hands, `broad` that of the shoulders, `age` is for the skin. `places`: how many are laid.
+## `grip`, `grip_turn`: the left hand on the things it lays down, in the guest's own space; `in_hand`: they are seen on the way; `hold`: where the wrist is then; `walk`: seconds from the door.
 const GUESTS := {
 	"thomas": {"rest": preload("res://game/models/thomas_left_hand.res"), "fork": preload("res://game/models/thomas_right_hand.res"), "street": preload("res://game/textures/street.webp"),
-		"size": 1.0, "broad": 1.0, "age": 1.0, "ring": true, "coat": Color("2a303c"), "places": 2},
+		"size": 1.0, "broad": 1.0, "age": 1.0, "ring": true, "coat": Color("2a303c"), "places": 2,
+		"grip": Vector3(-5.85, 1.22, -0.72), "grip_turn": 0.62, "in_hand": true, "hold": Vector3(-2.5, 0.95, 1.15), "walk": 3.3},
 	"emma": {"rest": preload("res://game/models/emma_left_hand.res"), "fork": preload("res://game/models/emma_right_hand.res"), "street": preload("res://game/textures/hospital.webp"),
-		"size": 0.88, "broad": 0.84, "age": 0.0, "ring": false, "coat": Color("85704f"), "places": 1},
+		"size": 0.88, "broad": 0.84, "age": 0.0, "ring": false, "coat": Color("85704f"), "places": 1,
+		"grip": Vector3(-4.65, 0.12, -2.20), "grip_turn": 0.42, "in_hand": false, "walk": 2.9},
 }
 
 
@@ -71,6 +74,22 @@ static func _hat() -> Node3D:
 	return hat
 
 
+## Trousers, seen only while the guest walks. The body moves them: see "legs" in counter.gd.
+static func _legs(trunk: Node3D, tone: Color, apart: float, thick: float) -> void:
+	var cloth := Shapes.shaded(Cloth, {"tone": tone})
+	var legs := []
+	for side: float in [-1.0, 1.0]:
+		var leg := Node3D.new()
+		var tube := Shapes.tube(-0.6, 6.5, func(z: float, angle: float) -> float:
+			return thick * (1.0 - 0.045 * z) + 0.04 * sin(z * 2.6 + sin(angle + side) * 2.0), cloth, 40, 36)
+		tube.rotation.x = PI / 2.0
+		leg.add_child(tube)
+		leg.position = Vector3(side * apart, 0.1, 0)
+		trunk.add_child(leg)
+		legs.append(leg)
+	trunk.set_meta("legs", legs)
+
+
 ## Coat, jersey and buttons. Everything above the chest stays outside the picture.
 static func _coat(trunk: Node3D, coat: Material) -> void:
 	var wide := func(y: float) -> float:
@@ -83,14 +102,16 @@ static func _coat(trunk: Node3D, coat: Material) -> void:
 	# How far from the middle of the chest the coat begins: closed below, open above.
 	var gap := func(y: float) -> float:
 		return 0.03 + 0.46 * pow(smoothstep(2.3, 7.4, y), 0.9)
+	_legs(trunk, Color("1d1f26"), 0.85, 0.85)
 	for side: float in [-1.0, 1.0]:
 		var front := func(u: float, v: float) -> Vector3:
-			var y := v * 8.0
-			var off := lerpf(gap.call(y), PI, pow(u, 1.5))
-			var r: float = wide.call(y) * (1.0 - 0.10 * pow(1.0 - minf(u / 0.05, 1.0), 2.0))
+			# It ends at the knees and opens a little towards the hem.
+			var y := lerpf(-4.6, 8.0, v)
+			var off := lerpf(gap.call(y) + 0.10 * smoothstep(-0.5, -4.6, y), PI, pow(u, 1.5))
+			var r: float = (wide.call(y) + 0.07 * maxf(-y, 0.0)) * (1.0 - 0.10 * pow(1.0 - minf(u / 0.05, 1.0), 2.0))
 			r += 0.045 * sin(off * 6.0 + y * 0.8 + side) * smoothstep(0.6, 1.3, off) + 0.03 * sin(y * 2.4 + off * 3.0 * side)
 			return Vector3(side * sin(off) * r * 1.05, y, -cos(off) * r * 0.62)
-		trunk.add_child(sheet(front, coat, 90, 60, side < 0.0))
+		trunk.add_child(sheet(front, coat, 90, 90, side < 0.0))
 		# The lapel is a second layer that is folded back.
 		var lapel := func(u: float, v: float) -> Vector3:
 			var y := lerpf(2.45, 7.4, v)
@@ -115,7 +136,8 @@ static func _scrubs(trunk: Node3D, knit: Material) -> void:
 	var front := func(angle: float, y: float) -> Vector3:
 		var r: float = wide.call(y) * 0.95 + 0.035 * sin(angle * 7.0 + y * 0.35) * smoothstep(5.5, 1.5, y) + 0.02 * sin(y * 1.7 + angle * 4.0)
 		return Vector3(sin(angle) * r, y, -cos(angle) * r * 0.58)
-	trunk.add_child(sheet(func(u: float, v: float) -> Vector3: return front.call(lerpf(-1.25, 1.25, u), v * 8.0), shirt, 90, 60))
+	trunk.add_child(sheet(func(u: float, v: float) -> Vector3: return front.call(lerpf(-PI, PI, u), lerpf(-1.3, 8.0, v)), shirt, 150, 66))
+	_legs(trunk, Color("2c7178"), 0.78, 0.86)
 	# The pocket on her left side, with a pen in it.
 	var pocket := func(u: float, v: float) -> Vector3:
 		var spot: Vector3 = front.call(lerpf(-0.47, -0.12, u), lerpf(3.60, 4.75, v))
@@ -140,14 +162,14 @@ static func _scrubs(trunk: Node3D, knit: Material) -> void:
 		return 0.62 + 0.10 * sin(y * 0.8 + 0.6) - 0.10 * smoothstep(4.0, 7.5, y)
 	for side: float in [-1.0, 1.0]:
 		var wool := func(u: float, v: float) -> Vector3:
-			var y := v * 8.0
+			var y := lerpf(-1.9, 8.0, v)
 			var off := lerpf(gap.call(y), PI, u)
 			var r: float = wide.call(y) * 1.12 + 0.07 * sin(off * 5.0 + y * 0.9 + side) * smoothstep(0.7, 1.4, off) + 0.05 * sin(y * 2.1 + off * 3.0 * side)
 			return Vector3(side * sin(off) * r, y, -cos(off) * r * 0.64)
 		trunk.add_child(sheet(wool, knit, 90, 70, side < 0.0))
 		# The ribbed band along the edge.
 		var band := func(u: float, v: float) -> Vector3:
-			var y := v * 8.0
+			var y := lerpf(-1.9, 8.0, v)
 			var off: float = gap.call(y) - 0.02 + 0.17 * u
 			var r: float = wide.call(y) * 1.12 + 0.05 * sin(y * 2.1 + off * 3.0 * side) + 0.015 + 0.10 * sqrt(sin(clampf(u, 0.02, 0.98) * PI)) + 0.014 * sin(u * 34.0)
 			return Vector3(side * sin(off) * r, y, -cos(off) * r * 0.64)

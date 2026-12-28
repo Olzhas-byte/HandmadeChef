@@ -19,11 +19,24 @@ const VIEWS := {
 	"badge": [Vector3(1.75, 2.75, 3.35), Vector3(1.75, 0.0, 0.95), 34.0],
 }
 const PLACES := [Vector3(-1.70, 0, 0.75), Vector3(2.10, 0, 0.75)]
-const SEAT := Vector3(-1.70, 0, -2.3)
+## Where the middle of the guest's body is on the seat, and how much higher it is when the guest stands.
+const SEAT := Vector3(-1.70, 0, -5.05)
+const STANDING := 1.5
+## From the guest's zero point to the middle of the body.
+const BODY := Vector3(0, -2.2, 2.75)
+## From the door along the window, behind the chairs, and between them to the seat: [place, way in, way out].
+const PATH := [[Vector3(-15.5, 0, -9.2), Vector3.ZERO, Vector3(3, 0, 0)], [Vector3(-6.6, 0, -9.2), Vector3(-2.4, 0, 0), Vector3(2.6, 0, 0)], [Vector3(-1.70, 0, -5.05), Vector3(-1.5, 0, -2.4), Vector3.ZERO]]
+const STEP := 3.3
+## The guest's chair waits pulled out, and is drawn in under the guest: place and turn.
+const CHAIR_OUT := [Vector3(0.75, 0, -7.9), -34.0]
+const CHAIR_IN := [Vector3(-1.70, 0, -6.95), 0.0]
 ## In the guest's own space, where he looks towards -Z: hands on the wood, shoulders, and lengths of his arms.
 const LEFT_REST := Vector3(-1.80, 0.0, -1.95)
 const RIGHT_REST := Vector3(1.80, 0.0, -1.85)
 const SHOULDER := Vector3(2.55, 4.3, 2.5)
+## The wrist of a hand that hangs down beside the body, and the point that draws it up and over the edge of the counter.
+const HANG := Vector3(2.60, -2.53, 1.90)
+const OVER := Vector3(3.5, 3.6, 2.6)
 const UPPER := 4.0
 const FORE := 3.5
 ## A point on the forearm of tools/pose_hands.py, where the sleeve begins.
@@ -41,6 +54,7 @@ var guest := Node3D.new()
 var belongings := Node3D.new()
 var badge: Node3D
 var who := ""
+## For each arm: its side, the two halves of its sleeve, and [shoulder, elbow, wrist].
 var _hands := []
 var _glass: MeshInstance3D
 var _second: Array[Node3D] = []
@@ -55,10 +69,32 @@ var _fork_home := Transform3D.IDENTITY
 var _patting: Tween
 var _calm_right: Node3D
 var _left: Node3D
+## Where the hands have got to on the way to their goals.
+var _left_at := LEFT_REST
+var _right_at := RIGHT_REST
 var _left_goal := LEFT_REST
 var _right_goal := RIGHT_REST
 var _fork_turn := Vector3.ZERO
-var _down := 1.0
+var _window: ShaderMaterial
+var _chair: Node3D
+var _chairs: Array[Node3D] = []
+var _trunk: Node3D
+var _path := Curve3D.new()
+## How far the left and the right arm hang: 1 at the side, 0 on the counter.
+var _hang_left := 1.0
+var _hang_right := 1.0
+## The left hand turns outwards to reach what lies beside the plate.
+var _left_turn := 0.0
+## 1 while the things move with the left hand, 0 when they lie on the wood.
+var _carry := 0.0
+var _things_home := Transform3D.IDENTITY
+var _where := SEAT
+var _yaw := 0.0
+var _rise := 0.0
+var _lean := 0.0
+## Where the legs are in their stride, and how wide the stride is.
+var _stride := 0.0
+var _pace := 0.0
 var _steam: Array[ShaderMaterial] = []
 var _tween: Tween
 var _time := 0.0
@@ -67,6 +103,8 @@ var _time := 0.0
 func _ready() -> void:
 	_room()
 	_things()
+	for spot in PATH:
+		_path.add_point(spot[0], spot[1], spot[2])
 	invite("thomas")
 	_fork_home = _fork.transform
 	guest.visible = false
@@ -82,26 +120,41 @@ func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D
 
 # --- The place ----------------------------------------------------------------------------------
 
+## The window stands so far behind the chairs that a guest can walk there. Seen from the cook it is as big as if it were near.
+const FAR := 1.40
+
+
+func _far(at: Vector3) -> Vector3:
+	var eye: Vector3 = VIEWS.guest[0]
+	return eye + (at - eye) * FAR
+
+
 func _room() -> void:
 	var glass := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(22.0, 11.0)
+	quad.size = Vector2(22.0, 11.0) * FAR
 	glass.mesh = quad
 	glass.material_override = Shapes.shaded(preload("res://game/shaders/rain.gdshader"), {"picture": preload("res://game/textures/street.webp"), "bright": 0.62})
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_put(glass, Vector3(0.6, 1.9, -8.2))
+	_put(glass, _far(Vector3(0.6, 1.9, -8.2)))
 	_glass = glass
+	_window = glass.material_override
 	var frame := Shapes.shaded(Wood, {"light_tone": Color("2b1a11"), "dark_tone": Color("170d08"), "gloss": 0.4})
 	for x: float in [-6.2, 0.35, 6.9]:
-		_put(Shapes.rounded_box(Vector3(0.34, 12.0, 0.4), 0.05, frame), Vector3(x, 2.0, -7.9))
-	_put(Shapes.rounded_box(Vector3(24.0, 0.5, 1.5), 0.08, frame), Vector3(0.6, -1.65, -7.6))
+		_put(Shapes.rounded_box(Vector3(0.34 * FAR, 12.0 * FAR, 0.4), 0.05, frame), _far(Vector3(x, 2.0, -7.9)))
+	_put(Shapes.rounded_box(Vector3(24.0 * FAR, 0.5 * FAR, 1.0), 0.08, frame), _far(Vector3(0.6, -1.65, -7.9)))
+	var panel := Shapes.shaded(Wood, {"light_tone": Color("6a4630"), "dark_tone": Color("3f2618"), "plank": 1.4, "gloss": 0.5})
+	_put(Shapes.rounded_box(Vector3(24.0 * FAR, 8.0, 0.4), 0.08, panel), _far(Vector3(0.6, -1.9, -8.2)) - Vector3(0, 4.0, 0))
 	var top := Shapes.shaded(Wood, {"light_tone": Color("8a532c"), "dark_tone": Color("4c2812"), "plank": 1.27, "gloss": 0.26})
 	_put(Shapes.stack([[8.0, 2.55, 0.25, -0.42], [8.05, 2.60, 0.28, -0.36], [8.05, 2.60, 0.28, -0.07], [8.02, 2.57, 0.26, -0.02], [7.95, 2.50, 0.22, 0.0]], top), Vector3(0, 0, 0.05))
 	# The stool beside him: nobody sits there.
 	var dark := Shapes.shaded(Wood, {"light_tone": Color("6b3d20"), "dark_tone": Color("351b0c"), "gloss": 0.3})
-	for x: float in [2.35, 6.2, -6.6]:
+	for x: float in [5.2, 9.0, -8.2, 0.0]:
 		var rail: Array[Vector3] = [Vector3(-1.25, 1.35, 0.45), Vector3(-0.95, 1.55, 0.05), Vector3(0, 1.62, -0.18), Vector3(0.95, 1.55, 0.05), Vector3(1.25, 1.35, 0.45)]
-		var stool := _put(Shapes.rope(rail, 0.17, dark), Vector3(x, 0, -4.6))
+		var stool := _put(Shapes.rope(rail, 0.17, dark), Vector3(x, 0, -4.8))
+		_chairs.append(stool)
+		if x == 0.0:
+			_chair = stool
 		var low: Array[Vector3] = [Vector3(-1.1, 0.72, 0.30), Vector3(0, 0.86, -0.12), Vector3(1.1, 0.72, 0.30)]
 		stool.add_child(Shapes.rope(low, 0.09, dark))
 		for side: float in [-1.0, 1.0]:
@@ -121,12 +174,12 @@ func _room() -> void:
 	neon.light_color = Color("ff7a2a")
 	neon.light_energy = 2.6
 	neon.omni_range = 9.0
-	_put(neon, Vector3(4.6, 3.6, -6.4))
+	_put(neon, Vector3(4.6, 3.6, -7.4))
 	var street := OmniLight3D.new()
 	street.light_color = Color("6f9dff")
 	street.light_energy = 2.4
 	street.omni_range = 9.0
-	_put(street, Vector3(-5.6, 3.8, -6.2))
+	_put(street, Vector3(-5.6, 4.6, -6.6))
 
 
 func _things() -> void:
@@ -183,14 +236,13 @@ func invite(name: String) -> void:
 		thing.visible = _look.places > 1
 	belongings = Looks.belongings(who)
 	add_child(belongings)
+	_things_home = belongings.transform
 	if who == "emma":
 		badge = _put(Looks.badge(), BADGE, Vector3(0, 9, 0))
 	_make_guest()
 
 
 func _make_guest() -> void:
-	guest.position = SEAT
-	guest.rotation.y = PI
 	if not guest.is_inside_tree():
 		add_child(guest)
 	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"), {"age": _look.age, "gloss": 0.62 if _look.age > 0.5 else 0.55})
@@ -217,10 +269,14 @@ func _make_guest() -> void:
 		guest.add_child(sleeve)
 		var upper := Shapes.tube(-0.3, UPPER + 0.2, func(z: float, angle: float) -> float:
 			return (0.60 + 0.05 * z + 0.05 * sin(z * 5.0 + sin(angle) * 2.0)) * lerpf(1.0, _look.broad, 0.5), Shapes.shaded(Cloth, {"tone": _look.coat, "knit": Vector2(50, 46) if who == "emma" else Vector2.ZERO}), 60, 48)
+		# A round elbow closes the seam between the two halves, however the arm bends.
+		var elbow := Shapes.ball(0.60 * lerpf(1.0, _look.broad, 0.5) + 0.03, upper.material_override if upper.material_override else upper.mesh.surface_get_material(0))
+		upper.add_child(elbow)
 		guest.add_child(upper)
-		_hands.append([side, sleeve, upper])
-	guest.add_child(Looks.body(who))
-	_place_arms()
+		_hands.append([side, sleeve, upper, []])
+	_trunk = Looks.body(who)
+	guest.add_child(_trunk)
+	_place(0.0)
 
 
 ## An old wedding ring on the left hand.
@@ -239,22 +295,38 @@ func _ring() -> Node3D:
 
 
 ## Elbows are found from shoulders and wrists, as in a real arm.
-func _place_arms() -> void:
+func _place_arms(swing: float) -> void:
 	for item in _hands:
 		var side: float = item[0]
 		var hand: Node3D = _left if side < 0.0 else (_fork_hand if _fork_hand.visible else _calm_right)
 		var arm := REST_ARM if side < 0.0 else (FORK_ARM if _fork_hand.visible else REST_ARM * Vector3(-1, 1, 1))
 		var wrist: Vector3 = hand.transform * arm
-		var shoulder := SHOULDER * Vector3(side * _look.broad, 1, 1) - Vector3(0, 0.55, 0.25) * _asleep
+		var hang := _hang_left if side < 0.0 else _hang_right
+		if hand == _fork_hand:
+			hang = 0.0
+		if hang > 0.0:
+			wrist = _reach(side, wrist, hang, -side * swing)
+		# The shoulders go with the body.
+		var shoulder := _trunk.transform * (SHOULDER * Vector3(side * _look.broad, 1, 1) - BODY) - Vector3(0, 0.25, -0.05) * _asleep
 		var way := wrist - shoulder
 		var far := clampf(way.length(), 0.6, UPPER + FORE - 0.02)
 		way = way.normalized()
 		var along := (UPPER * UPPER - FORE * FORE + far * far) / (2.0 * far)
-		var pole := Vector3(side * 0.55, -1.0, 0.35)
+		# On the counter the elbows look down, along the body they look back.
+		var pole := Vector3(side * 0.55, -1.0, 0.35).lerp(Vector3(side * 0.30, 0.0, 1.0), hang)
 		var out := (pole - way * pole.dot(way)).normalized()
 		var elbow := shoulder + way * along + out * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
+		if hang > 0.0:
+			# A raised or hanging hand goes on where the arm ends, so that the cuff never leaves the wrist.
+			var ahead := (wrist - elbow).normalized()
+			var across := (Vector3.RIGHT - ahead * ahead.x).normalized()
+			var straight := Basis(across, across.cross(ahead), -ahead).get_rotation_quaternion()
+			var flat := hand.basis.get_rotation_quaternion()
+			hand.basis = Basis(flat.slerp(straight, smoothstep(0.0, 0.45, hang))).scaled(Vector3.ONE * _look.size)
+			hand.position = wrist - hand.basis * arm
+		item[3] = [shoulder, elbow, wrist]
 		var sleeve: Node3D = item[1]
-		sleeve.transform = Transform3D(Basis.IDENTITY, wrist).looking_at(wrist + (wrist - elbow), Vector3.UP)
+		sleeve.transform = Transform3D(Basis.IDENTITY, wrist).looking_at(wrist + (wrist - elbow), hand.basis.y.normalized())
 		var upper: Node3D = item[2]
 		upper.transform = Transform3D(Basis.IDENTITY, elbow).looking_at(elbow + (elbow - shoulder), Vector3.RIGHT)
 
@@ -263,18 +335,60 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_time += delta * lerpf(1.0, 0.55, _asleep)
+	_place(delta)
+
+
+## Everything about the body for this moment: where it stands, how it sways, where the hands are.
+func _place(delta: float) -> void:
+	var swing := sin(_stride) * _pace
+	guest.basis = Basis(Vector3.UP, PI + _yaw + 0.05 * swing)
+	var up := STANDING * _rise + 0.13 * _pace * cos(_stride * 2.0)
+	guest.position = _where + Vector3(0, up, 0) - guest.basis * Vector3(0, 0, BODY.z)
 	# He breathes, and his hands never lie quite still.
+	var breath := Vector3(0, 0.02 * sin(_time * 1.3) - 0.30 * _asleep, -0.30 * _asleep)
+	_trunk.transform = Transform3D(Basis.from_euler(Vector3(-_lean - 0.05 * _asleep - 0.03 * _pace, -0.10 * swing, 0.035 * swing)), BODY + breath)
+	var legs: Array = _trunk.get_meta("legs", [])
+	for i in legs.size():
+		legs[i].rotation.x = swing * (0.42 if i == 0 else -0.42)
 	var sway := Vector3(0.012 * sin(_time * 0.9), 0.010 * maxf(sin(_time * 1.3), 0.0), 0.02 * sin(_time * 0.7))
-	var hidden := Vector3(0, -2.4, 2.9)
-	var rise := Vector3(0, 0.9 * sin(clampf(_down, 0.0, 1.0) * PI), 0)
-	var ease := 1.0 - exp(-delta * 7.0)
-	_left.position = _left.position.lerp(_left_goal + hidden * _down + rise + sway, ease)
-	_calm_right.position = _calm_right.position.lerp(RIGHT_REST + hidden * _down + rise - sway, ease)
+	# A hand on the counter takes its time.
+	var slow := 1.0 - exp(-delta * 7.0) if delta > 0.0 else 1.0
+	_left_at = _left_at.lerp(_left_goal + sway, slow)
+	_left.position = _left_at
+	_right_at = _right_at.lerp(RIGHT_REST - sway, slow)
+	_calm_right.position = _right_at
+	_left.rotation = Vector3(0, _left_turn, 0)
+	_calm_right.rotation = Vector3.ZERO
 	_fork_hand.position = _fork_hand.position.lerp(_right_goal, 1.0 - exp(-delta * 6.5))
 	_fork_hand.rotation = _fork_hand.rotation.lerp(_fork_turn, 1.0 - exp(-delta * 8.0))
-	guest.get_child(-1).position = Vector3(0, -2.2 + 0.02 * sin(_time * 1.3) - 0.30 * _asleep, 2.75 - 0.30 * _asleep)
-	guest.get_child(-1).rotation.x = -0.05 * _asleep
-	_place_arms()
+	_place_arms(swing)
+	if _carry > 0.0:
+		var home := Transform3D(Basis.IDENTITY, Vector3.ZERO)
+		# The fingers close on what they lift.
+		var up_to_hand := Vector3(0, 0.16 * _hang_left, 0) if _look.has("hold") else Vector3.ZERO
+		var held := guest.transform * Transform3D(_left.basis.orthonormalized(), _left.position + up_to_hand) * _grip().affine_inverse()
+		belongings.transform = held.interpolate_with(home, 1.0 - _carry) * _things_home
+
+
+## The way of a wrist from the side of the body, up along it and over the edge of the counter to its goal.
+func _reach(side: float, goal: Vector3, hang: float, swing: float) -> Vector3:
+	var from := HANG * Vector3(side * _look.broad, 1, 1) + Vector3(0, 0.35 * absf(swing), -1.5 * swing)
+	var over := OVER * Vector3(side * _look.broad, 1, 1)
+	if side < 0.0:
+		# Full hands go higher.
+		over.y += 0.9 * _carry
+	if side < 0.0 and _look.has("hold"):
+		# What is seen on the way is held before the body, clear of the clothes and of the wood.
+		from = _look.hold + Vector3(0.10 * swing, 0.06 * absf(swing) - 0.25 * _pace, 0.65 * _pace)
+		over = Vector3(lerpf(from.x, goal.x, 0.5), 3.4, -0.3)
+	var t := 1.0 - hang
+	return from * hang * hang + over * 2.0 * t * hang + goal * t * t
+
+
+## Where the left hand is, seen from the counter, when it lays the things down.
+func _grip() -> Transform3D:
+	var seat := Transform3D(Basis(Vector3.UP, PI), SEAT + Vector3(0, 0, -BODY.z).rotated(Vector3.UP, PI))
+	return seat * Transform3D(Basis(Vector3.UP, _look.grip_turn), _look.grip)
 
 
 # --- What happens -------------------------------------------------------------------------------
@@ -308,6 +422,10 @@ func clear() -> void:
 	guest.visible = false
 	belongings.visible = false
 	_asleep = 0.0
+	_carry = 0.0
+	_chair.position = CHAIR_OUT[0]
+	_chair.rotation_degrees.y = CHAIR_OUT[1]
+	_window.set_shader_parameter("passer", Vector3.ZERO)
 	if badge:
 		badge.visible = false
 	_fork.visible = true
@@ -315,59 +433,123 @@ func clear() -> void:
 	_calm_right.visible = true
 
 
-## He walks along the window, sits down and lays his hands on the counter.
-func come() -> void:
-	guest.visible = true
-	_down = 1.0
-	_left_goal = LEFT_REST
-	_left.position = LEFT_REST + Vector3(0, -2.4, 2.9)
-	_calm_right.position = RIGHT_REST + Vector3(0, -2.4, 2.9)
-	guest.position = SEAT + Vector3(-9.0, 0, -0.9)
+## Somebody goes by behind the wet glass, towards the door.
+func pass_by(seconds: float) -> void:
+	_window.set_shader_parameter("hat", 1.0 if who == "thomas" else 0.0)
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
-		guest.position = SEAT + Vector3(-9.0 * (1.0 - t), 0.10 * absf(sin(t * PI * 4.0)), -0.9 * (1.0 - smoothstep(0.7, 1.0, t))), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(func() -> void:
-		belongings.visible = true
-		belongings.position.y = 1.2
-		if badge:
-			badge.visible = true
-			badge.position.y = 1.2
-			create_tween().tween_property(badge, "position:y", 0.0, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		create_tween().tween_property(belongings, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN))
-	tween.tween_interval(0.5)
-	tween.tween_property(self, "_down", 0.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_window.set_shader_parameter("passer", Vector3(lerpf(1.05, -0.12, t), 0.012 * absf(sin(t * 16.0)), 1.0)), 0.0, 1.0, seconds)
+	tween.tween_callback(func() -> void: _window.set_shader_parameter("passer", Vector3.ZERO))
 	await tween.finished
+
+
+## A step of the way between the door and the seat, 0 to 1.
+func _walk(way: float, yaw: float) -> void:
+	var long := _path.get_baked_length()
+	_where = _path.sample_baked(long * way, true)
+	_yaw = yaw
+	_stride = long * way / STEP * PI
+
+
+## The guest comes along the window, turns in between the chairs, sits down and lays the things on the counter.
+func come() -> void:
+	guest.visible = true
+	_rise = 1.0
+	_hang_left = 1.0
+	_hang_right = 1.0
+	_left_goal = _look.grip
+	_left_turn = _look.grip_turn
+	_carry = 1.0
+	belongings.visible = _look.in_hand
+	_chair.position = CHAIR_OUT[0]
+	_chair.rotation_degrees.y = CHAIR_OUT[1]
+	_pace = 1.0
+	_walk(0.0, PI / 2.0)
+	_place(0.0)
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		# He slows down before the seat.
+		var way := minf(t * (1.6 - 0.6 * t * t), 1.0)
+		_pace = smoothstep(1.0, 0.72, t)
+		_walk(way, PI / 2.0 * smoothstep(1.0, 0.62, way)), 0.0, 1.0, _look.walk)
+	# Down onto the chair, leaning on the right hand.
+	tween.tween_callback(func() -> void: _draw_chair(CHAIR_IN, 0.9))
+	tween.tween_property(self, "_rise", 0.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_method(func(t: float) -> void: _lean = 0.13 * sin(t * PI), 0.0, 1.0, 1.2)
+	tween.parallel().tween_property(self, "_hang_right", 0.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_callback(func() -> void: belongings.visible = true).set_delay(0.55)
+	tween.parallel().tween_property(self, "_hang_left", 0.0, 1.0).set_delay(0.30 if _look.in_hand else 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_interval(0.30)
+	tween.tween_property(self, "_carry", 0.0, 0.15)
+	tween.tween_callback(_let_go)
+	tween.tween_interval(0.75)
+	await tween.finished
+
+
+func _draw_chair(to: Array, seconds: float) -> void:
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_chair, "position", to[0], seconds)
+	tween.tween_property(_chair, "rotation_degrees:y", to[1], seconds)
+
+
+## The hand rises from the things and goes back to its place.
+func _let_go() -> void:
+	belongings.transform = _things_home
+	if badge:
+		badge.visible = true
+	var from := _left_goal
+	create_tween().tween_property(self, "_left_turn", 0.0, 0.6)
+	create_tween().tween_method(func(t: float) -> void:
+		_left_goal = from.lerp(LEFT_REST, t) + Vector3(0, 0.7 * sin(t * PI), 0), 0.0, 1.0, 0.6)
 
 
 ## Already at the table, for the second half of the night.
 func sit() -> void:
 	guest.visible = true
 	belongings.visible = true
-	belongings.position.y = 0.0
+	belongings.transform = _things_home
 	if badge:
 		badge.visible = true
-		badge.position.y = 0.0
-	guest.position = SEAT
-	_down = 0.0
+	_chair.position = CHAIR_IN[0]
+	_chair.rotation_degrees.y = CHAIR_IN[1]
+	_where = SEAT
+	_yaw = 0.0
+	_rise = 0.0
+	_pace = 0.0
+	_carry = 0.0
+	_hang_left = 0.0
+	_hang_right = 0.0
+	_left_turn = 0.0
 	_left_goal = LEFT_REST
-	_left.position = LEFT_REST
-	_calm_right.position = RIGHT_REST
+	_place(0.0)
 
 
+## Takes the things, stands up, turns to the door and goes. What is forgotten stays.
 func leave() -> void:
 	_fork_hand.visible = false
 	_calm_right.visible = true
-	_calm_right.position = RIGHT_REST
-	_left_goal = LEFT_REST
+	_right_at = RIGHT_REST
 	_asleep = 0.0
 	var tween := create_tween()
-	tween.tween_property(self, "_down", 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(func() -> void: belongings.visible = false)
-	tween.tween_interval(0.3)
 	tween.tween_method(func(t: float) -> void:
-		guest.position = SEAT + Vector3(-9.0 * t, 0.10 * absf(sin(t * PI * 4.0)), -0.9 * smoothstep(0.0, 0.3, t)), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_left_goal = LEFT_REST.lerp(_look.grip, t) + Vector3(0, 0.7 * sin(t * PI), 0)
+		_left_turn = _look.grip_turn * t, 0.0, 1.0, 0.7)
+	tween.tween_interval(0.35)
+	tween.tween_property(self, "_carry", 1.0, 0.12)
+	tween.tween_property(self, "_hang_left", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_callback(func() -> void:
+		belongings.visible = _look.in_hand
+		_draw_chair(CHAIR_OUT, 0.8)).set_delay(0.85)
+	tween.parallel().tween_property(self, "_rise", 1.0, 1.0).set_delay(0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_method(func(t: float) -> void: _lean = 0.15 * sin(t * PI), 0.0, 1.0, 1.2).set_delay(0.35)
+	tween.parallel().tween_property(self, "_hang_right", 1.0, 0.8).set_delay(0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(func(t: float) -> void:
+		var way := t * t * (1.6 - 0.6 * t)
+		_pace = smoothstep(0.0, 0.3, t)
+		_walk(1.0 - way, -PI / 2.0 * smoothstep(0.08, 0.50, t)), 0.0, 1.0, _look.walk * 0.95)
 	await tween.finished
 	guest.visible = false
+	belongings.visible = false
 
 
 ## The hand with the ring pats the empty place beside him.
@@ -475,7 +657,7 @@ func lay_fork() -> void:
 	_right_goal = guest.global_transform.affine_inverse() * plate.global_transform * Vector3(-0.55, 0, 0.2) - TINES * _look.size + Vector3(0, 0.15, 0)
 	_fork_turn = Vector3(0, 0.25, 0)
 	await get_tree().create_timer(0.75).timeout
-	_calm_right.position = _fork_hand.position
+	_right_at = _fork_hand.position
 	_fork_hand.visible = false
 	_calm_right.visible = true
 	_fork.visible = true

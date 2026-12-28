@@ -13,6 +13,7 @@ var solid: Solid
 var body: MeshInstance3D
 var hull: ConvexPolygonShape3D
 var centre: Vector3
+var volume := 0.0
 var corners: PackedVector3Array
 var held := false
 ## How far it has cooked: 0 raw, 1 just right, 2 falling apart.
@@ -31,6 +32,8 @@ var firm := false
 var basin := Vector3.ZERO
 var _reach := 0.0
 var _probes: PackedVector3Array
+var _footprint: PackedVector2Array
+var _footprint_at: Transform3D
 var _crust: Array[ShaderMaterial] = []
 ## Paints of its own while the knife is in it.
 var _open: Array[ShaderMaterial] = []
@@ -41,6 +44,7 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 	kind = what
 	solid = from
 	centre = solid.centre()
+	volume = solid.volume()
 	corners = solid.hull(centre)
 	transform = at * Transform3D(Basis.IDENTITY, centre)
 	body = MeshInstance3D.new()
@@ -56,7 +60,7 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = hull
 	add_child(collision)
-	mass = maxf(solid.volume(), 0.002) * 10.0
+	mass = maxf(volume, 0.002) * 10.0
 	var rough := PhysicsMaterial.new()
 	rough.friction = 0.8
 	rough.bounce = 0.05
@@ -150,10 +154,14 @@ func place() -> Transform3D:
 
 ## The outline seen from above, as (x, z) points.
 func footprint() -> PackedVector2Array:
+	if _footprint.size() and _footprint_at == transform:
+		return _footprint
 	var flat := PackedVector2Array()
 	for p in transform * corners:
 		flat.append(Vector2(p.x, p.z))
-	return Geometry2D.convex_hull(flat)
+	_footprint = Geometry2D.convex_hull(flat)
+	_footprint_at = transform
+	return _footprint
 
 
 ## The smallest size of the piece: how thick the cook has cut it.
@@ -170,6 +178,10 @@ func thickness() -> float:
 			high = maxf(high, p.dot(way))
 		least = minf(least, high - low)
 	return least
+
+
+func known() -> bool:
+	return _thick >= 0.0
 
 
 func thick() -> float:

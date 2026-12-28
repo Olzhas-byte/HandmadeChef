@@ -1,5 +1,6 @@
 extends SceneTree
 ## Quick checks without a window: godot --headless --path . --script res://tools/test.gd
+## With words after -- only these parts run: board, walk, thomas, emma, kitchen. scripts/check.sh runs them side by side.
 
 const Shapes := preload("res://game/shapes.gd")
 const Solid := preload("res://game/solid.gd")
@@ -14,6 +15,28 @@ var failures := 0
 
 
 func _initialize() -> void:
+	var parts := OS.get_cmdline_user_args()
+	var wanted := func(part: String) -> bool: return parts.is_empty() or parts.has(part)
+	# What is added to the tree before the first frame is not ready yet.
+	await process_frame
+	if wanted.call("board"):
+		await check_board()
+	if wanted.call("walk"):
+		await check_walk()
+	if wanted.call("thomas"):
+		await check_night()
+	if wanted.call("emma"):
+		await check_emma()
+	if wanted.call("kitchen"):
+		await check_cooking()
+		for dish in Recipes.ALL:
+			await check_dish(dish.id)
+
+	print("FAILED: %d" % failures if failures else "All checks passed")
+	quit(1 if failures else 0)
+
+
+func check_board() -> void:
 	var paint := Shapes.paint(Color.WHITE)
 	var box: AABB = Shapes.rounded_box(Vector3(2, 1, 3), 0.2, paint).mesh.get_aabb()
 	expect(box.size.is_equal_approx(Vector3(2, 1, 3)), "rounded box keeps its size, got %s" % box.size)
@@ -28,14 +51,6 @@ func _initialize() -> void:
 	check_feel()
 	await check_free_board()
 	check_story()
-	await check_night()
-	await check_emma()
-	await check_cooking()
-	for dish in Recipes.ALL:
-		await check_dish(dish.id)
-
-	print("FAILED: %d" % failures if failures else "All checks passed")
-	quit(1 if failures else 0)
 
 
 ## Godot draws the side whose corners go clockwise. Both that side and the normals must look out.
@@ -154,6 +169,8 @@ func check_free_board() -> void:
 	touch(from.lerp(to, 0.5), true)
 	touch(from.lerp(to, 0.5), false)
 	expect(cooking.pieces.size() == 2, "a touch cuts nothing")
+	check_small(cooking)
+	cooking.start_free("tomato")
 	for x in range(-9, 10):
 		for piece in cooking.pieces.duplicate():
 			cooking.cut(piece, Vector3(0.05 + x * 0.045, 0.5, 1.5), Vector3(0.05 + x * 0.045, 0.5, -0.6))
@@ -171,9 +188,91 @@ func check_free_board() -> void:
 	kitchen.free()
 
 
+## One swipe along many slices is shared out over several frames, and crumbs are not cut any further.
+func check_small(cooking: Node3D) -> void:
+	cooking.start_free("carrot")
+	for x in 20:
+		for piece in cooking.pieces.duplicate():
+			cooking.cut(piece, Vector3(1.1 - x * 0.1, 0.5, 1.5), Vector3(1.1 - x * 0.1, 0.5, -0.6))
+	var slices: int = cooking.pieces.size()
+	var thick: Array = cooking.pieces.filter(func(piece: Node) -> bool: return piece.volume >= cooking.SMALL)
+	cooking._made_now = 0
+	stroke(cooking, Vector3(1.9, 0.5, 0.42), Vector3(-1.9, 0.5, 0.42))
+	var at_once: int = cooking.pieces.size() - slices
+	expect(slices > 15 and at_once > 0 and at_once <= cooking.CUTS_A_FRAME, "a frame cuts %d of %d slices" % [at_once, slices])
+	while cooking._waiting.size():
+		cooking._made_now = 0
+		cooking._cut_next()
+	expect(cooking.pieces.size() == slices + thick.size(), "and then the rest: %d pieces, got %d" % [slices + thick.size(), cooking.pieces.size()])
+	for piece in cooking.pieces.duplicate():
+		if piece.volume >= cooking.SMALL:
+			cooking.pieces.erase(piece)
+			piece.queue_free()
+	var small: int = cooking.pieces.size()
+	stroke(cooking, Vector3(1.9, 0.5, 0.36), Vector3(-1.9, 0.5, 0.36))
+	expect(small > 5 and cooking.pieces.size() == small and cooking._waiting.is_empty() and cooking.ui._hint.visible, "what is small stays as it is, and the player is told")
+
+
+func stroke(cooking: Node3D, from: Vector3, to: Vector3) -> void:
+	var a: Vector2 = cooking.camera.unproject_position(from)
+	var b: Vector2 = cooking.camera.unproject_position(to)
+	touch(a, true)
+	for i in range(1, 5):
+		var event := InputEventScreenDrag.new()
+		event.position = a.lerp(b, i / 4.0)
+		root.push_input(event, true)
+	touch(b, false)
+
+
 func check_story() -> void:
 	expect(Story.refusal(1.0, 0.3) == "" and Story.refusal(0.3, 0.3) == "raw" and Story.refusal(1.0, 1.0) == "big", "Thomas leaves what is raw or huge and eats the rest")
 	expect("1 кусочек: сырой" in Story.leftovers(["raw"]) and "3 кусочка: слишком крупные" in Story.leftovers(["big", "big", "big"]) and "11 кусочков" in Story.leftovers(range(11).map(func(_i: int) -> String: return "raw")), "the leftovers are counted in good Russian")
+
+
+## On the way in and out nobody walks through a chair, and no hand goes through the counter.
+func check_walk() -> void:
+	var counter: Node3D = load("res://game/counter.gd").new()
+	root.add_child(counter)
+	for who in ["thomas", "emma"]:
+		counter.invite(who)
+		counter.clear()
+		for way in ["come", "leave"]:
+			var over := [false]
+			var going := func() -> void:
+				await counter.call(way)
+				over[0] = true
+			going.call()
+			var near := INF
+			var low := INF
+			var where := ""
+			var deep := ""
+			while not over[0]:
+				await process_frame
+				if not counter.guest.visible:
+					break
+				for item in counter._hands:
+					var joints: Array = item[3].map(func(p: Vector3) -> Vector3: return counter.guest.transform * p)
+					for i in 31:
+						var spot: Vector3 = joints[0].lerp(joints[1], i / 15.0) if i <= 15 else joints[1].lerp(joints[2], (i - 15) / 15.0)
+						for chair: Node3D in counter._chairs:
+							# The guest's own chair is behind the back.
+							if chair == counter._chair:
+								continue
+							var at: Vector3 = chair.transform.affine_inverse() * spot
+							for j in 11:
+								var x := lerpf(-1.25, 1.25, j / 10.0)
+								var gap: float = at.distance_to(Vector3(x, clampf(at.y, -2.0, 1.6), 0.45 * pow(absf(x) / 1.25, 2.0) - 0.18))
+								if gap < near:
+									near = gap
+									where = "chair %.1f, body %s, height %.1f, part %d" % [chair.position.x, counter._where, at.y, i]
+					# The wood ends at z = -2.5 behind.
+					if joints[2].z > -2.5 and joints[2].y < low:
+						low = joints[2].y
+						deep = "%s, body %s, turn %.2f, hangs %.2f %.2f" % [joints[2], counter._where, counter._yaw, counter._hang_left, counter._hang_right]
+			expect(near > 0.62, "%s, %s: no arm goes through a chair, %.2f is the nearest (%s)" % [who, way, near, where])
+			expect(low > 0.1, "%s, %s: no wrist goes through the counter, %.2f (%s)" % [who, way, low, deep])
+		expect(not counter.guest.visible, "%s is gone" % who)
+	counter.free()
 
 
 ## The whole first night: he comes, asks for two plates, eats the pieces that were cut, and the second plate stays full.

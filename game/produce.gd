@@ -11,6 +11,7 @@ const SLAB := Vector2(0.15, 0.74)
 const SEGMENTS := 40
 
 static var _paints := {}
+static var _whole := {}
 
 
 static func radius(kind: String, x: float) -> float:
@@ -67,25 +68,37 @@ static func widest(kind: String) -> float:
 	return most
 
 
+## Made once: the knife never changes a Solid, it makes two new ones.
 static func whole(kind: String) -> Solid:
+	if not _whole.has(kind):
+		_whole[kind] = _grow(kind)
+	return _whole[kind]
+
+
+static func _grow(kind: String) -> Solid:
 	var length: float = LENGTH[kind]
 	var stops := PackedFloat32Array()
 	var rows := 26
 	for i in rows + 1:
 		stops.append(length * (0.5 - 0.5 * cos(PI * i / rows)))
 	var solid := Solid.new()
-	for i in SEGMENTS:
-		var a := TAU * i / SEGMENTS
-		var b := TAU * ((i + 1) % SEGMENTS) / SEGMENTS
-		for j in rows:
-			var x0 := stops[j]
-			var x1 := stops[j + 1]
-			var p := [_at(kind, x0, a), _at(kind, x1, a), _at(kind, x1, b), _at(kind, x0, b)]
-			var n := [_out(kind, x0, a), _out(kind, x1, a), _out(kind, x1, b), _out(kind, x0, b)]
-			solid.add(Solid.SKIN, p[0], p[1], p[2], n[0], n[1], n[2])
-			solid.add(Solid.SKIN, p[0], p[2], p[3], n[0], n[2], n[3])
-		if radius(kind, 0.0) > 0.0:
-			solid.add(Solid.SKIN, Vector3.ZERO, _at(kind, 0.0, a), _at(kind, 0.0, b), Vector3.LEFT, Vector3.LEFT, Vector3.LEFT)
+	# Patches of a few rows and columns: small enough for the knife to miss most of them.
+	for row in range(0, rows, 2):
+		for column in range(0, SEGMENTS, 5):
+			var from: int = solid.points[Solid.SKIN].size()
+			for i in range(column, column + 5):
+				var a := TAU * i / SEGMENTS
+				var b := TAU * ((i + 1) % SEGMENTS) / SEGMENTS
+				for j in range(row, row + 2):
+					var x0 := stops[j]
+					var x1 := stops[j + 1]
+					var p := [_at(kind, x0, a), _at(kind, x1, a), _at(kind, x1, b), _at(kind, x0, b)]
+					var n := [_out(kind, x0, a), _out(kind, x1, a), _out(kind, x1, b), _out(kind, x0, b)]
+					solid.add(Solid.SKIN, p[0], p[1], p[2], n[0], n[1], n[2])
+					solid.add(Solid.SKIN, p[0], p[2], p[3], n[0], n[2], n[3])
+				if row == 0 and radius(kind, 0.0) > 0.0:
+					solid.add(Solid.SKIN, Vector3.ZERO, _at(kind, 0.0, a), _at(kind, 0.0, b), Vector3.LEFT, Vector3.LEFT, Vector3.LEFT)
+			solid.patch(Solid.SKIN, from)
 	return solid
 
 

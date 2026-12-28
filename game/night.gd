@@ -161,8 +161,9 @@ func _arrive(who: String, story: Dictionary) -> int:
 	await talk.chapter(story.title, story.when)
 	counter.see(cooking.camera, "guest", 6.5)
 	await talk.light(1.2)
-	await _wait(0.5)
+	await counter.pass_by(2.3)
 	cooking.sound.play(Sound.BELL, -4.0)
+	await _wait(0.35)
 	await counter.come()
 	for line in story.hello:
 		await talk.say(story.guest, line)

@@ -6,14 +6,20 @@ cd "$(dirname "$0")/.."
 
 version=4.8-stable
 templates_sha256=b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-app_sha256=dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
+# GitHub has two kinds of Mac, each with its own queue.
+arch="$(uname -m)"
+case "$arch" in
+  arm64) app_sha256=dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a ;;
+  x86_64) app_sha256=257f25b6b488a922db01ada7bb417284d77b8655cde27bb7f52a2835db39fdde ;;
+  *) echo "No Godot for this Mac: $arch" >&2; exit 1 ;;
+esac
 home=~/godot
 
 if [ ! -f "$home/ios.zip" ]; then
   mkdir -p "$home"
   base="https://github.com/godotengine/godot/releases/download/$version"
   curl -fsSL --retry 3 -o "$home/templates.tpz" "$base/Godot_v${version}_export_templates.tpz" & templates=$!
-  curl -fsSL --retry 3 -o "$home/app.zip" "$base/Godot_v${version}_macos.arm64.zip"
+  curl -fsSL --retry 3 -o "$home/app.zip" "$base/Godot_v${version}_macos.${arch}.zip"
   wait "$templates"
   echo "$templates_sha256  $home/templates.tpz" | shasum -a 256 --check
   echo "$app_sha256  $home/app.zip" | shasum -a 256 --check

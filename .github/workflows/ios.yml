@@ -3,20 +3,26 @@ name: iOS
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "The Mac that builds. The Intel one has a queue of its own, for days when GitHub runs out of the others"
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
         with:
           path: ~/godot
-          key: godot-ios-4.8-stable-arm64
+          key: godot-ios-4.8-stable-${{ runner.arch }}
       - name: Make the Xcode project
         run: bash scripts/ios_project.sh
       - name: Compile for iPhone, unsigned

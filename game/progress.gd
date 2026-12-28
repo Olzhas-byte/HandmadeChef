@@ -33,6 +33,9 @@ const HANDFUL := 3
 const SPICE_PRICE := 3
 ## For the checks and the pictures: as if this level was reached. 0: the real one.
 static var pretend := 0
+## A build for trying the game out: the settings offer a short way to the last evening.
+## It comes from `custom_features` in export_presets.cfg and must not be in the App Store, see docs/app-review.md.
+static var trial := OS.has_feature("trial")
 
 
 static func _read() -> Dictionary:

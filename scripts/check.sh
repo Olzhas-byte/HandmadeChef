@@ -24,6 +24,7 @@ test.gd board
 test.gd walk
 test.gd learn
 test.gd feast
+test.gd trial
 test.gd thomas
 test.gd emma
 test.gd mei leo

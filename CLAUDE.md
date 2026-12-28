@@ -43,6 +43,7 @@
 - `game/lessons.gd`: обучение, по одному уроку за раз. `game/moves.gd`: запомненные движения пальца, первые и последние. `game/feast.gd`: финал, где гости повторяют их (`repeat()` в `cooking.gd`).
 - Мешать, качая телефон: `rock()` в `cooking.gd`; силу подбирать на настоящем iPhone, порог `ROCK_FROM`.
 - `game/progress.gd`: десять уровней, что открывает каждый, ножи, посуда, качество продуктов, чаевые. `game/guests.gd`: гость каждого блюда и его история из пяти встреч. `game/taste.gd`: варка, советы и оценка.
+- `Progress.trial` — пробная сборка (`custom_features="trial"` в `export_presets.cfg`): в настройках кнопка сразу к финалу, это репетиция и ничего не сохраняет. Перед App Store убрать, см. `docs/app-review.md`.
 - `Progress.pretend` — только для проверок и картинок: играть так, будто достигнут этот уровень.
 - Готовые файлы и чем они сделаны: руки `tools/pose_hands.py` и потом `tools/save_hands.gd` (основа MakeHuman, CC0), картинки блюд `bash scripts/shot.sh build/i.png play <блюдо> icon`, ножей и посуды `... things`, фон `tools/paint_room.py` и `tools/paint_street.py` (с `hospital` — улица Эммы, `campus`, `station`, `tower`, `taxi`, `hill`, `dark` — остальных), звуки `tools/make_sounds.py`, иконка `tools/icon.gd`.
 - Аниме-вид (владелец выбрал его 28 декабря 2026): свет в две ступени `game/shaders/toon.gdshaderinc`, контур `game/shaders/ink.gdshader`, свет комнаты `_light()` в `kitchen.gd`.

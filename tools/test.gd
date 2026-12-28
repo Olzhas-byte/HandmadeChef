@@ -40,6 +40,8 @@ func _initialize() -> void:
 			await check_return(guest)
 	if wanted.call("learn"):
 		await check_learning()
+	if wanted.call("trial"):
+		await check_trial()
 	if wanted.call("feast"):
 		await check_feast()
 	if wanted.call("kitchen"):
@@ -866,6 +868,55 @@ func shown(lessons: Control) -> String:
 
 
 ## The last evening from the button in the notebook to the menu, tapped through by an impatient player.
+## A trial build has a short way to the finale. It is only a rehearsal: a beginner stays a beginner.
+func check_trial() -> void:
+	Progress.pretend = 0
+	Progress.trial = false
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await wait(20)
+	var ui: Node = room.cooking.ui
+	ui._open_about(false)
+	await wait(5)
+	expect(ui.find_child("rehearsal", true, false) == null, "a build for the App Store has no short way to the finale")
+	ui._close_sheet()
+	Progress.trial = true
+	room.cooking.start("salad")
+	await wait(5)
+	ui._open_about(false)
+	await wait(5)
+	expect(ui.find_child("rehearsal", true, false).disabled, "a dish that is being cooked is not thrown away")
+	ui._close_sheet()
+	room.cooking.restart()
+	await wait(20)
+	var kept := func() -> Array:
+		return [Book.dishes().size(), Book.stars(), Progress.coins(), Progress.level(), Story.memory().duplicate(true), ui.lessons._learned.keys(), FileAccess.file_exists("user://moves.json")]
+	var before: Array = kept.call()
+	ui._open_about(false)
+	await wait(5)
+	ui.find_child("rehearsal", true, false).pressed.emit()
+	await wait(5)
+	var frames := 0
+	var scenes := {}
+	while room.night.running and frames < 60000:
+		frames += 1
+		scenes[room.night.scene] = true
+		if room.night.talk.waiting:
+			if room.night.talk.answers.size():
+				room.night.talk.answers[0].pressed.emit()
+			else:
+				room.night.talk._tapped()
+		await process_frame
+	expect(not room.night.running and scenes.has("cook") and scenes.has("eat") and scenes.has("bye"), "the whole finale is shown, %d s" % (frames / 60))
+	await wait(60)
+	var after: Array = kept.call()
+	expect(before == after, "and nothing of it is kept: %s, %s" % [before, after])
+	expect(room.cooking.phase == room.cooking.Phase.LOOK and ui.visible, "then the menu is there again")
+	Progress.trial = false
+	Progress.pretend = 10
+	room.free()
+
+
 func check_feast() -> void:
 	var Moves := preload("res://game/moves.gd")
 	Book.add(null, 3, "Салат")

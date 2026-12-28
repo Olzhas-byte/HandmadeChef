@@ -29,6 +29,8 @@ const BETWEEN := Vector2(0.56, -0.13)
 
 ## Set by night.gd.
 var night: Node
+## Only to be looked at, from a trial build. Nothing of it is kept.
+var rehearsal := false
 
 
 func play() -> void:
@@ -201,10 +203,12 @@ func _open_again(cooking: Node3D, talk: Node, counter: Node3D) -> void:
 	cooking.sound.play(Sound.BELL, -4.0)
 	counter.nod()
 	await night._wait(1.2)
-	Book.add(night._photo, 3, "Праздничный ужин")
-	Story.remember({"feast": true})
+	var many := Book.dishes().size() + 1
+	if not rehearsal:
+		Book.add(night._photo, 3, "Праздничный ужин")
+		Story.remember({"feast": true})
 	await talk.dark(1.4)
-	await talk.chapter("Полуночная кухня", "%s. %s. Свет горит." % [suppers(Book.dishes().size()), "Восемь гостей и один новый"], 3.4)
+	await talk.chapter("Полуночная кухня", "%s. %s. Свет горит." % [suppers(many), "Восемь гостей и один новый"], 3.4)
 	counter.lay_feast(false)
 	night._move(false)
 	counter.clear()

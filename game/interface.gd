@@ -1220,6 +1220,18 @@ func _open_about(finished: bool) -> void:
 		teach.text = "Покажу по ходу игры"
 		teach.disabled = true)
 	row.add_child(teach)
+	if Progress.trial:
+		var last := Button.new()
+		last.name = "rehearsal"
+		_style_button(last, false)
+		last.custom_minimum_size = Vector2(560, 92)
+		# A dish that is being cooked is not thrown away.
+		last.disabled = lessons.cooking.phase != lessons.cooking.Phase.LOOK
+		last.text = "Финал: только из главного меню" if last.disabled else "Пробная сборка: сразу к финалу"
+		last.pressed.connect(func() -> void:
+			_close_sheet()
+			night.emit("rehearsal"))
+		row.add_child(last)
 	column.add_child(row)
 	column.move_child(row, 0)
 	for link in [["Политика конфиденциальности", PRIVACY], ["Помощь и вопросы", SUPPORT]]:

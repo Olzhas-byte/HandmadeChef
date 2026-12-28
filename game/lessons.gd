@@ -105,7 +105,9 @@ func _process(delta: float) -> void:
 	_idle = 0.0 if cooking._finger >= 0 else _idle + delta
 	if _look > 0.1:
 		_look = 0.0
-		_notice()
+		# What the guests do at the feast has not been learned by the player.
+		if not cooking.watching and not cooking.get_parent().night.feast.rehearsal:
+			_notice()
 		_show(_now() if ui.visible and not cooking.watching else [])
 	if lesson != "":
 		_shown += delta

@@ -44,9 +44,11 @@ func begin(who: String) -> void:
 	if running:
 		return
 	running = true
+	feast.rehearsal = who == "rehearsal"
 	cooking.leave_kitchen()
-	if who == "feast":
+	if who in ["feast", "rehearsal"]:
 		await feast.play()
+		feast.rehearsal = false
 		scene = ""
 		running = false
 		await talk.light()

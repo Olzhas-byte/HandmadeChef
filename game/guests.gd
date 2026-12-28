@@ -7,14 +7,14 @@ const WISHES := {
 	"any": {"slip": "как хочешь", "met": "", "missed": ""},
 	"small": {"slip": "помельче", "met": "Мелко-мелко, как и было в заказе!", "missed": "Вкусно! Но в заказе было «помельче»."},
 	"big": {"slip": "покрупнее", "met": "Вот это куски! Как и было в заказе.", "missed": "Вкусно! Но в заказе было «покрупнее»."},
-	"even": {"slip": "ровными кусочками", "met": "Кусочек к кусочку! Как по линейке.", "missed": "Вкусно! А кусочки-то все разные."},
+	"even": {"slip": "поровнее", "met": "Кусочек к кусочку! Как по линейке.", "missed": "Вкусно! А кусочки-то все разные."},
 }
 const TURN := ["any", "small", "big", "even"]
 
 
 ## The very first orders have no wishes; later every dish gets another guest and another wish.
 static func order(made: int, place: int) -> Dictionary:
-	var wish: String = "any" if made == 0 else TURN[(made + place * 2 + made / 4) % TURN.size()]
+	var wish: String = "any" if made == 0 else TURN[(made + place * 3 + made / 4) % TURN.size()]
 	return {"guest": NAMES[(made * 2 + place + made / 3) % NAMES.size()], "wish": wish}
 
 

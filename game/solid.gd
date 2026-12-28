@@ -144,15 +144,29 @@ func hull(origin: Vector3, directions := 72) -> PackedVector3Array:
 	return PackedVector3Array(found.keys())
 
 
-func mesh(skin: Material, flesh: Material) -> ArrayMesh:
+## `fine` splits every triangle in four, for shapes that swell later.
+func mesh(skin: Material, flesh: Material, fine := false) -> ArrayMesh:
 	var result := ArrayMesh.new()
 	for kind in 2:
 		if points[kind].is_empty():
 			continue
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points[kind]
-		arrays[Mesh.ARRAY_NORMAL] = normals[kind]
+		arrays[Mesh.ARRAY_VERTEX] = _finer(points[kind]) if fine else points[kind]
+		arrays[Mesh.ARRAY_NORMAL] = _finer(normals[kind]) if fine else normals[kind]
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		result.surface_set_material(result.get_surface_count() - 1, skin if kind == SKIN else flesh)
 	return result
+
+
+static func _finer(from: PackedVector3Array) -> PackedVector3Array:
+	var to := PackedVector3Array()
+	for t in range(0, from.size(), 3):
+		var a := from[t]
+		var b := from[t + 1]
+		var c := from[t + 2]
+		var ab := (a + b) / 2.0
+		var bc := (b + c) / 2.0
+		var ca := (c + a) / 2.0
+		to.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
+	return to

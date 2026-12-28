@@ -85,6 +85,7 @@ func _play(until: String) -> void:
 		"potato": [[0.55, 0.0], [0.30, 0.0], [0.05, 0.1], [-0.25, 0.0]],
 		"onion": [[0.32, 0.0], [0.12, 0.0], [-0.1, 0.0]],
 		"cabbage": [[0.40, 0.0], [0.22, 0.0], [0.04, 0.05], [-0.14, 0.0], [-0.3, 0.0]],
+		"dough": [[0.95, 0.0], [0.62, 0.0], [0.30, 0.05], [-0.02, 0.0], [-0.34, 0.0], [-0.66, 0.0], [-0.95, 0.0]],
 		"tomato": [[0.30, 0.0], [0.14, 0.0], [-0.02, 0.0], [-0.18, 0.05]],
 		"cucumber": [[0.92, 0.0], [0.74, 0.0], [0.60, 0.05], [0.44, 0.0], [0.26, 0.0], [0.05, 0.12], [-0.15, 0.0], [-0.4, 0.0], [-0.6, 0.0]],
 	}
@@ -94,7 +95,7 @@ func _play(until: String) -> void:
 			await swipe(Vector3(line[0] - line[1], 0.55, 1.25), Vector3(line[0] + line[1], 0.55, -0.35), "_2_knife_" + kind if first else "")
 			first = false
 		if kind not in ["carrot", "cucumber"]:
-			for z in [0.62, 0.20]:
+			for z in [0.62, 0.20] if kind != "dough" else [0.78, 0.42, 0.06]:
 				await swipe(Vector3(2.6, 0.4, z), Vector3(-0.7, 0.4, z + 0.05))
 		await pause(0.8)
 		await save("_3_cut_" + kind)
@@ -109,9 +110,16 @@ func _play(until: String) -> void:
 			await process_frame
 		await pause(1.3)
 	cooking.fire = 0.8
+	if cooking.recipe.eggs:
+		for spot in [Vector2(-0.35, 0.2), Vector2(0.45, 0.25), Vector2(0.0, -0.5)]:
+			var at: Vector2 = cooking.camera.unproject_position(Vector3(0.75 + spot.x, 0.5, -1.95 + spot.y))
+			touch(at, true)
+			touch(at, false)
+			await pause(0.5)
+		await save("_5_eggs")
 	for turn in 40:
 		var angle := turn * 0.5
-		var middle: Vector3 = Vector3(0.75, 1.17, -1.95)
+		var middle: Vector3 = Vector3(0.75, cooking._level(), -1.95)
 		var at: Vector2 = cooking.camera.unproject_position(middle + Vector3(cos(angle), 0, sin(angle)) * 0.6)
 		if turn == 0:
 			touch(at, true)
@@ -121,7 +129,7 @@ func _play(until: String) -> void:
 		await pause(0.1)
 	await save("_6_boil")
 	for i in 60:
-		if not cooking.recipe.boil or cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
+		if not cooking.recipe.heat or cooking.in_pot.all(func(p: Node) -> bool: return p.done > 0.7):
 			break
 		await pause(0.5)
 	touch(Vector2.ZERO, false)
@@ -141,7 +149,7 @@ func _play(until: String) -> void:
 		await process_frame
 	RenderingServer.render_loop_enabled = false
 	await pause(1.2)
-	var opinion: Dictionary = cooking.Taste.judge(cooking.in_bowl + cooking.in_pot, cooking.spills, cooking.recipe.boil, cooking.guest.wish)
+	var opinion: Dictionary = cooking.Taste.judge(cooking.in_bowl + cooking.in_pot, cooking.spills, cooking.recipe, cooking.guest.wish, cooking.eggs)
 	print(cooking.guest, " ", opinion)
 	await save("_9_praise")
 	cooking.ui._open_book(true)

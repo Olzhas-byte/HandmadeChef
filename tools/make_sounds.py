@@ -109,4 +109,14 @@ t = time(1.3)
 save("spill", ending(band(1.3, 1500, 7000) * fade(t, 0.05, 0.35)), 0.5)
 save("praise", bars([72, 76, 79, 84], 0.13, 1.3), 0.55)
 save("order", bars([79, 84], 0.12, 0.9), 0.4)
+# Frying: a steady hiss with drops of water snapping in the fat.
+hiss = band(5.0, 2200, 7000) * 0.35
+for start in rng.integers(0, len(hiss), 300):
+    n = int(RATE * rng.uniform(0.002, 0.012))
+    snap = rng.standard_normal(n) * np.exp(-np.arange(n) / (n / 4)) * rng.uniform(0.1, 1.0) ** 3
+    np.add.at(hiss, (start + np.arange(n)) % len(hiss), snap * 0.9)
+save("sizzle", hiss, 0.5)
+t = time(0.22)
+crack = band(0.22, 1500, 7000) * (np.exp(-t / 0.006) + (t > 0.05) * np.exp(-np.maximum(t - 0.05, 0) / 0.01) * 0.8)
+save("egg", ending(crack + (t > 0.09) * np.sin(2 * np.pi * 190 * t) * np.exp(-np.maximum(t - 0.09, 0) / 0.03) * 0.5), 0.5)
 print(*sorted(p.name for p in OUT.glob("*.wav")))

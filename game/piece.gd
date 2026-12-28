@@ -25,10 +25,13 @@ var flying := false
 var soup_level := -INF
 ## Middle and radius of the pot or bowl, as x, z, r.
 var vessel := Vector3.ZERO
+## The level is a hard floor (a pan, a plate) and not something to float in.
+var firm := false
 ## Walls that lean outwards: height and radius of the foot, height of the rim. Zero for a straight pot.
 var basin := Vector3.ZERO
 var _reach := 0.0
 var _probes: PackedVector3Array
+var _crust: Array[ShaderMaterial] = []
 
 
 ## `place` is where the vegetable's own zero point stands in the world.
@@ -41,6 +44,8 @@ func shape(what: String, from: Solid, at: Transform3D) -> void:
 	body = MeshInstance3D.new()
 	var paints := Produce.paints(kind)
 	body.mesh = solid.mesh(paints[0], paints[1])
+	if kind == "dough":
+		_own_crust(paints)
 	body.position = -centre
 	add_child(body)
 	hull = ConvexPolygonShape3D.new()
@@ -78,6 +83,30 @@ func shrink(to: float) -> void:
 	mass *= pow(change, 3)
 
 
+## Every bit of dough browns and swells by itself, so it needs paints of its own.
+func _own_crust(paints: Array) -> void:
+	body.mesh = solid.mesh(paints[0], paints[1], true)
+	_crust = []
+	var ball := pow(solid.volume() * 0.75 / PI, 1.0 / 3.0) * 1.16
+	for i in body.mesh.get_surface_count():
+		var paint: ShaderMaterial = body.mesh.surface_get_material(i).duplicate()
+		paint.set_shader_parameter("centre", centre)
+		paint.set_shader_parameter("ball", ball)
+		body.set_surface_override_material(i, paint)
+		_crust.append(paint)
+
+
+func cook(more: float) -> void:
+	done += more
+	for paint in _crust:
+		paint.set_shader_parameter("fry", done)
+
+
+func dust(sugar: float) -> void:
+	for paint in _crust:
+		paint.set_shader_parameter("sugar", sugar)
+
+
 ## Where the vegetable's own zero point stands now.
 func place() -> Transform3D:
 	return transform * Transform3D(Basis.IDENTITY, -centre)
@@ -109,7 +138,8 @@ func thickness() -> float:
 
 func thick() -> float:
 	if _thick < 0.0:
-		_thick = thickness()
+		# Dough is rolled evenly, so there the size of the piece counts.
+		_thick = thickness() if kind != "dough" else pow(solid.volume(), 1.0 / 3.0) * 0.7
 	return _thick
 
 
@@ -134,7 +164,7 @@ func _physics_process(_delta: float) -> void:
 		var arm := frame * probe
 		var depth := depth_here - arm.y
 		if depth > 0.0:
-			var push := share * minf(depth / 0.09, 1.0) - (speed.y + turning.cross(arm).y) * 5.0 * mass / count
+			var push := share * (minf(depth / 0.09, 1.0) if not firm else minf(depth / 0.04, 7.0)) - (speed.y + turning.cross(arm).y) * (12.0 if firm else 5.0) * mass / count
 			up += push
 			turn += arm.cross(Vector3(0, push, 0))
 	var force := Vector3(-speed.x * 1.2 * mass, up, -speed.z * 1.2 * mass)

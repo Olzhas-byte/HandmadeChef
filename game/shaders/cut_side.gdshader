@@ -65,6 +65,10 @@ void fragment() {
 		colour = mix(colour, vec3(0.90, 0.90, 0.74), stalk);
 		colour = mix(colour, vec3(0.38, 0.55, 0.15), smoothstep(0.93, 0.98, radius));
 		rough = 0.30;
+	} else if (kind == 7) {
+		vec3 up_way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		colour = crust(up_way, noise(rest.xz * 7.0 + rest.y * 5.0), noise(rest.xz * 42.0 + rest.yx * 27.0));
+		rough = mix(0.75, 0.34, smoothstep(0.1, 0.8, fry)) + sugar * 0.3;
 	} else {
 		float layer = radius * 6.0 + wave * 1.5;
 		float line = exp(-pow((fract(layer) - 0.5) * 7.5, 2.0));

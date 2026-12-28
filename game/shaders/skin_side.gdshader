@@ -49,6 +49,11 @@ void fragment() {
 		colour = mix(colour, vec3(0.80, 0.82, 0.58), smoothstep(0.24, 0.0, along));
 		rough = 0.44 - main_vein * 0.08;
 		edge_tint = vec3(0.6, 0.8, 0.3) * 0.08;
+	} else if (kind == 7) {
+		vec3 up_way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		colour = crust(up_way, noise(rest.xz * 7.0 + rest.y * 5.0), noise(rest.xz * 42.0 + rest.yx * 27.0));
+		rough = mix(0.75, 0.34, smoothstep(0.1, 0.8, fry)) + sugar * 0.3;
+		edge_tint = vec3(0.9, 0.6, 0.25) * 0.08;
 	} else { // peeled onion: pearly, with veins from end to end
 		float veins = pow(abs(sin(angle * 15.0 + mottled * 0.8)), 14.0);
 		colour = mix(vec3(0.86, 0.80, 0.62), vec3(0.62, 0.66, 0.36), veins * 0.45);

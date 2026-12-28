@@ -2,13 +2,14 @@
 
 Уютная 3D-игра про повара для iPhone. Кухня видна глазами повара: сам режешь, варишь и подаёшь. Что нарезал, то и окажется в тарелке.
 
-<img src="docs/pictures/room.jpg" width="720" alt="Кухня и три заказа">
+<img src="docs/pictures/room.jpg" width="720" alt="Кухня и шесть заказов">
 
 | Режешь пальцем | Куски плавают в кастрюле | Подаёшь |
 |---|---|---|
 | <img src="docs/pictures/cut.jpg" width="260" alt="Нарезка"> | <img src="docs/pictures/pot.jpg" width="260" alt="Кастрюля"> | <img src="docs/pictures/bowl.jpg" width="260" alt="Тарелка"> |
+| <img src="docs/pictures/eggs.jpg" width="260" alt="Яичница"> | <img src="docs/pictures/pasta.jpg" width="260" alt="Паста"> | <img src="docs/pictures/baursak.jpg" width="260" alt="Баурсаки"> |
 
-Уже можно приготовить борщ, овощной суп и салат. На iPhone игру ещё не проверяли.
+Уже можно приготовить борщ, овощной суп, салат, яичницу, пасту и баурсаки. На iPhone игру ещё не проверяли.
 
 ## Как начать работу в облаке
 

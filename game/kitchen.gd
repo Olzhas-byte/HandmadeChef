@@ -14,12 +14,16 @@ const BOARD_SIZE := Vector3(4.7, 0.22, 2.35)
 const POT_AT := Vector3(0.75, 0.40, -1.95)
 const POT_RADIUS := 1.14
 const SOUP_LEVEL := 1.17
+## Where things lie in the frying pan.
+const PAN_FLOOR := 0.47
 
 var cooking: Node3D
 var flames: Array[ShaderMaterial] = []
-## The pot with its fire, and the wooden bowl that takes its place for a salad.
-var pot := Node3D.new()
-var wooden := Node3D.new()
+## What can stand on the middle burner. Only one is seen at a time, see use().
+var wares := {"pot": Node3D.new(), "wooden": Node3D.new(), "pan": Node3D.new(), "kazan": Node3D.new()}
+var gas := Node3D.new()
+## A pot with spaghetti on the left burner, for pasta only.
+var side_pot := Node3D.new()
 
 
 func _ready() -> void:
@@ -32,6 +36,14 @@ func _ready() -> void:
 	cooking = Cooking.new()
 	cooking.name = "Cooking"
 	add_child(cooking)
+
+
+## Puts the right thing on the stove for this dish.
+func use(recipe: Dictionary) -> void:
+	for name in wares:
+		wares[name].visible = name == recipe.ware
+	gas.visible = recipe.heat
+	side_pot.visible = recipe.sauce
 
 
 func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D = self) -> Node3D:
@@ -123,29 +135,35 @@ func _stove() -> void:
 				_put(Shapes.rounded_box(Vector3(0.09, 0.3, 0.09), 0.02, iron), spot + Vector3(side * 0.9, 0.2, end * 1.0))
 		var cap: Array[Vector2] = [Vector2(0.44, 0), Vector2(0.44, 0.1), Vector2(0.36, 0.14), Vector2(0.30, 0.19), Vector2(0, 0.2)]
 		_put(Shapes.lathe(Shapes.smooth(cap), iron), spot + Vector3(0, 0.07, 0))
-	add_child(pot)
+	for name in wares:
+		add_child(wares[name])
+	var pot: Node3D = wares.pot
+	add_child(gas)
 	_wooden_bowl()
+	_pan()
+	_kazan()
+	_spaghetti_pot()
 	# Gas under the pot.
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 0.06
 	cone.height = 0.42
 	cone.radial_segments = 8
-	var gas := Shapes.shaded(preload("res://game/shaders/flame.gdshader"))
-	flames.append(gas)
+	var blue := Shapes.shaded(preload("res://game/shaders/flame.gdshader"))
+	flames.append(blue)
 	for i in 34:
 		var angle := TAU * i / 34
 		var flame := MeshInstance3D.new()
 		flame.mesh = cone
-		flame.material_override = gas
+		flame.material_override = blue
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flame.rotation = Vector3(sin(angle) * 0.75, 0, -cos(angle) * 0.75)
-		_put(flame, at + Vector3(cos(angle) * 0.98, 0.31, sin(angle) * 0.98), Vector3.ZERO, pot)
+		_put(flame, at + Vector3(cos(angle) * 0.98, 0.31, sin(angle) * 0.98), Vector3.ZERO, gas)
 	var shine := OmniLight3D.new()
 	shine.light_color = Color("4f86ff")
 	shine.light_energy = 1.1
 	shine.omni_range = 1.7
-	_put(shine, at + Vector3(0, 0.3, 0.9), Vector3.ZERO, pot)
+	_put(shine, at + Vector3(0, 0.3, 0.9), Vector3.ZERO, gas)
 
 	# The pot is wide so that the cook can see what floats in it.
 	var enamel := Shapes.paint(Color("7a120c"), 0.10)
@@ -168,10 +186,54 @@ func _wooden_bowl() -> void:
 	var wood := Shapes.shaded(Wood, {"light_tone": Color("a8693a"), "dark_tone": Color("6b3a1b"), "gloss": 0.35})
 	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.62, 0), Vector2(0.70, 0.08), Vector2(1.08, 0.38), Vector2(1.27, 0.80), Vector2(1.28, 0.90), Vector2(1.22, 0.93),
 		Vector2(1.16, 0.86), Vector2(1.02, 0.55), Vector2(0.6, 0.36), Vector2(0, 0.33)]
-	wooden.add_child(Shapes.lathe(Shapes.smooth(outline), wood, 96))
-	wooden.position = POT_AT
-	wooden.visible = false
-	add_child(wooden)
+	wares.wooden.add_child(Shapes.lathe(Shapes.smooth(outline), wood, 96))
+	wares.wooden.position = POT_AT
+
+
+func _pan() -> void:
+	var pan: Node3D = wares.pan
+	pan.position = POT_AT
+	var iron := Shapes.shaded(Steel, {"tone": Color("3b3737"), "rough": 0.27, "brushing": 0.25})
+	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(1.02, 0), Vector2(1.13, 0.05), Vector2(1.33, 0.36), Vector2(1.37, 0.385), Vector2(1.35, 0.41), Vector2(1.30, 0.38),
+		Vector2(1.15, 0.12), Vector2(1.06, 0.075), Vector2(0.6, 0.068), Vector2(0, 0.068)]
+	pan.add_child(Shapes.lathe(Shapes.smooth(outline), iron, 96))
+	var way := Vector3(0.83, 0.0, 0.56).normalized()
+	var neck: Array[Vector3] = [way * 1.24 + Vector3(0, 0.27, 0), way * 1.55 + Vector3(0, 0.40, 0), way * 1.85 + Vector3(0, 0.46, 0)]
+	pan.add_child(Shapes.rope(neck, 0.085, Shapes.shaded(Steel, {"tone": Color("bdb5ad"), "rough": 0.2, "brushing": 0.3})))
+	var grip: Array[Vector3] = [way * 1.80 + Vector3(0, 0.45, 0), way * 2.4 + Vector3(0, 0.54, 0), way * 3.15 + Vector3(0, 0.58, 0)]
+	pan.add_child(Shapes.rope(grip, 0.125, Shapes.shaded(Wood, {"light_tone": Color("7a4a28"), "dark_tone": Color("452413"), "gloss": 0.4}), 0.15))
+	pan.add_child(Shapes.ball(0.15, Shapes.paint(Color("4d2a16"), 0.35)))
+	pan.get_child(-1).position = grip[2]
+
+
+## A cast iron cauldron, round as it should be. Inside it is as wide as the pot.
+func _kazan() -> void:
+	var kazan: Node3D = wares.kazan
+	kazan.position = POT_AT
+	var iron := Shapes.shaded(Steel, {"tone": Color("35302f"), "rough": 0.42, "brushing": 0.1})
+	var outline: Array[Vector2] = [Vector2(0, -0.10), Vector2(0.55, -0.04), Vector2(0.98, 0.22), Vector2(1.20, 0.60), Vector2(1.25, 0.92), Vector2(1.36, 0.96), Vector2(1.37, 1.01), Vector2(1.24, 1.03),
+		Vector2(1.155, 0.98), Vector2(1.145, 0.8), Vector2(1.14, 0.4)]
+	kazan.add_child(Shapes.lathe(Shapes.smooth(outline), iron, 96))
+	for side in [-1.0, 1.0]:
+		var ear: Array[Vector3] = [Vector3(side * 1.30, 0.98, -0.26), Vector3(side * 1.56, 1.02, -0.20), Vector3(side * 1.63, 1.03, 0), Vector3(side * 1.56, 1.02, 0.20), Vector3(side * 1.30, 0.98, 0.26)]
+		kazan.add_child(Shapes.rope(ear, 0.062, iron))
+
+
+func _spaghetti_pot() -> void:
+	side_pot.position = Vector3(-1.2, 0.40, -1.95)
+	add_child(side_pot)
+	var steel := Shapes.shaded(Steel, {"tone": Color("cfc8c1"), "rough": 0.18, "brushing": 0.3})
+	var outline: Array[Vector2] = [Vector2(0, 0), Vector2(0.66, 0), Vector2(0.74, 0.08), Vector2(0.75, 0.84), Vector2(0.80, 0.87), Vector2(0.78, 0.90), Vector2(0.71, 0.86), Vector2(0.70, 0.3)]
+	side_pot.add_child(Shapes.lathe(Shapes.smooth(outline), steel, 64))
+	var water: Array[Vector2] = [Vector2(0.70, 0.66), Vector2(0.35, 0.66), Vector2(0, 0.66)]
+	side_pot.add_child(Shapes.lathe(PackedVector2Array(water), Shapes.shaded(preload("res://game/shaders/soup.gdshader"), {"radius": 0.70, "boil": 0.6, "water": 1.0, "drops": PackedVector3Array([Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1)])}), 48))
+	var pasta := Shapes.paint(Color("d9a746"), 0.45)
+	for i in 26:
+		var angle := i * 2.4
+		var out := sqrt((i + 0.5) / 26.0)
+		var foot := Vector3(cos(angle) * out * 0.3, 0.55, sin(angle) * out * 0.3)
+		var head := Vector3(cos(angle) * out * 0.78, 1.38 + 0.10 * sin(i * 5.1), sin(angle) * out * 0.78)
+		side_pot.add_child(Shapes.limb(foot, head, 0.016, pasta))
 
 
 func _board() -> void:

@@ -43,6 +43,10 @@ jobs:
           "$godot" --headless --path . --import
           "$godot" --headless --path . --export-release iOS build/ios/HandmadeChef.xcodeproj
           ls build/ios
+          # Godot always writes these three, empty. The game uses none of them.
+          for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
+            plutil -remove "$key" build/ios/HandmadeChef/HandmadeChef-Info.plist
+          done
       - name: Compile for iPhone, unsigned
         run: |
           xcodebuild build -project build/ios/HandmadeChef.xcodeproj -scheme HandmadeChef \

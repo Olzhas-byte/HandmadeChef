@@ -8,6 +8,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p build
+# Shaders are compiled for the processor at hand. A cloud session can wake up on another one,
+# where the old cache ends in "Illegal instruction", so every processor gets its own.
+export MESA_SHADER_CACHE_DIR="$HOME/.cache/shaders-$(grep -m1 -E '^flags' /proc/cpuinfo | md5sum | cut -c1-8)"
+mkdir -p "$MESA_SHADER_CACHE_DIR"
 xvfb-run -a -s "-screen 0 2600x1300x24" \
   godot --path . --fixed-fps 60 --audio-driver Dummy --rendering-driver opengl3 --resolution 1688x780 \
   --script res://tools/shot.gd -- "$@"

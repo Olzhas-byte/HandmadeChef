@@ -5,7 +5,7 @@ enum { BOX, PIN, STARS, FIRE, SCALE }
 
 const Taste := preload("res://game/taste.gd")
 
-const TONES := {"carrot": Color("ff8a24"), "beet": Color("c2214f"), "potato": Color("f0cd72"), "onion": Color("eef0d2"), "tomato": Color("ee3322"), "cucumber": Color("7fc04a"), "cabbage": Color("c4dd8a")}
+const TONES := {"carrot": Color("ff8a24"), "beet": Color("c2214f"), "potato": Color("f0cd72"), "onion": Color("eef0d2"), "tomato": Color("ee3322"), "cucumber": Color("7fc04a"), "cabbage": Color("c4dd8a"), "dough": Color("eec684"), "egg": Color("fff6d8")}
 const GOLD := Color("ffc53d")
 
 var kind := BOX
@@ -15,6 +15,7 @@ var follow: Range
 var font: Font
 ## [how done, vegetable] for every piece in the pot.
 var dots := []
+var over := "разварилось"
 
 
 func _draw() -> void:
@@ -88,9 +89,10 @@ func _readiness() -> void:
 	draw_style_box(good, Rect2(Vector2(left, 9), Vector2(span.call(Taste.SOFT) - left, 40)))
 	for i in dots.size():
 		var at := Vector2(span.call(dots[i][0]), 29 + ((i * 7) % 5 - 2) * 5)
-		draw_circle(at, 9, Color(0, 0, 0, 0.45), true, -1.0, true)
-		draw_circle(at, 7.5, TONES[dots[i][1]], true, -1.0, true)
-	for word in [["сырое", span.call(Taste.RAW / 2)], ["готово", span.call((Taste.RAW + Taste.SOFT) / 2)], ["разварилось", span.call((Taste.SOFT + 2.4) / 2)]]:
+		var r := 7.5 if dots[i][1] != "egg" else 13.0
+		draw_circle(at, r + 1.5, Color(0, 0, 0, 0.45), true, -1.0, true)
+		draw_circle(at, r, TONES[dots[i][1]], true, -1.0, true)
+	for word in [["сырое", span.call(Taste.RAW / 2)], ["готово", span.call((Taste.RAW + Taste.SOFT) / 2)], [over, span.call((Taste.SOFT + 2.4) / 2)]]:
 		var width := font.get_string_size(word[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var spot := Vector2(clampf(word[1] - width / 2, 0, size.x - width), 92)
 		draw_string_outline(font, spot, word[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(0.1, 0.05, 0.02, 0.8))

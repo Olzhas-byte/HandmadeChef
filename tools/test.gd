@@ -5,6 +5,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Solid := preload("res://game/solid.gd")
 const Produce := preload("res://game/produce.gd")
 const Taste := preload("res://game/taste.gd")
+const Recipes := preload("res://game/recipes.gd")
 
 var failures := 0
 
@@ -22,6 +23,8 @@ func _initialize() -> void:
 		check_cuts(kind)
 	check_taste()
 	await check_cooking()
+	for dish in Recipes.ALL:
+		await check_dish(dish.id)
 
 	print("FAILED: %d" % failures if failures else "All checks passed")
 	quit(1 if failures else 0)
@@ -86,8 +89,8 @@ func check_taste() -> void:
 		wild.append(FakePiece.new(0.05 if i % 2 else 0.7, 2.2 if i % 2 else 0.3))
 	expect(Taste.judge(even, 0).stars == 3, "even, well cooked soup gets three stars")
 	expect(Taste.judge(wild, 0).stars == 1, "raw lumps with mush get one star")
-	expect(Taste.judge(even, 0, true, "small").stars == 3 and Taste.judge(even, 0, true, "big").stars == 2, "a guest who wanted big pieces notices small ones")
-	expect(Taste.judge(wild, 0, false, "even").stars < 3, "a guest who wanted even pieces notices uneven ones")
+	expect(Taste.judge(even, 0, {"heat": true}, "small").stars == 3 and Taste.judge(even, 0, {"heat": true}, "big").stars == 2, "a guest who wanted big pieces notices small ones")
+	expect(Taste.judge(wild, 0, {"heat": false}, "even").stars < 3, "a guest who wanted even pieces notices uneven ones")
 	expect(Taste.judge(even, 0).words != "" and Taste.judge([], 0).stars == 1, "the guest always has something to say")
 
 
@@ -158,6 +161,73 @@ func check_cooking() -> void:
 				var spot: Vector3 = piece.global_transform * point
 				farthest = maxf(farthest, Vector2(spot.x - 0.75, spot.z + 1.95).length())
 	expect(farthest < 1.19, "hard stirring keeps every corner inside the pot, got %.2f" % farthest)
+	kitchen.free()
+
+
+## The whole way from the order to the praise, with a few cuts and a good fire.
+func check_dish(id: String) -> void:
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	var ware: Dictionary = cooking.WARES[Recipes.find(id).ware]
+	cooking.start(id)
+	for kind in cooking.recipe.order:
+		await create_timer(1.4).timeout
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for t in [0.75, 0.5, 0.25]:
+			var x := lerpf(ends.x, ends.y, t)
+			await swipe(cooking, Vector3(x, 0.4, 1.5), Vector3(x, 0.4, -0.5))
+		expect(cooking.pieces.size() == 4, "%s: three swipes make four pieces of %s, got %d" % [id, kind, cooking.pieces.size()])
+		cooking.send_to_pot()
+		await create_timer(2.6).timeout
+	await create_timer(1.5).timeout
+	expect(cooking.phase == cooking.Phase.BOIL, "%s: after the last one it is time to cook" % id)
+	if cooking.recipe.eggs:
+		for i in 4:
+			var at: Vector2 = cooking.camera.unproject_position(Vector3(0.75, 0.5, -1.95))
+			touch(at, true)
+			touch(at, false)
+			await create_timer(0.3).timeout
+		expect(cooking.eggs.size() == 3, "%s: three eggs at most, got %d" % [id, cooking.eggs.size()])
+		var near := 9.0
+		for a in cooking.eggs:
+			for b in cooking.eggs:
+				if a != b:
+					near = minf(near, a.position.distance_to(b.position))
+		expect(near > 0.5, "%s: eggs do not lie on each other, got %.2f" % [id, near])
+	cooking.fire = 0.75
+	var farthest := 0.0
+	var middle := Vector2(0.75, -1.95)
+	for i in 900 if cooking.recipe.heat else 200:
+		var a := Vector2.from_angle(i * 0.09) * 0.6
+		var b := Vector2.from_angle(i * 0.09 + 0.09) * 0.6
+		cooking._stir(cooking.camera.unproject_position(Vector3(middle.x + a.x, ware.level, middle.y + a.y)), cooking.camera.unproject_position(Vector3(middle.x + b.x, ware.level, middle.y + b.y)))
+		await process_frame
+		for piece in cooking.in_pot:
+			for point in piece.hull.points:
+				var spot: Vector3 = piece.global_transform * point
+				farthest = maxf(farthest, Vector2(spot.x - middle.x, spot.z - middle.y).length())
+	expect(farthest < ware.radius + 0.08, "%s: everything stays inside, got %.2f of %.2f" % [id, farthest, ware.radius])
+	if cooking.recipe.heat:
+		expect(cooking.in_pot.all(func(piece: Node) -> bool: return piece.done > 0.0), "%s: every piece gets warmer" % id)
+	var before: int = cooking.in_pot.size()
+	cooking.serve()
+	await create_timer(3.5).timeout
+	expect(cooking.phase == cooking.Phase.SERVE and cooking.in_bowl.size() == mini(before, cooking.in_bowl.size()) and cooking.in_bowl.size() > 0, "%s: it is served" % id)
+	var fallen := 0
+	for piece in cooking.in_bowl:
+		var spot := Vector2(piece.global_position.x - cooking.bowl.position.x, piece.global_position.z - cooking.bowl.position.z)
+		fallen += 1 if spot.length() > 1.1 or piece.global_position.y < 0.2 else 0
+	expect(fallen == 0, "%s: nothing falls off the dish, got %d" % [id, fallen])
+	for i in 3:
+		var at: Vector2 = cooking.camera.unproject_position(cooking.bowl.position + Vector3(0.1 * i, 0.3, 0.1))
+		touch(at, true)
+		touch(at, false)
+		await create_timer(0.2).timeout
+	cooking.praise()
+	await create_timer(0.5).timeout
+	expect(cooking.phase == cooking.Phase.PRAISE, "%s: the guest has tasted it" % id)
 	kitchen.free()
 
 

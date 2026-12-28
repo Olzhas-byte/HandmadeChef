@@ -23,7 +23,7 @@
 | 5.1.1 Политика | Ссылка в карточке и внутри игры | ✅ [privacy.md](privacy.md), кнопка в настройках |
 | 5.2 Чужое | На всё есть права | ✅ [credits.md](credits.md) |
 | 4.1 и 4.3 Не копия | Кулинарных игр много, нужна своя мысль | ✅ Свой разрез: что нарезал, то и плавает в супе. Сказать это первой строкой описания |
-| 4.2 Есть во что играть | Не на две минуты | ⚠️ Три блюда, пожелания гостей и звания. Для выпуска лучше 5–6 блюд |
+| 4.2 Есть во что играть | Не на две минуты | ✅ Шесть блюд, пожелания гостей и звания |
 
 Ссылки на политику и помощь заработают, когда работа попадёт в главную ветку `main`.
 
@@ -31,12 +31,24 @@
 
 - ✅ Собрано в Xcode 26 с iOS 26 SDK или новее (с 28 апреля 2026). У нас SDK 26.5.
 - ✅ Рассчитано на iOS 13 или новее (с 9 сентября 2026). У нас от iOS 15.
-- Новые вопросы о возрасте в App Store Connect заполнены.
+- ✅ Складной iPhone Duo: картинка заполняет и почти квадратный экран, проверено в размере 1220×860. На самом Duo не проверяли.
+- С апреля 2027 нужны iOS 27 SDK и снимки экрана для iPhone Duo. До апреля хватает того, что есть.
+- Новые вопросы о возрасте в App Store Connect заполнены. С 12 января 2027 обязательны ещё два: «делится ли игра местоположением» и «знакомства». Оба ответа «нет».
+- Для Европы указать в App Store Connect, торговец ли вы (DSA). Без этого игру там не покажут. Решает владелец.
 - В «Конфиденциальности приложения» выбрать «Данные не собираются». Это правда, пока в игре нет рекламы и счётчиков.
+
+## Проверка сторонним инструментом
+
+28 декабря 2026 проект для Xcode, собранный из игры, проверен набором правил [app-store-compliance](https://github.com/mjmirza/app-store-compliance) 2.6.2. Критичных замечаний 0.
+
+- «Не нашёл политику конфиденциальности»: ложная тревога. Ссылка есть в настройках игры, но сканер не читает файлы Godot.
+- «Ответьте на вопросы о возрасте»: это делается на сайте Apple, см. выше.
+
+Одобрения это не обещает: инструмент сам пишет, что видит только код. Повторить перед отправкой, запускать на папке `build/ios`.
 
 ## Что написать проверяющему
 
-> The game works offline and needs no account. Tap any order, then swipe across a vegetable to cut it exactly where your finger goes. Press the button at the bottom right to move the pieces to the pot, stir with a circular swipe, press the button again when the dots are in the green zone, tap the plate to add sour cream and dill, and serve.
+> The game works offline and needs no account. Tap any order, then swipe across a vegetable to cut it exactly where your finger goes. Press the button at the bottom right to move the pieces to the pot, stir with a circular swipe, press the button again when the dots are in the green zone, tap the plate to add the toppings, and serve. In the fried eggs order, tap the pan to crack an egg.
 
 ## Что нужно от владельца
 

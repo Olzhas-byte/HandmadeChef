@@ -10,6 +10,7 @@ const CREAM := [preload("res://game/sounds/cream.wav")]
 const SPRINKLE := [preload("res://game/sounds/sprinkle.wav")]
 const SPILL := [preload("res://game/sounds/spill.wav")]
 const PRAISE := [preload("res://game/sounds/praise.wav")]
+const EGG := [preload("res://game/sounds/egg.wav")]
 const ORDER := [preload("res://game/sounds/order.wav")]
 
 var sound_on := true
@@ -19,6 +20,7 @@ var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
 var _boil: AudioStreamPlayer
 var _gas: AudioStreamPlayer
+var _sizzle: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 		_voices.append(voice)
 	_boil = _endless(preload("res://game/sounds/boil.wav"))
 	_gas = _endless(preload("res://game/sounds/gas.wav"))
+	_sizzle = _endless(preload("res://game/sounds/sizzle.wav"))
 	_apply()
 
 
@@ -61,8 +64,9 @@ func buzz(milliseconds: int) -> void:
 		Input.vibrate_handheld(milliseconds)
 
 
-## The stove is heard as loud as it burns, the soup as hard as it boils.
-func stove(fire: float, boiling: float) -> void:
+## The stove is heard as loud as it burns, the soup as hard as it boils, the fat as hot as it is.
+func stove(fire: float, boiling: float, frying: float) -> void:
+	_level(_sizzle, frying * 0.45)
 	_level(_gas, fire * 0.22)
 	_level(_boil, boiling * 0.6)
 

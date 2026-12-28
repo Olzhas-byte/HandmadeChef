@@ -15,7 +15,8 @@ const Taste := preload("res://game/taste.gd")
 const Guests := preload("res://game/guests.gd")
 const Sound := preload("res://game/sound.gd")
 
-const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста"}
+const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто"}
+const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
 const PRIVACY := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/privacy.md"
 const SUPPORT := "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/support.md"
 const GLASS := Color(0.09, 0.065, 0.05, 0.80)
@@ -23,6 +24,7 @@ const LINE := Color(1.0, 0.86, 0.66, 0.24)
 const GOLD := Color("ffc53d")
 const INK := Color("3b2415")
 const CREAM := Color("fff3df")
+const SLIP := 254
 const PAPER := Color("f3dfb8")
 const FAINT := Color("7d5a3a")
 const RED := Color("b3261c")
@@ -43,7 +45,7 @@ var _slider := VSlider.new()
 var _scale: Control
 var _sheet: Control
 var _menu: HBoxContainer
-var _boiled := true
+var _into := ""
 var _pending := Signal()
 var _hint_tween: Tween
 
@@ -190,7 +192,7 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	_offer("", Signal())
 	say("Чей заказ возьмём?")
 	_menu = HBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 28)
+	_menu.add_theme_constant_override("separation", 16)
 	for recipe in recipes:
 		_menu.add_child(_slip(recipe, orders[recipe.id]))
 	_area.add_child(_menu)
@@ -202,19 +204,19 @@ func _slip(recipe: Dictionary, order: Dictionary) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, _glass(8, Color(0.55, 0.38, 0.2, 0.35), PAPER if state != "pressed" else PAPER.darkened(0.12), 1))
-	button.custom_minimum_size = Vector2(350, 176)
+	button.custom_minimum_size = Vector2(SLIP, 160)
 	button.pressed.connect(func() -> void: chosen.emit(recipe.id))
 	var y := 14
-	for line in [[recipe.name, 42, INK], [order.guest, 27, FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 27, RED]]:
+	for line in [[recipe.name, 34, INK], [order.guest, 25, FAINT], ["«%s»" % Guests.WISHES[order.wish].slip, 25, RED]]:
 		var words := _label(line[0], line[1], line[2])
 		words.position = Vector2(0, y)
-		words.size = Vector2(350, 40)
+		words.size = Vector2(SLIP, 40)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_child(words)
-		y += 60 if y == 14 else 40
+		y += 52 if y == 14 else 38
 	var pin := Marks.new()
 	pin.kind = Marks.PIN
-	pin.position = Vector2(161, -14)
+	pin.position = Vector2(SLIP / 2.0 - 14, -14)
 	pin.size = Vector2(28, 28)
 	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(pin)
@@ -242,7 +244,7 @@ func start(recipe: Dictionary, guest: Dictionary) -> void:
 	title.position = Vector2(26, 14)
 	paper.add_child(title)
 	var y := 76
-	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + ["Сварить" if recipe.boil else "Перемешать", "Подать"]:
+	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + [recipe.task, "Подать"]:
 		var row := Marks.new()
 		row.kind = Marks.BOX
 		row.position = Vector2(26, y)
@@ -266,7 +268,7 @@ func start(recipe: Dictionary, guest: Dictionary) -> void:
 	_note.visible = true
 	_boil.visible = false
 	_book_button.visible = true
-	_boiled = recipe.boil
+	_into = recipe.into
 
 
 func _label(words: String, size: int, tone: Color) -> Label:
@@ -297,7 +299,7 @@ func show_cutting(step: int, first: bool) -> void:
 func cut_done(_pieces: int) -> void:
 	say("")
 	if not _action.visible:
-		_offer("В кастрюлю" if _boiled else "В миску", into_pot)
+		_offer(_into, into_pot)
 
 
 func show_dropping() -> void:
@@ -339,18 +341,19 @@ func _make_boil() -> void:
 	_boil.add_child(_scale)
 
 
-func show_boiling(fire: float) -> void:
+func show_cooking(recipe: Dictionary, fire: float) -> void:
 	_tick(_rows.size() - 2)
-	_boil.visible = true
+	_boil.visible = recipe.heat
 	_slider.value = fire
-	_offer("Готово", done_boiling)
-	say("Мешай пальцем по кругу и следи за огнём", 6.0)
+	_scale.over = recipe.over
+	# There is nothing to serve before the first egg.
+	_offer("" if recipe.eggs else "Готово", done_boiling)
+	say(recipe.hint, 0.0 if recipe.eggs else 6.0)
 
 
-func show_mixing() -> void:
-	_tick(_rows.size() - 2)
+func egg_broken(count: int, most: int) -> void:
 	_offer("Готово", done_boiling)
-	say("Перемешай пальцем по кругу", 6.0)
+	say("Можно ещё одно" if count < most else "Хватит! Теперь следи за огнём", 3.0)
 
 
 func show_pot(pieces: Array, foam: float) -> void:
@@ -365,19 +368,17 @@ func show_pot(pieces: Array, foam: float) -> void:
 
 # --- Serving ------------------------------------------------------------------------------------
 
-func show_serving() -> void:
+func show_serving(recipe: Dictionary) -> void:
 	_tick(_rows.size() - 1)
 	_boil.visible = false
 	_offer("", Signal())
-	say("Коснись тарелки — положи сметану")
+	say(TOPPINGS[recipe.garnish[0]] if recipe.garnish[0] != "dill" else "Коснись тарелки — посыпь укропом")
 
 
-func garnished(times: int) -> void:
+func garnished(recipe: Dictionary, times: int) -> void:
 	if times == 1:
-		say("Теперь посыпь укропом")
 		_offer("Подать", give)
-	else:
-		say("")
+	say(TOPPINGS[recipe.garnish[times]] if times < recipe.garnish.size() else "")
 
 
 func show_praise(opinion: Dictionary, photo: Image, recipe: Dictionary) -> void:

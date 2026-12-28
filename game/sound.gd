@@ -56,8 +56,12 @@ var _gas: AudioStreamPlayer
 var _sizzle: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _music := {}
+## How far each piece has come in, from 0 to 1.
+var _shares := {}
 ## Every hit that went to the phone, for the checks: [milliseconds, strength].
 var felt := []
+## How often a volume was changed, for the checks.
+var turns := 0
 var _hit := [0, 0.0]
 var _still := 1.0
 var _shaking := false
@@ -96,12 +100,13 @@ func _process(delta: float) -> void:
 		var goal := tune_share * BEHIND if name == tune and music_on and sound_on else 0.0
 		if goal == 0.0 and not voice.playing:
 			continue
-		var now := move_toward(db_to_linear(voice.volume_db), goal, delta * BEHIND / FADE)
+		var now := move_toward(_shares.get(name, 0.0), goal, delta * BEHIND / FADE)
+		_shares[name] = now
 		if now < 0.001 and goal == 0.0:
 			voice.stop()
 			voice.volume_db = -80.0
 			continue
-		voice.volume_db = linear_to_db(maxf(now, 0.0001))
+		_turn(voice, now)
 		if not voice.playing:
 			voice.play()
 
@@ -177,12 +182,20 @@ func rain(share: float) -> void:
 	_level(_rain, share * 0.35)
 
 
+## Turns the knob only when it is heard. Godot 4.8 may crash when a volume is set at the very moment the sound is mixed, so not in every frame.
+func _turn(voice: AudioStreamPlayer, share: float) -> void:
+	var loud := linear_to_db(maxf(share, 0.0001))
+	if absf(loud - voice.volume_db) > 0.2:
+		voice.volume_db = loud
+		turns += 1
+
+
 func _level(voice: AudioStreamPlayer, share: float) -> void:
 	if share < 0.01:
 		if voice.playing:
 			voice.stop()
 		return
-	voice.volume_db = linear_to_db(share)
+	_turn(voice, share)
 	if not voice.playing:
 		voice.play()
 

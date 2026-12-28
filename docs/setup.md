@@ -20,4 +20,4 @@
 
 ## Поднять версию Godot
 
-Поменять версию и SHA-256 в `scripts/setup.sh`, версию, SHA-256 и ключ кэша в `.github/workflows/ios.yml`, строку `engine` в `app.yaml` и таблицу выше. Суммы: `gh api repos/godotengine/godot/releases/tags/<версия>`, поле `digest`.
+Поменять версию и SHA-256 в `scripts/setup.sh`, версию, обе SHA-256 и ключ кэша в `.github/workflows/ios.yml`, строку `engine` в `app.yaml` и таблицу выше. Суммы: `gh api repos/godotengine/godot/releases/tags/<версия>`, поле `digest`.

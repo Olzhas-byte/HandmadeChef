@@ -933,6 +933,11 @@ func check_music() -> void:
 	room.cooking.start("salad")
 	await wait(150)
 	expect(heard.call() == ["kitchen"], "at work there is another one, got %s" % [heard.call()])
+	var full := linear_to_db(0.6 * Sound.BEHIND)
+	expect(absf(sound._music.kitchen.volume_db - full) < 0.3, "it has come in fully, %.1f dB of %.1f" % [sound._music.kitchen.volume_db, full])
+	var turned: int = sound.turns
+	await wait(200)
+	expect(sound.turns - turned < 10, "and then nobody turns the knob in every frame, %d turns in 200 frames" % (sound.turns - turned))
 	for name: String in Sound.MUSIC:
 		expect(Sound.MUSIC[name].loop and Sound.MUSIC[name].get_length() > 50.0, "%s goes round without an end, %.0f s" % [name, Sound.MUSIC[name].get_length()])
 	sound.choose(true, true, true, false)

@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-env:
-  VERSION: 4.8-stable
-  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-
 jobs:
   build:
     runs-on: macos-26
@@ -18,35 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
-        id: godot
         with:
           path: ~/godot
           key: godot-ios-4.8-stable
-      - name: Download Godot and its iOS template
-        if: steps.godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot && cd ~/godot
-          base="https://github.com/godotengine/godot/releases/download/$VERSION"
-          curl -fsSL --retry 3 -o templates.tpz "$base/Godot_v${VERSION}_export_templates.tpz" & templates=$!
-          curl -fsSL --retry 3 -o app.zip "$base/Godot_v${VERSION}_macos.universal.zip"
-          wait "$templates"
-          echo "$TEMPLATES_SHA256  templates.tpz" | shasum -a 256 --check
-          unzip -q app.zip
-          unzip -q -j templates.tpz templates/ios.zip templates/version.txt
-          rm templates.tpz app.zip
       - name: Make the Xcode project
-        run: |
-          target="$HOME/Library/Application Support/Godot/export_templates/$(cat ~/godot/version.txt)"
-          mkdir -p "$target" build/ios
-          cp ~/godot/ios.zip ~/godot/version.txt "$target/"
-          godot=~/godot/Godot.app/Contents/MacOS/Godot
-          "$godot" --headless --path . --import
-          "$godot" --headless --path . --export-release iOS build/ios/HandmadeChef.xcodeproj
-          ls build/ios
-          # Godot always writes these three, empty. The game uses none of them.
-          for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
-            plutil -remove "$key" build/ios/HandmadeChef/HandmadeChef-Info.plist
-          done
+        run: bash scripts/ios_project.sh
       - name: Compile for iPhone, unsigned
         run: |
           xcodebuild build -project build/ios/HandmadeChef.xcodeproj -scheme HandmadeChef \
@@ -55,6 +27,6 @@ jobs:
           app="$(find "$RUNNER_TEMP/dd/Build/Products" -name '*.app' -maxdepth 2 | head -1)"
           test -n "$app"
           du -sh "$app"
-          plutil -p "$app/Info.plist" | grep -E "BundleIdentifier|MinimumOS|DTSDKName"
+          plutil -p "$app/Info.plist" | grep -E "BundleIdentifier|MinimumOS|DTSDKName|BundleVersion|Encryption"
           find "$app" -name 'PrivacyInfo.xcprivacy' -maxdepth 3 -print -exec plutil -p {} \;
           plutil -p "$app/Info.plist" | grep -iE "Orientation|DeviceFamily|UsageDescription" || true

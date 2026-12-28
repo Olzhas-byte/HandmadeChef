@@ -4,15 +4,13 @@ Mac нет, всё делает GitHub Actions.
 
 ## Уже есть
 
-- `.github/workflows/ios.yml`: экспорт из Godot в проект Xcode и сборка под iPhone без подписи. Запуск: `gh workflow run ios.yml`. Последняя удачная — 27 декабря 2026: 80 МБ, iOS SDK 26.5, от iOS 15, только горизонтально.
-- Godot сам добавляет в `Info.plist` пустые строки про камеру, микрофон и фото. Игре они не нужны, `ios.yml` убирает их до сборки. В сборке для TestFlight сделать так же.
+- `scripts/ios_project.sh`: из игры в проект Xcode. Сам качает Godot, убирает пустые строки про камеру, микрофон и фото и отвечает Apple, что шифрования в игре нет.
+- `.github/workflows/ios.yml`: сборка под iPhone без подписи, проверка, что игра собирается. Запускать через `gh api` на рабочей ветке.
+- Выгрузка в TestFlight живёт в `Olzhas-byte/app-factory`: `testflight.yml` и `fastlane/Fastfile`, там же ключи подписи, сюда их не переносить. По `engine: godot` в `app.yaml` она берёт `scripts/ios_project.sh`, сама регистрирует код `com.olzhasbyte.handmadechef` и ставит номер сборки.
 
 ## Осталось сделать до TestFlight
 
-1. Владелец создаёт запись приложения с bundle id `com.olzhasbyte.handmadechef` в App Store Connect в браузере.
-2. В `Olzhas-byte/app-factory` научить `fastlane/Fastfile` собирать игру на Godot. Сейчас он рассчитан на XcodeGen. Там же лежат ключи подписи, сюда их не переносить.
-3. В `export_presets.cfg` стоит заглушка `TEAMID0000`: настоящий Team ID подставляет сборка из секрета `APPLE_TEAM_ID`.
-4. Проверить вес приложения и скорость на настоящем iPhone.
-5. Пройти список в [app-review.md](app-review.md).
-
-Для пункта 2 нужен доступ к `app-factory`: это отдельная сессия с тем репозиторием.
+1. Владелец создаёт запись приложения с кодом `com.olzhasbyte.handmadechef` в App Store Connect в браузере. Через ключ это не делается.
+2. Запустить `testflight.yml` в `app-factory` с `app=HandmadeChef` и `ref=<ветка игры>`.
+3. Проверить вес приложения и скорость на настоящем iPhone.
+4. Пройти список в [app-review.md](app-review.md): он нужен для App Store, для своей команды в TestFlight ревью Apple не требуется.

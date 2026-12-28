@@ -1,6 +1,6 @@
 extends SceneTree
 ## Quick checks without a window: godot --headless --path . --script res://tools/test.gd
-## With words after -- only these parts run: board, walk, thomas, emma, kitchen, music, pour or the name of a dish. scripts/check.sh runs them side by side.
+## With words after -- only these parts run: board, walk, thomas, emma, kitchen, finger, music, pour or the name of a dish. scripts/check.sh runs them side by side.
 
 const Shapes := preload("res://game/shapes.gd")
 const Kitchen := preload("res://game/kitchen.gd")
@@ -48,6 +48,8 @@ func _initialize() -> void:
 		await check_feast()
 	if wanted.call("kitchen"):
 		await check_cooking()
+	if wanted.call("finger"):
+		await check_finger()
 	if wanted.call("music"):
 		await check_music()
 	if wanted.call("pour"):
@@ -794,6 +796,128 @@ func check_dish(id: String) -> void:
 	await create_timer(0.5).timeout
 	expect(cooking.phase == cooking.Phase.PRAISE, "%s: the guest has tasted it" % id)
 	kitchen.free()
+
+
+## The finger goes the way it goes on a phone: whatever lies over a button takes the touch away from it.
+func press(button: Control, what: String) -> void:
+	var got := [false]
+	var hear := func() -> void: got[0] = true
+	button.pressed.connect(hear)
+	await poke(button.get_global_rect().get_center())
+	expect(got[0], "a finger reaches the button \"%s\"" % what)
+	if is_instance_valid(button) and button.pressed.is_connected(hear):
+		button.pressed.disconnect(hear)
+
+
+func poke(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = root.get_final_transform() * at
+		event.pressed = down
+		Input.parse_input_event(event)
+		await wait(3)
+
+
+## A finger that begins on a card pushes the whole row along.
+func pushed(row: ScrollContainer, what: String) -> void:
+	row.scroll_horizontal = 0
+	await wait(5)
+	var at := row.get_global_rect().get_center() + Vector2(300, 20)
+	var event: InputEvent = InputEventScreenTouch.new()
+	event.position = root.get_final_transform() * at
+	event.pressed = true
+	Input.parse_input_event(event)
+	await wait(2)
+	for i in 20:
+		at.x -= 20.0
+		event = InputEventScreenDrag.new()
+		event.position = root.get_final_transform() * at
+		event.relative = root.get_final_transform().basis_xform(Vector2(-20, 0))
+		Input.parse_input_event(event)
+		await wait(1)
+	event = InputEventScreenTouch.new()
+	event.position = root.get_final_transform() * at
+	event.pressed = false
+	Input.parse_input_event(event)
+	await wait(40)
+	expect(row.scroll_horizontal > 150, "%s can be pushed along, by %d" % [what, row.scroll_horizontal])
+
+
+func check_finger() -> void:
+	# As wide as an iPhone: what covers what depends on it.
+	root.size = Vector2i(1688, 780)
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await wait(40)
+	var cooking: Node3D = room.cooking
+	var ui: Node = cooking.ui
+	for id: String in ["salad", "soup", "tomato_eggs"]:
+		var place: int = Recipes.ALL.find_custom(func(one: Dictionary) -> bool: return one.id == id)
+		ui._menu_scroll.scroll_horizontal = place * 270
+		await wait(10)
+		await press(ui._menu.get_child(place), id)
+		await wait(10)
+		# The very first dish begins without a card.
+		if ui._sheet:
+			await press(ui._sheet.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == "Готовить")[0], "Готовить")
+		expect(cooking.recipe.id == id and cooking.phase == cooking.Phase.CUT, "%s is being cooked" % id)
+		for kind: String in cooking.recipe.order:
+			await wait(90)
+			var ends: Vector2 = cooking._reach(cooking.held)
+			for t: float in [0.7, 0.4]:
+				var x := lerpf(ends.x, ends.y, t)
+				await swipe(cooking, Vector3(x, 0.4, 1.5), Vector3(x, 0.4, -0.5))
+			expect(cooking.pieces.size() == 3, "%s: the finger cuts %s, got %d pieces" % [id, kind, cooking.pieces.size()])
+			await press(ui._action, cooking.recipe.into)
+			expect(cooking.phase != cooking.Phase.CUT, "%s: %s goes where the button says" % [id, kind])
+			await wait(150)
+		await wait(100)
+		if cooking.recipe.adds != "":
+			await Adding.all(cooking, self)
+		await press(ui._action, "Готово")
+		await wait(200)
+		await poke(cooking.camera.unproject_position(cooking.bowl.position + Vector3(0.1, 0.4, 0.1)))
+		if id == "soup":
+			await press(ui.shelf.find_child("salt", true, false), "Соль")
+			expect(cooking.spice == "salt", "salt is on the plate")
+		await press(ui._action, "Подать")
+		await wait(60)
+		expect(cooking.phase == cooking.Phase.PRAISE, "%s has been tasted" % id)
+		var next: Array = []
+		for i in 900:
+			next = ui.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.is_visible_in_tree() and one.text == "Готовить ещё")
+			if next.size():
+				break
+			if room.night.talk.waiting and room.night.talk.answers.is_empty():
+				# The guest speaks: a touch goes on.
+				await poke(Vector2(844, 500))
+			await process_frame
+		await wait(30)
+		await press(next[0], "Готовить ещё")
+		await wait(60)
+		expect(cooking.phase == cooking.Phase.LOOK, "and somebody else may order")
+	await pushed(ui._menu_scroll, "the menu")
+	expect(cooking.phase == cooking.Phase.LOOK and ui._sheet == null, "and pushing it orders nothing")
+	await press(ui._play_button, "Просто порезать")
+	await wait(90)
+	await pushed(ui._tray_scroll, "the tray of vegetables")
+	expect(cooking.held.kind == "carrot", "and pushing it takes nothing")
+	ui._tray_scroll.scroll_horizontal = 0
+	await wait(10)
+	await press(ui._tray.get_child(1), "Свёкла")
+	await wait(20)
+	expect(cooking.held.kind == "beet", "another vegetable is on the free board")
+	await press(ui._action, "Готово")
+	await wait(60)
+	expect(cooking.phase == cooking.Phase.LOOK, "and back to the menu")
+	await press(ui._store_button, "Кладовая")
+	await wait(10)
+	ui._close_sheet()
+	await press(ui._book_button, "Мои блюда")
+	await wait(10)
+	ui._close_sheet()
+	await press(ui._night_button, "Полуночная кухня")
+	room.free()
 
 
 ## Each place has its music, one piece at a time, and it can be switched off by itself.

@@ -663,7 +663,8 @@ func _hide_choice() -> void:
 	_night_button.visible = false
 	_store_button.visible = false
 	if _menu:
-		_menu.queue_free()
+		# The whole strip goes, not only the cards: left behind it would take every touch in the lower part of the screen.
+		_menu_scroll.queue_free()
 		_menu = null
 
 

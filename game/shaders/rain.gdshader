@@ -1,0 +1,62 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+// The window of the counter at night: the painted street seen through drops that sit on the glass and run down it.
+uniform sampler2D picture : source_color, filter_linear_mipmap;
+uniform float aspect = 2.0;
+uniform float bright = 1.0;
+
+vec3 hash3(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yxz + 33.33);
+	return fract((q.xxy + q.yzz) * q.zyx);
+}
+
+// Small drops that sit still, dry up and come again. xy: how the drop bends the view, z: how much of a drop is here.
+vec3 sitting(vec2 p, float size) {
+	p *= size;
+	vec2 cell = floor(p);
+	vec3 n = hash3(cell + size);
+	vec2 q = fract(p) - 0.5 - (n.xy - 0.5) * 0.6;
+	float life = fract(TIME * 0.05 + n.z);
+	float r = mix(0.08, 0.30, fract(n.z * 17.0)) * smoothstep(0.0, 0.08, life) * smoothstep(1.0, 0.7, life);
+	float d = length(q * vec2(1.0, 0.85));
+	return vec3(q / max(r, 0.01), 1.0) * smoothstep(r, r * 0.75, d) * step(0.45, fract(n.x * 7.0));
+}
+
+// Heavy drops that run down in jerks and leave a wet trail with beads.
+vec3 running(vec2 p, float size, out float trail) {
+	p.x *= size;
+	float column = floor(p.x);
+	vec3 n = hash3(vec2(column, size));
+	float t = TIME * mix(0.05, 0.12, n.x) + n.y * 7.0;
+	float fall = t + 0.05 * sin(t * 9.0) + 0.03 * sin(t * 23.0 + n.z * 6.0);
+	float y = fract(p.y * 0.8 - fall + n.z);
+	float x = fract(p.x) - 0.5 - 0.22 * sin(p.y * 9.0 + n.z * 20.0) * (0.4 + 0.6 * n.y);
+	vec2 q = vec2(x, (y - 0.12) * size / 0.8);
+	float r = mix(0.12, 0.20, n.z);
+	float head = smoothstep(r, r * 0.75, length(q * vec2(1.0, 0.7)));
+	trail = smoothstep(0.10, 0.02, abs(x)) * smoothstep(0.12, 0.16, y) * smoothstep(0.75, 0.15, y) * step(0.35, n.x);
+	vec2 b = vec2(x, fract(p.y * size * 1.6) - 0.5);
+	float bead = smoothstep(0.10, 0.07, length(b)) * trail * step(0.4, hash3(vec2(column, floor(p.y * size * 1.6))).x);
+	head *= step(0.35, n.x);
+	return vec3(q / r, 1.0) * head + vec3(b / 0.10, 1.0) * bead;
+}
+
+void fragment() {
+	vec2 p = vec2(UV.x * aspect, 1.0 - UV.y);
+	float a;
+	float b;
+	vec3 drop = sitting(p, 26.0) + sitting(p + 3.7, 48.0) * 0.8;
+	vec3 big = running(p, 11.0, a) + running(p + 0.37, 19.0, b);
+	drop = mix(drop * (1.0 - max(a, b)), big, clamp(big.z, 0.0, 1.0));
+	float wet = clamp(drop.z, 0.0, 1.0);
+	vec2 look = UV + vec2(-drop.x / aspect, drop.y) * 0.13 * wet;
+	vec3 colour = texture(picture, clamp(look, 0.0, 1.0)).rgb;
+	// A drop gathers light at its lower side and is dark at its upper rim.
+	float lit = clamp(0.5 - drop.y * 0.5, 0.0, 1.0);
+	colour *= mix(1.0, mix(0.45, 1.75, lit), wet);
+	colour += vec3(0.05, 0.07, 0.11) * wet * lit;
+	colour *= 1.0 + max(a, b) * 0.18 * (1.0 - wet);
+	float glow = max(colour.r, colour.g);
+	ALBEDO = colour * bright * mix(0.8, 1.7, smoothstep(0.5, 1.0, glow));
+}

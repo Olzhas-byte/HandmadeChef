@@ -2,6 +2,8 @@ extends Node3D
 ## What the cook does: cut, drop into the pot, boil, serve. The room itself is built in kitchen.gd.
 
 signal cut_made
+## Every ordered portion is on its plate: [{node, opinion, reasons}], see _set_aside().
+signal plated(plates: Array)
 
 const Shapes := preload("res://game/shapes.gd")
 const Solid := preload("res://game/solid.gd")
@@ -19,8 +21,9 @@ const Sound := preload("res://game/sound.gd")
 const Egg := preload("res://game/egg.gd")
 const Feel := preload("res://game/feel.gd")
 const Mess := preload("res://game/mess.gd")
+const Story := preload("res://game/story.gd")
 
-enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE }
+enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE, AWAY }
 
 const BOARD_TOP := 0.22
 ## How pieces lie in what stands on the stove: height, inner radius, a hard floor or not,
@@ -103,6 +106,9 @@ var _edge := -1.0
 var mess := Mess.new()
 ## Cutting for pleasure: no order, no pot, no stars.
 var free := false
+## How many plates the guest has asked for, and those that are ready.
+var portions := 1
+var plates := []
 var _trail := PackedVector3Array()
 var _camera_tween: Tween
 var _sour := 0
@@ -161,6 +167,7 @@ func _ready() -> void:
 func restart() -> void:
 	_clear()
 	free = false
+	portions = 1
 	recipe = Recipes.find("borscht")
 	phase = Phase.LOOK
 	hands.visible = true
@@ -183,16 +190,35 @@ func restart() -> void:
 func start(id: String) -> void:
 	if phase != Phase.LOOK:
 		return
+	_take(id, _orders[id])
+
+
+## Nobody cooks: the scene is at the counter.
+func leave_kitchen() -> void:
+	phase = Phase.AWAY
+	ui.leave()
+
+
+## An order from the counter: the same dish on several plates. Ends with the signal `plated`.
+func start_order(id: String, from: Dictionary, count: int) -> void:
+	_see("room", 0.0)
+	portions = count
+	plates.clear()
+	ui.visible = true
+	_take(id, from)
+
+
+func _take(id: String, from: Dictionary) -> void:
 	recipe = Recipes.find(id)
 	_set_vessel()
-	if recipe.order[0] != "carrot":
+	if recipe.order[0] != "carrot" or pieces.is_empty():
 		_clear()
 		_lay(recipe.order[0])
-	guest = _orders[id]
+	guest = from
 	get_parent().feast.visible = false
 	soup_paint.set_shader_parameter("beet", 0.0)
 	sound.play(Sound.ORDER, -4.0)
-	ui.start(recipe, guest)
+	ui.start(recipe, guest, portions)
 	_begin_cutting()
 
 
@@ -758,7 +784,7 @@ func _process(delta: float) -> void:
 				_drops[i].z = -1.0
 	soup_paint.set_shader_parameter("drops", _drops)
 	soup_paint.set_shader_parameter("beet", move_toward(_shown("beet"), _redness(), delta * 0.35))
-	var burning := 0.0 if not recipe.heat else fire if phase == Phase.BOIL else (0.45 if phase != Phase.SERVE and phase != Phase.PRAISE else 0.0)
+	var burning := 0.0 if not recipe.heat else fire if phase == Phase.BOIL else (0.45 if phase < Phase.SERVE else 0.0)
 	heat = move_toward(heat, burning, delta * 0.16)
 	if phase == Phase.BOIL and recipe.heat:
 		_boil(delta)
@@ -768,7 +794,7 @@ func _process(delta: float) -> void:
 	var frying: bool = recipe.ware == "kazan" or recipe.ware == "pan"
 	film.material_override.set_shader_parameter("boil", bubbling)
 	gravy.material_override.set_shader_parameter("boil", bubbling)
-	sound.stove(burning, 0.0 if frying else bubbling, bubbling * minf(in_pot.size() / 6.0, 1.0) if frying and phase != Phase.SERVE and phase != Phase.PRAISE else 0.0)
+	sound.stove(burning, 0.0 if frying else bubbling, bubbling * minf(in_pot.size() / 6.0, 1.0) if frying and phase < Phase.SERVE else 0.0)
 	for gas in get_parent().flames:
 		gas.set_shader_parameter("power", burning)
 	for steam in _steam:
@@ -911,13 +937,20 @@ func serve() -> void:
 	mess.wipe()
 	spoon.visible = false
 	spoon.position = Vector3(6, 3, 0)
-	_make_dish()
 	_see("bowl", 1.1)
-	ui.show_serving(recipe)
+	_dish_up()
+
+
+## One plate. What is left in the pot waits for the next one.
+func _dish_up() -> void:
+	_sour = 0
+	_make_dish()
+	ui.show_serving(recipe, plates.size())
 	# A ladle's worth: a fair mix of everything that was cut.
 	var pool := in_pot.duplicate()
 	pool.shuffle()
 	pool.sort_custom(func(a: Piece, b: Piece) -> bool: return a.position.y > b.position.y)
+	pool = pool.slice(0, ceili(pool.size() / float(portions - plates.size())))
 	var room: float = {"bowl": 0.34 if recipe.broth else 0.62, "plate": 0.5, "nest": 0.30}[recipe.dish]
 	if recipe.has("size"):
 		room = 1.0
@@ -981,6 +1014,7 @@ func _spaghetti() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	var tones: Array[Color] = [Color("d9ab5e"), Color("e2b86f"), Color("cc9a4c")]
+	var strands := []
 	for kind in 3:
 		var line: Array[Vector3] = []
 		for i in 17:
@@ -996,9 +1030,12 @@ func _spaghetti() -> void:
 			var turn := Basis.from_euler(Vector3(_random.randf_range(-0.13, 0.13), _random.randf() * TAU, _random.randf_range(-0.13, 0.13)))
 			places.append(Transform3D(turn.scaled_local(Vector3(wide, 0.62, wide)), Vector3(_random.randf_range(-0.06, 0.06), 0.11 + 0.25 * sqrt(t), _random.randf_range(-0.06, 0.06))))
 		bowl.add_child(Shapes.crowd(strand, places, paint, tones))
+		strands.append(bowl.get_child(-1))
+	bowl.set_meta("strands", strands)
 	var heap: Array[Vector2] = [Vector2(0.66, 0.27), Vector2(0.60, 0.345), Vector2(0.40, 0.40), Vector2(0.2, 0.415), Vector2(0, 0.42)]
 	var sauce := Shapes.lathe(Shapes.smooth(heap), Shapes.shaded(preload("res://game/shaders/soup.gdshader"), {"radius": 0.9, "sauce": 1.0, "ragged": 1.0, "drops": _no_drops()}), 72)
 	bowl.add_child(sauce)
+	bowl.set_meta("sauce", sauce)
 	sauce.scale = Vector3(0.1, 1, 0.1)
 	var tween := create_tween()
 	tween.tween_interval(0.6)
@@ -1059,6 +1096,7 @@ func _garnish(at: Vector2) -> void:
 	elif topping == "sugar":
 		tones = [Color("efeae4")]
 	bowl.add_child(Shapes.crowd(leaf, places, paint, tones))
+	bowl.set_meta("toppings", bowl.get_meta("toppings", []) + [bowl.get_child(-1)])
 
 
 ## Height of whatever lies at this place of the bowl, seen from the bowl's foot.
@@ -1079,6 +1117,9 @@ func _top_at(flat: Vector2) -> float:
 func praise() -> void:
 	if phase != Phase.SERVE:
 		return
+	if portions > 1:
+		_set_aside()
+		return
 	phase = Phase.PRAISE
 	var opinion := Taste.judge(in_bowl + in_pot, spills, recipe, guest.wish, eggs)
 	opinion["guest"] = guest.guest
@@ -1095,6 +1136,36 @@ func praise() -> void:
 		photo.resize(512, 512, Image.INTERPOLATE_LANCZOS)
 	sound.play(Sound.PRAISE, -3.0)
 	ui.show_praise(opinion, photo, recipe)
+
+
+## A finished plate leaves the board just as it is, with the very pieces that lie on it.
+func _set_aside() -> void:
+	var opinion := Taste.judge(in_bowl, spills, recipe, guest.wish, eggs)
+	var still: Array[Node3D] = []
+	var reasons := []
+	for piece in in_bowl:
+		var body := piece.body
+		var why := Story.refusal(piece.done, piece.thick())
+		body.reparent(bowl, true)
+		body.set_meta("centre", piece.centre)
+		body.set_meta("leave", why != "")
+		if why != "":
+			reasons.append(why)
+		still.append(body)
+		piece.queue_free()
+	in_bowl.clear()
+	bowl.set_meta("pieces", still)
+	remove_child(bowl)
+	plates.append({"node": bowl, "opinion": opinion, "reasons": reasons})
+	bowl = null
+	sound.play(Sound.PLATE, -6.0)
+	if plates.size() < portions:
+		_dish_up()
+		return
+	phase = Phase.AWAY
+	ui.leave()
+	plated.emit(plates.duplicate())
+	plates.clear()
 
 
 # --- Things that stand still --------------------------------------------------------------------

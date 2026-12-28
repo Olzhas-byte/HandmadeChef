@@ -1,7 +1,7 @@
 extends Control
 ## Small drawn signs: tick boxes, a pin, stars, the fire slider and the scale of readiness.
 
-enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR }
+enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON }
 
 const Taste := preload("res://game/taste.gd")
 
@@ -46,6 +46,8 @@ func _draw() -> void:
 			_crown(size / 2, size.x / 2)
 		LAURELS:
 			_laurels()
+		MOON:
+			_moon(size / 2, size.x / 2)
 		BAR:
 			var box := StyleBoxFlat.new()
 			box.set_corner_radius_all(int(size.y / 2))
@@ -90,6 +92,22 @@ func _crown(at: Vector2, r: float) -> void:
 	draw_circle(at, r * 0.90, GOLD, true, -1.0, true)
 	draw_circle(at, r * 0.76, Color("4a2c10"), true, -1.0, true)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-0.48, 0.32) * r, at + Vector2(-0.54, -0.24) * r, at + Vector2(-0.24, 0.02) * r, at + Vector2(0, -0.44) * r, at + Vector2(0.24, 0.02) * r, at + Vector2(0.54, -0.24) * r, at + Vector2(0.48, 0.32) * r]), GOLD)
+
+
+## A moon and three threads of rain.
+func _moon(at: Vector2, r: float) -> void:
+	var edge := PackedVector2Array()
+	for i in 25:
+		edge.append(at + Vector2.from_angle(lerpf(-2.35, 1.75, i / 24.0) + PI) * r * 0.82)
+	for i in 25:
+		var t := lerpf(1.0, -1.0, i / 24.0)
+		var a := edge[24].lerp(edge[0], i / 24.0)
+		if i > 0 and i < 24:
+			edge.append(a + (edge[24] - edge[0]).orthogonal().normalized() * r * 0.42 * sqrt(1.0 - t * t))
+	draw_colored_polygon(edge, GOLD)
+	for i in 3:
+		var from := at + Vector2(0.30 + i * 0.26, -0.45 + i * 0.30) * r
+		draw_line(from, from + Vector2(-0.12, 0.38) * r, Color("8fb4ff"), r * 0.10, true)
 
 
 ## Two golden branches at the sides and a thin line between them, as on an old menu.

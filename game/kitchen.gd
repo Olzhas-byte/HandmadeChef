@@ -7,6 +7,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Produce := preload("res://game/produce.gd")
 const Solid := preload("res://game/solid.gd")
 const Cooking := preload("res://game/cooking.gd")
+const Night := preload("res://game/night.gd")
 const Wood := preload("res://game/shaders/wood.gdshader")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Stone := preload("res://game/shaders/stone.gdshader")
@@ -21,6 +22,7 @@ const SOUP_LEVEL := 1.17
 const PAN_FLOOR := 0.47
 
 var cooking: Node3D
+var night: Node
 var flames: Array[ShaderMaterial] = []
 ## What can stand on the middle burner. Only one is seen at a time, see use().
 var wares := {"pot": Node3D.new(), "wooden": Node3D.new(), "pan": Node3D.new(), "kazan": Node3D.new()}
@@ -29,6 +31,9 @@ var gas := Node3D.new()
 var side_pot := Node3D.new()
 ## A ready borscht that greets the cook while he chooses what to make.
 var feast := Node3D.new()
+## Every sun-like light with its strength and what is left of it at the counter.
+var _lights := []
+var _world: Environment
 
 
 func _ready() -> void:
@@ -41,6 +46,20 @@ func _ready() -> void:
 	cooking = Cooking.new()
 	cooking.name = "Cooking"
 	add_child(cooking)
+	night = Night.new()
+	night.name = "Night"
+	night.kitchen = self
+	night.cooking = cooking
+	add_child(night)
+	cooking.ui.night.connect(night.begin)
+
+
+## At the counter by the window only a little of the kitchen's light is left.
+func dim(much: bool) -> void:
+	for item in _lights:
+		item[0].light_energy = item[1] * (item[2] if much else 1.0)
+	_world.ambient_light_energy = 0.16 if much else 0.34
+	_world.ambient_light_color = Color("8f9bc0") if much else Color("c9bcb6")
 
 
 ## Puts the right thing on the stove for this dish.
@@ -85,11 +104,13 @@ func _light() -> void:
 	dusk.light_energy = 0.30
 	add_child(dusk)
 	dusk.look_at_from_position(Vector3(-6.0, 2.4, -3.0), Vector3.ZERO)
+	_lights = [[lamp, lamp.light_energy, 0.40], [fill, fill.light_energy, 0.55], [dusk, dusk.light_energy, 1.1]]
 
 	var sky := Sky.new()
 	sky.sky_material = Shapes.shaded(preload("res://game/shaders/sky.gdshader"))
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	var environment := Environment.new()
+	_world = environment
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

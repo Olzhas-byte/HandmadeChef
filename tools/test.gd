@@ -7,6 +7,8 @@ const Produce := preload("res://game/produce.gd")
 const Taste := preload("res://game/taste.gd")
 const Feel := preload("res://game/feel.gd")
 const Recipes := preload("res://game/recipes.gd")
+const Story := preload("res://game/story.gd")
+const Book := preload("res://game/book.gd")
 
 var failures := 0
 
@@ -25,6 +27,8 @@ func _initialize() -> void:
 	check_taste()
 	check_feel()
 	await check_free_board()
+	check_story()
+	await check_night()
 	await check_cooking()
 	for dish in Recipes.ALL:
 		await check_dish(dish.id)
@@ -164,6 +168,81 @@ func check_free_board() -> void:
 	cooking.start("salad")
 	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "salad", "an order can be taken after the free board")
 	kitchen.free()
+
+
+func check_story() -> void:
+	expect(Story.refusal(1.0, 0.3) == "" and Story.refusal(0.3, 0.3) == "raw" and Story.refusal(1.0, 1.0) == "big", "Thomas leaves what is raw or huge and eats the rest")
+	expect("1 кусочек: сырой" in Story.leftovers(["raw"]) and "3 кусочка: слишком крупные" in Story.leftovers(["big", "big", "big"]) and "11 кусочков" in Story.leftovers(range(11).map(func(_i: int) -> String: return "raw")), "the leftovers are counted in good Russian")
+
+
+## The whole first night: he comes, asks for two plates, eats the pieces that were cut, and the second plate stays full.
+func check_night() -> void:
+	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(kitchen)
+	await process_frame
+	var cooking: Node3D = kitchen.cooking
+	var night: Node = kitchen.night
+	var before := Book.dishes().size()
+	cooking.ui._night_button.pressed.emit()
+	expect(night.running and cooking.phase == cooking.Phase.AWAY and not cooking.ui.visible, "the kitchen is left for the counter")
+	night.begin()
+	await tap_until(night, "cook")
+	expect(cooking.phase == cooking.Phase.CUT and cooking.recipe.id == "pasta" and cooking.portions == 2 and cooking.ui.visible, "two portions of pasta are ordered")
+	expect(not night.counter.visible, "only one of the two places is drawn")
+	for kind in cooking.recipe.order:
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for t in [0.75, 0.5, 0.25]:
+			for piece in cooking.pieces.duplicate():
+				cooking.cut(piece, Vector3(lerpf(ends.x, ends.y, t), 0.5, 1.6), Vector3(lerpf(ends.x, ends.y, t), 0.5, -0.6))
+		cooking.send_to_pot()
+		while cooking.phase == cooking.Phase.DROP:
+			await process_frame
+	for piece in cooking.in_pot:
+		piece.done = 1.0
+	cooking.serve()
+	var made := []
+	for plate in 2:
+		await create_timer(3.4).timeout
+		made.append(cooking.in_bowl.size())
+		if plate == 0:
+			cooking.in_bowl[0].done = 0.2
+		var at: Vector2 = cooking.camera.unproject_position(cooking.bowl.position + Vector3(0.1, 0.3, 0.1))
+		touch(at, true)
+		touch(at, false)
+		expect(cooking.ui._action.visible, "plate %d can be given" % (plate + 1))
+		cooking.praise()
+	expect(made[0] >= 3 and made[1] >= 3, "both plates have their share, got %s" % [made])
+	expect(cooking.phase == cooking.Phase.AWAY, "then both go to the counter")
+	await tap_until(night, "eat")
+	var plates: Array = night.counter.plates
+	expect(plates.size() == 2 and plates[0].get_meta("pieces").size() == made[0], "the very pieces lie on the plates")
+	await tap_until(night, "bye")
+	var left: Array = plates[0].get_meta("pieces").filter(func(node: Variant) -> bool: return is_instance_valid(node))
+	expect(left.size() == 1 and left.all(func(node: Node) -> bool: return node.get_meta("leave")), "he has eaten everything but what he refused, %d left" % left.size())
+	expect(plates[1].get_meta("pieces").all(func(node: Node) -> bool: return node.get_parent() == plates[1]), "nobody has touched the second plate")
+	await tap_until(night, "plates")
+	expect(not night.counter.guest.visible, "he has gone")
+	await tap_until(night, "")
+	expect(cooking.phase == cooking.Phase.LOOK and not night.running and cooking.ui.visible and not night.counter.visible, "and the kitchen is back")
+	expect(cooking.portions == 1 and Book.dishes().size() == before + 1, "the night is in the album")
+	expect(Story.memory().get("nights") == 1 and Story.memory().get("asked") == true, "he will remember what was asked")
+	cooking.start("salad")
+	expect(cooking.phase == cooking.Phase.CUT and cooking.plates.is_empty(), "ordinary orders go on after it")
+	kitchen.free()
+
+
+## Taps through everything that is said until the night comes to this scene.
+func tap_until(night: Node, scene: String) -> void:
+	for i in 20000:
+		if night.scene == scene:
+			break
+		if night.talk.waiting:
+			if night.talk.answers.size():
+				night.talk.answers[0].pressed.emit()
+			else:
+				night.talk._tap.pressed.emit()
+		await process_frame
+	expect(night.scene == scene, "the night comes to \"%s\"" % scene)
 
 
 class FakePiece:

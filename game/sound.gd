@@ -20,6 +20,9 @@ const SPILL := [preload("res://game/sounds/spill.wav")]
 const PRAISE := [preload("res://game/sounds/praise.wav")]
 const EGG := [preload("res://game/sounds/egg.wav")]
 const ORDER := [preload("res://game/sounds/order.wav")]
+const BELL := [preload("res://game/sounds/bell.wav")]
+const PLATE := [preload("res://game/sounds/plate.wav")]
+const FORK := [preload("res://game/sounds/fork.wav")]
 
 var sound_on := true
 var buzz_on := true
@@ -29,6 +32,7 @@ var _next := 0
 var _boil: AudioStreamPlayer
 var _gas: AudioStreamPlayer
 var _sizzle: AudioStreamPlayer
+var _rain: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -43,6 +47,7 @@ func _ready() -> void:
 	_boil = _endless(preload("res://game/sounds/boil.wav"))
 	_gas = _endless(preload("res://game/sounds/gas.wav"))
 	_sizzle = _endless(preload("res://game/sounds/sizzle.wav"))
+	_rain = _endless(preload("res://game/sounds/rain.wav"))
 	_apply()
 
 
@@ -78,6 +83,11 @@ func stove(fire: float, boiling: float, frying: float) -> void:
 	_level(_sizzle, frying * 0.45)
 	_level(_gas, fire * 0.22)
 	_level(_boil, boiling * 0.6)
+
+
+## Rain on the window: loud at the counter, far away in the kitchen.
+func rain(share: float) -> void:
+	_level(_rain, share * 0.35)
 
 
 func _level(voice: AudioStreamPlayer, share: float) -> void:

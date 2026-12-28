@@ -3,6 +3,7 @@ extends SceneTree
 ## Second argument "play" plays a whole dish with a pretend finger and saves a picture of every step.
 ## Third argument: a dish (borscht, soup, salad), or a vegetable to stop after.
 ## Second argument "feel" cuts vegetables on the free board: third argument "carrot,tomato".
+## Second argument "night" plays the first night of the story; third argument: which pictures, like "eat,plates"; "raw" leaves something to refuse.
 ## Second argument "produce" draws the little pictures of the vegetables, game/textures/produce.
 ## "icon" as the fourth argument draws the served dish for its card, see icon().
 ## Fourth argument: only the pictures whose names hold one of these words, like "knife,bowl". Faster.
@@ -30,6 +31,10 @@ func _initialize() -> void:
 	if args.size() > 1 and args[1] == "feel":
 		for kind in (args[2] if args.size() > 2 else "carrot,tomato,cucumber").split(","):
 			await _feel(kind)
+	if args.size() > 1 and args[1] == "night":
+		if args.size() > 2:
+			only = args[2].split(",")
+		await _night(kitchen.night)
 	if args.size() > 1 and args[1] == "produce":
 		for kind in cooking.Produce.KINDS:
 			if kind != "dough":
@@ -69,6 +74,125 @@ func _feel(kind: String) -> void:
 		await swipe(Vector3(x, 0.55, 1.25), Vector3(x + (0.1 if i == 2 else 0.0), 0.55, -0.35))
 	await pause(0.8)
 	await save("_%s_3_after" % kind)
+
+
+## The whole first night with a finger that taps and cuts. "seat" stops as soon as the guest sits.
+func _night(night: Node) -> void:
+	await save("_n0_menu")
+	night.begin()
+	var talk: Node = night.talk
+	while night.scene != "hello" or talk._dark.color.a > 0.9:
+		await process_frame
+		if talk._big.modulate.a > 0.95 and talk._dark.color.a >= 1.0 and not talk.has_meta("shot"):
+			talk.set_meta("shot", true)
+			await save("_n1_title")
+	await pause(1.3)
+	await save("_n2_empty")
+	await _line(talk)
+	await pause(2.0)
+	await save("_n3_seat")
+	if "seat" in only:
+		return
+	while talk.answers.is_empty():
+		await _next(talk)
+	await save("_n4_choice")
+	talk.answers[0].pressed.emit()
+	await _line(talk)
+	await pause(0.9)
+	await save("_n5_answer")
+	await _next(talk)
+	while night.scene != "cook" or talk._dark.color.a > 0.1:
+		await process_frame
+	await pause(1.0)
+	await save("_n6_order")
+	# The cooking itself is shown by "play"; here it goes quickly, and two pieces stay raw on purpose.
+	for kind in cooking.recipe.order:
+		var ends: Vector2 = cooking._reach(cooking.held)
+		for i in 5:
+			for piece in cooking.pieces.duplicate():
+				var x := lerpf(ends.x, ends.y, (i + 1) / 6.0)
+				cooking.cut(piece, Vector3(x, 0.5, 1.6), Vector3(x + 0.02 * i, 0.5, -0.6))
+		if kind != "carrot":
+			for z in [0.58, 0.26]:
+				for piece in cooking.pieces.duplicate():
+					cooking.cut(piece, Vector3(2.6, 0.5, z), Vector3(-1.6, 0.5, z))
+		cooking.send_to_pot()
+		while cooking.phase == cooking.Phase.DROP:
+			await process_frame
+	await pause(0.5)
+	for i in cooking.in_pot.size():
+		cooking.in_pot[i].done = 0.4 if "raw" in only and i % 9 == 4 else 1.05
+	cooking._boil(0.2)
+	cooking.serve()
+	for plate in 2:
+		await pause(3.4)
+		for spot in [Vector3(0.25, 0.7, 0.35), Vector3(0.7, 0.7, 0.6), Vector3(0.35, 0.7, 0.75)]:
+			var at: Vector2 = cooking.camera.unproject_position(spot)
+			touch(at, true)
+			touch(at, false)
+			await pause(0.3)
+		await save("_n7_plate_%d" % (plate + 1))
+		cooking.praise()
+	while night.scene != "serve" or talk._dark.color.a > 0.05:
+		await process_frame
+	await _line(talk)
+	await pause(0.5)
+	await save("_n8_beside")
+	await _next(talk)
+	while night.scene != "eat":
+		await process_frame
+	await save("_n9_two")
+	for i in 9:
+		await pause(0.22)
+		await save("_n10_bite_%d" % i)
+	await _line(talk)
+	await pause(1.4)
+	await save("_n11_eat_words")
+	await _next(talk)
+	await _line(talk)
+	await _next(talk)
+	while night.scene != "bye":
+		await process_frame
+	await pause(1.6)
+	await save("_n12_bye")
+	await _next(talk)
+	await _next(talk)
+	while night.scene != "plates":
+		await process_frame
+	for part in ["_n13_first", "_n14_second"]:
+		# The night takes its photo here, and that needs a drawn frame.
+		if part == "_n14_second":
+			await pause(2.3)
+			RenderingServer.render_loop_enabled = true
+		await _line(talk)
+		RenderingServer.render_loop_enabled = false
+		await pause(1.6)
+		await save(part)
+		await _next(talk)
+	while talk.answers.is_empty():
+		await _next(talk)
+	await pause(2.2)
+	await save("_n15_plates")
+	talk.answers[0].pressed.emit()
+	await pause(2.4)
+	await save("_n16_end")
+
+
+## Waits until something is said, and answers with a tap.
+func _line(talk: Node) -> void:
+	while not talk.waiting:
+		await process_frame
+
+
+func _next(talk: Node) -> void:
+	await _line(talk)
+	if talk.answers.size():
+		return
+	talk._tap.pressed.emit()
+	await process_frame
+	if talk.waiting and talk.answers.is_empty():
+		talk._tap.pressed.emit()
+	await process_frame
 
 
 func _produce(kind: String) -> void:

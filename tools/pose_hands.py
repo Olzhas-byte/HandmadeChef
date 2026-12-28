@@ -1,5 +1,5 @@
 """Puts real anatomy on the carrot and on the knife.
-   python3 tools/pose_hands.py <folder of MakeHuman>      (needs numpy and scipy)
+   python3 tools/pose_hands.py <folder of MakeHuman> [left right thomas_left thomas_right]      (needs numpy and scipy)
 The body, its bones and weights come from MakeHuman and are CC0, see docs/credits.md.
 The arm is cut off below the elbow, its fingers are bent joint by joint until they reach the points in POSES,
 the skin follows the bones (dual quaternions, so knuckles keep their volume), is smoothed twice
@@ -34,10 +34,22 @@ POSES = {
             [(0.47, 0.24, 0.57), (0.44, -0.02, 0.38), (0.23, -0.18, 0.36), (-0.01, -0.17, 0.39)],
             [(0.48, 0.17, 0.70), (0.43, -0.04, 0.58), (0.25, -0.17, 0.56), (0.05, -0.17, 0.58)]],
     },
+    # Thomas, who sits at the counter: one hand lies on the wood (y = 0), the other holds a fork as the cook holds the knife.
+    "thomas_left": {
+        "wrist": (0.00, 0.40, 1.25), "elbow": (-1.20, 0.62, 4.10),
+        "fingers": [
+            [(0.25, 0.36, 0.92), (0.50, 0.27, 0.66), (0.62, 0.18, 0.38), (0.66, 0.11, 0.16)],
+            [(0.28, 0.50, 0.32), (0.34, 0.50, -0.11), (0.37, 0.30, -0.40), (0.38, 0.10, -0.55)],
+            [(0.06, 0.54, 0.24), (0.08, 0.56, -0.24), (0.09, 0.34, -0.57), (0.09, 0.11, -0.76)],
+            [(-0.15, 0.50, 0.30), (-0.18, 0.51, -0.15), (-0.19, 0.31, -0.46), (-0.19, 0.10, -0.64)],
+            [(-0.34, 0.42, 0.42), (-0.41, 0.41, 0.09), (-0.44, 0.25, -0.13), (-0.45, 0.09, -0.27)]],
+    },
 }
+POSES["thomas_right"] = dict(POSES["right"], elbow=(1.50, 0.95, 4.10))
+OLD = ("thomas_left", "thomas_right")
 
 
-def read_body():
+def read_body(old):
     points, uvs, faces, body = [], [], [], False
     for line in open(f"{ROOT}/3dobjs/base.obj"):
         part = line.split()
@@ -54,10 +66,14 @@ def read_body():
             faces.append([(int(p[0]) - 1, int(p[1]) - 1) for p in pair])
     points = np.array(points)
     # An ordinary young person, neither thin nor stout: half of a man and half of a woman.
-    for name, much in [("macrodetails/caucasian-male-young", 0.35), ("macrodetails/caucasian-female-young", 0.30),
+    young = [("macrodetails/caucasian-male-young", 0.35), ("macrodetails/caucasian-female-young", 0.30),
                        ("macrodetails/asian-male-young", 0.20), ("macrodetails/asian-female-young", 0.15),
                        ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.55),
-                       ("macrodetails/universal-female-young-averagemuscle-averageweight", 0.45)]:
+                       ("macrodetails/universal-female-young-averagemuscle-averageweight", 0.45)]
+    # Thomas is a lean old man.
+    aged = [("macrodetails/caucasian-male-old", 1.0), ("macrodetails/universal-male-old-averagemuscle-averageweight", 0.45),
+            ("macrodetails/universal-male-old-averagemuscle-minweight", 0.55)]
+    for name, much in aged if old else young:
         for line in open(f"{ROOT}/targets/{name}.target"):
             part = line.split()
             if len(part) == 4 and part[0][0] != "#":
@@ -136,7 +152,7 @@ def subdivide(points, faces, uv):
 
 
 def pose(side, body, uvs, faces, rig, weights):
-    letter = "L" if side == "left" else "R"
+    letter = "L" if side.endswith("left") else "R"
     joint = lambda name: body[rig["joints"][name]].mean(0)
     chains = [[f"finger{i}-{k}.{letter}" for k in (1, 2, 3)] for i in range(1, 6)]
     bones = [f"lowerarm01.{letter}", f"lowerarm02.{letter}", f"wrist.{letter}"] + [f"metacarpal{i}.{letter}" for i in range(1, 5)] + sum(chains, [])
@@ -206,6 +222,7 @@ def pose(side, body, uvs, faces, rig, weights):
     turns = {b: (palm, at - palm.apply(home)) for b in bones}
     for c, chain in enumerate(chains):
         q, rot = got[c]
+        print("  finger", c + 1, "at", q.round(3).tolist())
         print("  finger", c + 1, "bent", np.degrees(best.x[6 + c * 5:11 + c * 5]).round(), "tip misses by", np.linalg.norm(q[3] - want[c, 3]).round(3))
         for k in range(3):
             turn = palm * rot[k]
@@ -330,11 +347,10 @@ def _bend(r, flex, up, x):
 
 
 if __name__ == "__main__":
-    body, uvs, faces = read_body()
     rig = json.load(open(f"{ROOT}/rigs/default.mhskel"))
     weights = json.load(open(f"{ROOT}/rigs/default_weights.mhw"))
     os.makedirs("build", exist_ok=True)
-    result = {side: pose(side, body, uvs, faces, rig, weights) for side in POSES}
+    result = {side: pose(side, *read_body(side in OLD), rig, weights) for side in sys.argv[2:] or POSES}
     for side in result:
         print(side, len(result[side]["points"]) // 3, "corners")
     json.dump(result, open("build/hands.json", "w"))

@@ -157,4 +157,26 @@ for i in range(3):
     save(f"pop_{i + 1}", ending(bubble(300 + 40 * i, 820 + 60 * i, 0.09) * 0.8 + band(0.09, 900, 4200) * fade(t, 0.001, 0.006) * 0.6), 0.42)
 t = time(0.24)
 save("dough", ending(band(0.24, 120, 700) * fade(t, 0.02, 0.04) * 0.6 + board(t, 0.045, 165, 0.6)), 0.5)
+
+
+# --- The counter at night ---------------------------------------------------------------------------
+
+t = time(1.9)
+bell = np.zeros(len(t))
+for start, loud in ((0.0, 1.0), (0.17, 0.55), (0.36, 0.30)):
+    late = np.maximum(t - start, 0)
+    for pitch, much, decay in ((2093, 1.0, 0.50), (3310, 0.55, 0.32), (5240, 0.30, 0.18), (6890, 0.16, 0.10)):
+        bell += (t >= start) * loud * much * np.minimum(late / 0.002, 1) * np.sin(2 * np.pi * pitch * late) * np.exp(-late / decay)
+save("bell", ending(bell), 0.32)
+t = time(0.45)
+china = sum(much * ring(t, pitch, decay) for pitch, much, decay in ((1240, 1.0, 0.09), (2870, 0.6, 0.06), (4310, 0.35, 0.035)))
+save("plate", ending(board(t, 0.0, 130, 1.0) + china * 0.28), 0.5)
+t = time(0.5)
+save("fork", ending(sum(much * ring(t, pitch, decay) for pitch, much, decay in ((3150, 1.0, 0.11), (5480, 0.7, 0.08), (7900, 0.35, 0.04)))), 0.35)
+# Rain: a soft even hiss, a deeper murmur of the street, and single drops on the glass.
+rain = band(6.0, 900, 5200) * 0.5 + band(6.0, 90, 380) * 0.5
+for start in rng.integers(0, len(rain), 260):
+    one = bubble(rng.uniform(900, 2100), rng.uniform(1500, 3000), 0.03) * rng.uniform(0.05, 0.5) ** 2
+    np.add.at(rain, (start + np.arange(len(one))) % len(rain), one)
+save("rain", rain, 0.55)
 print(*sorted(p.name for p in OUT.glob("*.wav")))

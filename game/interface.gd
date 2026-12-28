@@ -8,6 +8,7 @@ signal give
 signal again
 signal chosen(id: String)
 signal play(kind: String)
+signal night
 signal fire_changed(value: float)
 
 const Book := preload("res://game/book.gd")
@@ -15,6 +16,7 @@ const Marks := preload("res://game/marks.gd")
 const Taste := preload("res://game/taste.gd")
 const Guests := preload("res://game/guests.gd")
 const Sound := preload("res://game/sound.gd")
+const Story := preload("res://game/story.gd")
 
 const NAMES := {"carrot": "Морковь", "beet": "Свёкла", "potato": "Картошка", "onion": "Лук", "tomato": "Помидор", "cucumber": "Огурец", "cabbage": "Капуста", "dough": "Тесто"}
 const TOPPINGS := {"cream": "Коснись тарелки — положи сметану", "dill": "Теперь посыпь укропом", "cheese": "Коснись тарелки — натри сыра", "sugar": "Коснись тарелки — посыпь сахарной пудрой"}
@@ -41,6 +43,7 @@ var _font: Font = preload("res://game/fonts/Nunito-ExtraBold.ttf")
 var _area := Control.new()
 var _note := Control.new()
 var _rows: Array[Control] = []
+var _plates := 1
 var _hint := PanelContainer.new()
 var _hint_text := Label.new()
 var _action := Button.new()
@@ -58,6 +61,8 @@ var _pending := Signal()
 var _hint_tween: Tween
 ## Cutting for pleasure: the button that leads there, the row of vegetables, and how many pieces lie on the board.
 var _play_button := Button.new()
+var _night_button := Button.new()
+var _night_words: Label
 var _tray: HBoxContainer
 var _count := PanelContainer.new()
 var _count_text := Label.new()
@@ -93,6 +98,7 @@ func _ready() -> void:
 	_play_button.custom_minimum_size = Vector2(264, 88)
 	_area.add_child(_play_button)
 	_play_button.pressed.connect(func() -> void: play.emit("carrot"))
+	_make_night_button()
 	_count.add_theme_stylebox_override("panel", _glass(24))
 	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count_text.add_theme_color_override("font_color", CREAM)
@@ -125,6 +131,8 @@ func _arrange() -> void:
 	_book_button.position = Vector2(safe.size.x - _book_button.size.x, 0)
 	_play_button.reset_size()
 	_play_button.position = Vector2(safe.size.x - _play_button.size.x, 104)
+	_night_button.reset_size()
+	_night_button.position = Vector2(0, 104)
 	_count.reset_size()
 	_count.position = Vector2(4, safe.size.y - _count.size.y - 6)
 	if _tray:
@@ -146,7 +154,7 @@ func _arrange() -> void:
 
 # --- Looks --------------------------------------------------------------------------------------
 
-func _glass(radius := 26, border := LINE, fill := GLASS, width := 2) -> StyleBoxFlat:
+static func _glass(radius := 26, border := LINE, fill := GLASS, width := 2) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
 	box.set_corner_radius_all(radius)
@@ -223,10 +231,13 @@ func _offer(words: String, then: Signal) -> void:
 ## "What shall we cook?" over the quiet kitchen. Every dish is somebody's order on a slip of paper.
 func ask(recipes: Array, orders: Dictionary) -> void:
 	_close_sheet()
+	visible = true
 	_note.visible = false
 	_boil.visible = false
 	_book_button.visible = true
 	_play_button.visible = true
+	_night_button.visible = true
+	_night_words.text = "%s · %s" % [Story.THOMAS.title, Story.THOMAS.guest]
 	_count.visible = false
 	if _tray:
 		_tray.queue_free()
@@ -338,6 +349,7 @@ func _hide_choice() -> void:
 	_title.visible = false
 	_rank.visible = false
 	_play_button.visible = false
+	_night_button.visible = false
 	if _menu:
 		_menu.queue_free()
 		_menu = null
@@ -385,7 +397,36 @@ func free_board(kind: String, pieces: int, thinnest: float) -> void:
 	_arrange()
 
 
-func start(recipe: Dictionary, guest: Dictionary) -> void:
+## The door to the story: a lit window with rain on it.
+func _make_night_button() -> void:
+	_night_button.focus_mode = Control.FOCUS_NONE
+	_night_button.custom_minimum_size = Vector2(430, 108)
+	for state in ["normal", "hover", "pressed"]:
+		var box := _glass(28, GOLD, Color(0.05, 0.07, 0.13, 0.92) if state != "pressed" else Color("5a3410"), 3)
+		box.shadow_color = Color(1.0, 0.62, 0.14, 0.42)
+		box.shadow_size = 16
+		box.shadow_offset = Vector2.ZERO
+		_night_button.add_theme_stylebox_override(state, box)
+	_night_button.add_child(_mark(Marks.MOON, Rect2(22, 26, 56, 56)))
+	var head := _label("Полуночная кухня", 32, CREAM)
+	head.position = Vector2(94, 12)
+	_night_button.add_child(head)
+	_night_words = _label("", 24, GOLD)
+	_night_words.position = Vector2(94, 56)
+	_night_button.add_child(_night_words)
+	_area.add_child(_night_button)
+	_night_button.pressed.connect(func() -> void:
+		sound.play(Sound.TAP, -6.0)
+		night.emit())
+
+
+## The scene is somewhere else.
+func leave() -> void:
+	_hide_choice()
+	visible = false
+
+
+func start(recipe: Dictionary, guest: Dictionary, portions := 1) -> void:
 	var order: Array = recipe.order
 	_hide_choice()
 	for child in _note.get_children():
@@ -394,7 +435,9 @@ func start(recipe: Dictionary, guest: Dictionary) -> void:
 	var paper := Panel.new()
 	var look := _glass(6, Color(0.55, 0.38, 0.2, 0.35), PAPER, 1)
 	paper.add_theme_stylebox_override("panel", look)
-	paper.size = Vector2(330, 178 + 42 * (order.size() + 2))
+	var serving := ["Подать"] if portions == 1 else ["Первая тарелка", "Вторая тарелка"]
+	_plates = serving.size()
+	paper.size = Vector2(330, 178 + 42 * (order.size() + 1 + _plates))
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.rotation_degrees = -1.6
 	_note.scale = Vector2.ONE * 0.84
@@ -403,7 +446,7 @@ func start(recipe: Dictionary, guest: Dictionary) -> void:
 	title.position = Vector2(26, 14)
 	paper.add_child(title)
 	var y := 76
-	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + [recipe.task, "Подать"]:
+	for words in order.map(func(kind: String) -> String: return NAMES[kind]) + [recipe.task] + serving:
 		var row := Marks.new()
 		row.kind = Marks.BOX
 		row.position = Vector2(26, y)
@@ -414,7 +457,7 @@ func start(recipe: Dictionary, guest: Dictionary) -> void:
 		paper.add_child(label)
 		_rows.append(row)
 		y += 42
-	for line in [[guest.guest + ":", FAINT], ["«%s»" % Guests.WISHES[guest.wish].slip, RED]]:
+	for line in [[guest.guest + ":", FAINT], ["«%s»" % guest.get("slip", Guests.WISHES[guest.wish].slip), RED]]:
 		var words := _label(line[0], 26, line[1])
 		words.position = Vector2(26, y + 8)
 		paper.add_child(words)
@@ -501,7 +544,7 @@ func _make_boil() -> void:
 
 
 func show_cooking(recipe: Dictionary, fire: float) -> void:
-	_tick(_rows.size() - 2)
+	_tick(_rows.size() - 1 - _plates)
 	_boil.visible = recipe.heat
 	_slider.value = fire
 	_scale.over = recipe.over
@@ -527,8 +570,8 @@ func show_pot(pieces: Array, foam: float) -> void:
 
 # --- Serving ------------------------------------------------------------------------------------
 
-func show_serving(recipe: Dictionary) -> void:
-	_tick(_rows.size() - 1)
+func show_serving(recipe: Dictionary, ready := 0) -> void:
+	_tick(_rows.size() - _plates + ready)
 	_boil.visible = false
 	_offer("", Signal())
 	say(TOPPINGS[recipe.garnish[0]] if recipe.garnish[0] != "dill" else "Коснись тарелки — посыпь укропом")

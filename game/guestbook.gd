@@ -21,6 +21,15 @@ static func open(ui: CanvasLayer) -> void:
 	ui._text_on(sheet, "Кто сегодня придёт?", 46, ui.CREAM, Rect2(corner + Vector2(8, 0), Vector2(900, 60)))
 	ui._text_on(sheet, "Гости помнят прошлый раз. Блокнот помогает и тебе.", 26, TAN, Rect2(corner + Vector2(10, 62), Vector2(1000, 40)))
 	ui._button_on(sheet, "Назад", Rect2(full.x - corner.x - 220, corner.y, 220, 96), true, ui._close_sheet)
+	var feast := Progress.feast()
+	var table: Button = ui._button_on(sheet, "", Rect2(full.x - corner.x - 700, corner.y, 456, 96), feast.open and not feast.seen, func() -> void:
+		ui._close_sheet()
+		ui.night.emit("feast"))
+	table.name = "feast"
+	table.disabled = not feast.open
+	table.add_child(ui._mark(Marks.CROWN if feast.open else Marks.LOCK, Rect2(20, 24, 48, 48)))
+	ui._text_on(table, "Праздничный ужин", 28, ui.CREAM if feast.open else PALE, Rect2(84, 12, 360, 40))
+	ui._text_on(table, feast.why if feast.why else "ещё раз" if feast.seen else "сегодня готовят для тебя", 22, ui.GOLD, Rect2(84, 50, 364, 34)).max_lines_visible = 1
 	var row: HBoxContainer = ui._row_on(sheet, Rect2(corner.x, 136, full.x - corner.x * 2, full.y - 150))
 	var grid := GridContainer.new()
 	grid.columns = 4

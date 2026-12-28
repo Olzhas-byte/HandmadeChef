@@ -4,6 +4,7 @@ extends Node
 
 signal over
 
+const Feast := preload("res://game/feast.gd")
 const Counter := preload("res://game/counter.gd")
 const Talk := preload("res://game/talk.gd")
 const Story := preload("res://game/story.gd")
@@ -20,6 +21,7 @@ var cooking: Node3D
 var kitchen: Node3D
 var counter := Counter.new()
 var talk := Talk.new()
+var feast := Feast.new()
 var running := false
 ## Where the night is now: "", "hello", "cook", "serve", "eat", "sleep", "bye", "plates".
 var scene := ""
@@ -33,6 +35,8 @@ func _ready() -> void:
 	counter.tapped.connect(func() -> void: cooking.sound.play(Sound.THUD, -16.0))
 	talk.sound = cooking.sound
 	add_child(talk)
+	feast.night = self
+	add_child(feast)
 
 
 ## `who`: a guest from the notebook, who comes with whatever is next in the story; or "again" and a night that has been already.
@@ -41,6 +45,13 @@ func begin(who: String) -> void:
 		return
 	running = true
 	cooking.leave_kitchen()
+	if who == "feast":
+		await feast.play()
+		scene = ""
+		running = false
+		await talk.light()
+		over.emit()
+		return
 	var id := who.trim_prefix("again ")
 	if id == who:
 		var coming := Progress.next(who)

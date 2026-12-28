@@ -20,6 +20,8 @@ xargs -P 4 -I{} bash -c 'part {}' <<'END'
 test.gd kitchen
 test.gd board
 test.gd walk
+test.gd learn
+test.gd feast
 test.gd thomas
 test.gd emma
 test.gd mei leo

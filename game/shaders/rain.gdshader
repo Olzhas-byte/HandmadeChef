@@ -9,6 +9,8 @@ uniform vec3 passer = vec3(0.0);
 uniform float hat = 0.0;
 // A spoon that somebody has drawn on the wet glass with a finger, 0 to 1: how much of it.
 uniform float drawn = 0.0;
+// 1: snow falls instead of rain, and only a few melted drops are left on the glass.
+uniform float snow = 0.0;
 
 vec3 hash3(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -47,6 +49,24 @@ vec3 running(vec2 p, float size, out float trail) {
 	return vec3(q / r, 1.0) * head + vec3(b / 0.10, 1.0) * bead;
 }
 
+// Soft flakes that sway on their way down, the near ones bigger and faster.
+float flakes(vec2 p) {
+	float all = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float size = mix(22.0, 7.0, float(i) / 3.0);
+		float speed = mix(0.05, 0.13, float(i) / 3.0);
+		vec2 q = p * size;
+		q.y += TIME * speed * size;
+		q.x += float(i) * 3.7;
+		vec2 cell = floor(q);
+		vec3 n = hash3(cell + size);
+		vec2 at = fract(q) - 0.5 - (n.xy - 0.5) * 0.55 - vec2(0.16 * sin(TIME * (0.6 + n.z) + n.x * 20.0), 0.0);
+		float r = mix(0.05, 0.13, n.z);
+		all += smoothstep(r, r * 0.35, length(at)) * step(0.42, n.x) * mix(0.55, 0.95, float(i) / 3.0);
+	}
+	return clamp(all, 0.0, 1.0);
+}
+
 float shade_of(vec2 uv) {
 	vec2 q = vec2((uv.x - passer.x) * aspect, uv.y - 0.40 + passer.y);
 	// Head, shoulders and a long coat.
@@ -76,9 +96,17 @@ void fragment() {
 	vec3 drop = sitting(p, 26.0) + sitting(p + 3.7, 48.0) * 0.8;
 	vec3 big = running(p, 11.0, a) + running(p + 0.37, 19.0, b);
 	drop = mix(drop * (1.0 - max(a, b)), big, clamp(big.z, 0.0, 1.0));
+	drop *= 1.0 - snow * 0.9;
+	a *= 1.0 - snow;
+	b *= 1.0 - snow;
 	float wet = clamp(drop.z, 0.0, 1.0);
 	vec2 look = UV + vec2(-drop.x / aspect, drop.y) * 0.13 * wet;
 	vec3 colour = texture(picture, clamp(look, 0.0, 1.0)).rgb;
+	if (snow > 0.0) {
+		// The air itself is lighter, and it lies on the ledge of the window.
+		colour = mix(colour, vec3(0.20, 0.25, 0.38), 0.16 * snow);
+		colour = mix(colour, vec3(0.62, 0.70, 0.88), flakes(p) * snow * 0.85);
+	}
 	float shade = shade_of(look);
 	// The neon over the door catches the edge of whoever stands there.
 	colour = colour * (1.0 - 0.92 * shade) + vec3(0.95, 0.42, 0.24) * pow(4.0 * shade * (1.0 - shade), 2.0) * 0.30;

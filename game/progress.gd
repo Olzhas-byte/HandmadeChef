@@ -21,7 +21,7 @@ const GIFTS := {
 	7: [["pan1", "Чугунная сковорода", "почти не пригорает"]],
 	8: [["basket", "Отборные продукты", "лучшее, что есть на рынке"]],
 	9: [["knife2", "Японский нож", "ломтики почти прозрачные, помидор не мнётся"]],
-	10: [["hat", "Колпак легенды", "весь квартал знает, где поесть ночью"]],
+	10: [["hat", "Колпак легенды", "весь квартал знает, где поесть ночью"], ["borscht", "Праздничный ужин", "когда соберутся все восемь гостей"]],
 }
 const KNIVES := ["простой", "поварской", "японский"]
 const FRESH := ["Обычные", "Фермерские", "Отборные"]
@@ -201,6 +201,16 @@ static func next(guest: String) -> Dictionary:
 	if chapter.has("final") and not known.found:
 		return {"kind": "casual", "why": "найди любимый вкус"}
 	return {"kind": "chapter", "why": ""}
+
+
+## The evening when the guests cook for the cook: {open, seen, why}. Whoever has not been at the counter yet is waited for.
+static func feast() -> Dictionary:
+	var strangers := Regulars.ALL.keys().filter(func(who: String) -> bool: return told_of(who)[0] == 0)
+	var why := "с 10 уровня" if level() < 10 else ""
+	if why == "" and strangers.size():
+		var names := strangers.map(func(who: String) -> String: return Regulars.ALL[who].name)
+		why = "ещё не заходили: " + ", ".join(names.slice(0, 2)) + (" и ещё %d" % (names.size() - 2) if names.size() > 2 else "")
+	return {"open": why == "", "seen": Story.memory().get("feast", false), "why": why}
 
 
 ## How much of a story is behind: [chapters and nights, all of them].

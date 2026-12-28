@@ -9,6 +9,7 @@ signal tapped
 const Shapes := preload("res://game/shapes.gd")
 const Looks := preload("res://game/looks.gd")
 const Wear := preload("res://game/wear.gd")
+const Hands := preload("res://game/hands.gd")
 const Wood := preload("res://game/shaders/wood.gdshader")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
@@ -20,11 +21,14 @@ const VIEWS := {
 	"first": [Vector3(-1.70, 3.10, 3.05), Vector3(-1.70, 0.15, 0.55), 40.0],
 	"second": [Vector3(2.10, 2.55, 3.55), Vector3(2.10, 0.35, 0.40), 42.0],
 	"behind": [Vector3(-0.55, 2.75, 2.13), Vector3(-0.55, 0.0, -0.27), 34.0],
+	# The cook sits here too, and there are three of them on the other side.
+	"feast": [Vector3(0.0, 3.60, 6.80), Vector3(0.0, 0.95, -0.9), 47.0],
+	"bowl": [Vector3(0.0, 2.95, 4.35), Vector3(0.0, 0.20, 1.35), 40.0],
 	"street": [Vector3(4.40, 2.95, 1.90), Vector3(7.40, 2.30, -13.7), 25.0],
 	"outside": [Vector3(4.60, 3.30, 1.60), Vector3(5.60, 1.90, -13.7), 27.0],
 	"window": [Vector3(2.35, 2.85, 1.90), Vector3(5.60, 1.90, -13.7), 25.0],
 }
-const PLACES := [Vector3(-1.70, 0, 0.75), Vector3(2.10, 0, 0.75)]
+const PLACES := [Vector3(-1.70, 0, 0.75), Vector3(2.10, 0, 0.75), Vector3(0.0, 0, 1.30)]
 ## Where the middle of the guest's body is on the seat, and how much higher it is when the guest stands.
 const SEAT := Vector3(-1.70, 0, -5.05)
 const STANDING := 1.5
@@ -123,9 +127,22 @@ var _pace := 0.0
 var _steam: Array[ShaderMaterial] = []
 var _tween: Tween
 var _time := 0.0
+## Only a guest and a chair, without the room: one of many at the feast.
+var bare := false
+var company: Array[Node3D] = []
+## The cook's own right hand with a spoon.
+var _mine: Node3D
+var _my_sleeve: Node3D
+var _napkin: Node3D
+var _tumbler: Array[Node3D] = []
+var _outside := Vector2(OUTSIDE, 0)
 
 
 func _ready() -> void:
+	if bare:
+		_chair = _put(_stool(Shapes.shaded(Wood, {"light_tone": Color("6b3d20"), "dark_tone": Color("351b0c"), "gloss": 0.3})), CHAIR_IN[0])
+		add_child(_fork)
+		return
 	_room()
 	_things()
 	for spot in PATH:
@@ -175,15 +192,10 @@ func _room() -> void:
 	# The stool beside him: nobody sits there.
 	var dark := Shapes.shaded(Wood, {"light_tone": Color("6b3d20"), "dark_tone": Color("351b0c"), "gloss": 0.3})
 	for x: float in [5.2, 9.0, -8.2, 0.0]:
-		var rail: Array[Vector3] = [Vector3(-1.25, 1.35, 0.45), Vector3(-0.95, 1.55, 0.05), Vector3(0, 1.62, -0.18), Vector3(0.95, 1.55, 0.05), Vector3(1.25, 1.35, 0.45)]
-		var stool := _put(Shapes.rope(rail, 0.17, dark), Vector3(x, 0, -4.8))
+		var stool := _put(_stool(dark), Vector3(x, 0, -4.8))
 		_chairs.append(stool)
 		if x == 0.0:
 			_chair = stool
-		var low: Array[Vector3] = [Vector3(-1.1, 0.72, 0.30), Vector3(0, 0.86, -0.12), Vector3(1.1, 0.72, 0.30)]
-		stool.add_child(Shapes.rope(low, 0.09, dark))
-		for side: float in [-1.0, 1.0]:
-			stool.add_child(Shapes.limb(Vector3(side * 1.12, 1.42, 0.30), Vector3(side * 1.0, -2.0, 0.5), 0.10, dark))
 	# A warm lamp over the counter and the neon of the sign on the wet glass.
 	var lamp := SpotLight3D.new()
 	lamp.light_color = Color("ffd6ae")
@@ -191,7 +203,8 @@ func _room() -> void:
 	lamp.spot_range = 15.0
 	lamp.spot_angle = 46.0
 	lamp.spot_angle_attenuation = 1.3
-	lamp.light_specular = 0.7
+	# More, and the inside of an empty bowl would shine like a lamp itself.
+	lamp.light_specular = 0.12
 	add_child(lamp)
 	lamp.position = Vector3(0.4, 7.6, 0.2)
 	lamp.rotation_degrees = Vector3(-90, 0, 0)
@@ -207,6 +220,16 @@ func _room() -> void:
 	_put(street, Vector3(-5.6, 4.6, -6.6))
 
 
+func _stool(dark: Material) -> Node3D:
+	var rail: Array[Vector3] = [Vector3(-1.25, 1.35, 0.45), Vector3(-0.95, 1.55, 0.05), Vector3(0, 1.62, -0.18), Vector3(0.95, 1.55, 0.05), Vector3(1.25, 1.35, 0.45)]
+	var stool := Shapes.rope(rail, 0.17, dark)
+	var low: Array[Vector3] = [Vector3(-1.1, 0.72, 0.30), Vector3(0, 0.86, -0.12), Vector3(1.1, 0.72, 0.30)]
+	stool.add_child(Shapes.rope(low, 0.09, dark))
+	for side: float in [-1.0, 1.0]:
+		stool.add_child(Shapes.limb(Vector3(side * 1.12, 1.42, 0.30), Vector3(side * 1.0, -2.0, 0.5), 0.10, dark))
+	return stool
+
+
 func _things() -> void:
 	for i in 2:
 		var at: Vector3 = PLACES[i]
@@ -214,6 +237,8 @@ func _things() -> void:
 		var napkin := _put(Shapes.stack([[0.36, 1.05, 0.05, 0.0], [0.37, 1.06, 0.05, 0.03], [0.36, 1.05, 0.05, 0.045]], linen), at + Vector3(1.62 if i == 1 else -1.62, 0, 0.28), Vector3(0, -3, 0))
 		if i == 1:
 			_second.append(napkin)
+		else:
+			_napkin = napkin
 	# Forks lie as the cook has laid them. The second one stays where it is.
 	_put(_fork, PLACES[0] + Vector3(-1.62, 0.13, -0.05), Vector3(0, 177, 0))
 	_second.append(_put(Looks.fork(), PLACES[1] + Vector3(1.62, 0.13, -0.05), Vector3(0, 177, 0)))
@@ -224,13 +249,13 @@ func _things() -> void:
 	clear.rim_enabled = true
 	clear.rim = 0.7
 	for at: Vector3 in [Vector3(-4.95, 0, -1.30)]:
-		_put(Shapes.blob(Vector2(1.5, 1.4), 0.6, 0.3), at + Vector3(0.04, 0.006, 0.04))
+		_tumbler.append(_put(Shapes.blob(Vector2(1.5, 1.4), 0.6, 0.3), at + Vector3(0.04, 0.006, 0.04)))
 		var side: Array[Vector2] = [Vector2(0, 0.02), Vector2(0.36, 0.02), Vector2(0.42, 0.08), Vector2(0.47, 1.25), Vector2(0.485, 1.27), Vector2(0.47, 1.29), Vector2(0.44, 1.25), Vector2(0.39, 0.12), Vector2(0, 0.10)]
-		_put(Shapes.lathe(Shapes.smooth(side), clear, 48), at)
+		_tumbler.append(_put(Shapes.lathe(Shapes.smooth(side), clear, 48), at))
 		var water: Array[Vector2] = [Vector2(0.43, 0.88), Vector2(0.2, 0.88), Vector2(0, 0.88)]
 		var surface := Shapes.paint(Color(0.75, 0.86, 1.0, 0.35), 0.02)
 		surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_put(Shapes.lathe(PackedVector2Array(water), surface, 40), at)
+		_tumbler.append(_put(Shapes.lathe(PackedVector2Array(water), surface, 40), at))
 	var tin := Shapes.shaded(Steel, {"tone": Color("cfc8c1"), "rough": 0.2, "brushing": 0.2})
 	add_child(_salt)
 	for i in 2:
@@ -265,7 +290,9 @@ func invite(name: String, leaves_ := true) -> void:
 	_fork = Looks.tool(_look.tool)
 	_fork.transform = _fork_home
 	laid.add_child(_fork)
-	_glass.material_override.set_shader_parameter("picture", _look.street)
+	_fork.visible = not bare
+	if not bare:
+		_glass.material_override.set_shader_parameter("picture", _look.street)
 	for thing in _second:
 		thing.visible = _look.places > 1
 	belongings = Looks.belongings(who)
@@ -408,7 +435,8 @@ static func _outermost(mesh: Mesh) -> Array[Vector3]:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	# An empty chair has nobody to move.
+	if _trunk == null or not is_visible_in_tree():
 		return
 	_time += delta * lerpf(1.0, 0.55, _asleep)
 	_place(delta)
@@ -465,6 +493,120 @@ func _reach(side: float, goal: Vector3, hang: float, swing: float) -> Vector3:
 func _grip() -> Transform3D:
 	var seat := Transform3D(Basis(Vector3.UP, PI), SEAT + Vector3(0, 0, -BODY.z).rotated(Vector3.UP, PI))
 	return seat * Transform3D(Basis(Vector3.UP, _look.grip_turn), _look.grip)
+
+
+# --- The feast ----------------------------------------------------------------------------------
+
+## The counter is laid for the cook: no single guest, no fork and napkins, snow behind the glass. And back again.
+func lay_feast(on: bool) -> void:
+	_window.set_shader_parameter("snow", 1.0 if on else 0.0)
+	for thing: Node3D in [_napkin, _fork] + _chairs + _tumbler:
+		thing.visible = not on
+	for thing in _second:
+		thing.visible = not on and _look.places > 1
+	_salt.position = Vector3(2.7, 0, 1.75) if on else _look.salt
+	if on:
+		guest.visible = false
+		belongings.visible = false
+	else:
+		seat([])
+		if _mine:
+			_mine.queue_free()
+			_my_sleeve.queue_free()
+			_mine = null
+
+
+## Who sits opposite the cook, from the left to the right. An empty name is an empty chair.
+func seat(names: Array) -> void:
+	for one in company:
+		one.queue_free()
+	company.clear()
+	for i in names.size():
+		var other: Node3D = get_script().new()
+		other.bare = true
+		other.position = Vector3((i - (names.size() - 1) / 2.0) * 6.6 - SEAT.x, 0, 0)
+		add_child(other)
+		company.append(other)
+		if names[i] != "":
+			other.invite(names[i])
+			other._time = i * 1.7
+			other.sit()
+			other.belongings.visible = false
+
+
+## The one who speaks leans over a little and lifts a hand from the wood.
+func speak(name: String) -> void:
+	for one in company:
+		if one.who != name:
+			continue
+		one._say_with_hand()
+
+
+func _say_with_hand() -> void:
+	create_tween().tween_method(func(t: float) -> void:
+		_lean = 0.09 * sin(t * PI)
+		_left_goal = LEFT_REST + Vector3(0.35, 0.55, -0.25) * sin(t * PI), 0.0, 1.0, 1.7)
+
+
+## The cook's spoon goes into the bowl and comes back full: `share` of the plate has been eaten then.
+func taste(share: float, many: int) -> void:
+	var plate := plates[0]
+	if _mine == null:
+		_take_spoon()
+	_mine.visible = true
+	var food: Array = plate.get_meta("pieces", []).filter(func(node: Variant) -> bool: return is_instance_valid(node) and node.get_parent() == plate)
+	food.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _middle(a).y - 0.4 * _middle(a).length() > _middle(b).y - 0.4 * _middle(b).length())
+	var taken := food.slice(0, many)
+	var spot := Vector3(0.1, 0.3, 0.1)
+	if taken.size():
+		spot = _middle(taken[0])
+	spot = Vector3(0, minf(spot.y, 0.42), 0) + Vector3(spot.x, 0, spot.z).limit_length(0.45)
+	var turn := Basis.from_euler(Vector3(-0.42, 0.30, 0))
+	var over := plate.position + spot - turn * SPOON
+	var out := Vector3(3.4, -0.4, 8.2)
+	var mouth := Vector3(0.75, 2.15, 6.9)
+	_mine.transform = Transform3D(turn, out)
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(_hold_spoon.bind(turn, turn, out, over + Vector3(0, 0.75, 0.35)), 0.0, 1.0, 0.60)
+	tween.tween_method(_hold_spoon.bind(turn, turn, over + Vector3(0, 0.75, 0.35), over + Vector3(0, 0.06, 0)), 0.0, 1.0, 0.32)
+	tween.tween_callback(func() -> void:
+		for i in taken.size():
+			taken[i].reparent(_mine, true)
+			create_tween().tween_property(taken[i], "position", SPOON + Vector3(0.05 * (i % 2) - 0.02, 0.10 + 0.05 * i, 0.10 * (i % 3) - 0.08) + _off(taken[i]), 0.25)
+		_emptier(plate, share)
+		bitten.emit())
+	tween.tween_interval(0.28)
+	var level := Basis.from_euler(Vector3(0.05, 0.35, 0))
+	tween.tween_method(_hold_spoon.bind(turn, level, over + Vector3(0, 0.06, 0), over + Vector3(0.1, 1.0, 0.6)), 0.0, 1.0, 0.45)
+	tween.tween_method(_hold_spoon.bind(level, level, over + Vector3(0.1, 1.0, 0.6), mouth), 0.0, 1.0, 0.65)
+	await tween.finished
+	for node: Node3D in taken:
+		node.queue_free()
+	_mine.visible = false
+	_my_sleeve.visible = false
+
+
+func _hold_spoon(t: float, a: Basis, b: Basis, from: Vector3, to: Vector3) -> void:
+	_mine.transform = Transform3D(Basis(a.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), t)), from.lerp(to, t))
+	var wrist := _mine.transform * FORK_ARM
+	var elbow := Vector3(3.3, 1.0, 7.0)
+	_my_sleeve.visible = true
+	_my_sleeve.transform = Transform3D(Basis.looking_at(wrist - elbow), wrist)
+
+
+func _take_spoon() -> void:
+	_mine = Node3D.new()
+	add_child(_mine)
+	var hand := MeshInstance3D.new()
+	hand.mesh = preload("res://game/models/leo_right_hand.res")
+	hand.set_surface_override_material(0, Shapes.shaded(preload("res://game/shaders/skin.gdshader")))
+	_mine.add_child(hand)
+	var spoon := Looks.tool("spoon")
+	spoon.position = Vector3(-0.02, 0.0, 0.05)
+	spoon.rotation_degrees = Vector3(-6, 0, 0)
+	_mine.add_child(spoon)
+	_my_sleeve = Hands.sleeve(Shapes.shaded(Cloth), Shapes.shaded(Cloth, {"tone": Color("a59c9c")}))
+	add_child(_my_sleeve)
 
 
 # --- What happens -------------------------------------------------------------------------------
@@ -664,18 +806,19 @@ func drum() -> void:
 
 
 ## Somebody stops outside, under the neon, and looks in.
-func stand_outside() -> void:
+func stand_outside(place := Vector2(OUTSIDE, 0)) -> void:
+	_outside = place
 	_window.set_shader_parameter("hat", 0.0)
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
-		_window.set_shader_parameter("passer", Vector3(lerpf(1.05, OUTSIDE, t), 0.012 * absf(sin(t * 9.0)) * (1.0 - t), 1.0)), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_window.set_shader_parameter("passer", Vector3(lerpf(1.05, place.x, t), place.y + 0.012 * absf(sin(t * 9.0)) * (1.0 - t), 1.0)), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await tween.finished
 
 
 func nod() -> void:
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
-		_window.set_shader_parameter("passer", Vector3(OUTSIDE, -0.020 * maxf(sin(t * TAU), 0.0), 1.0)), 0.0, 1.0, 1.0)
+		_window.set_shader_parameter("passer", Vector3(_outside.x, _outside.y - 0.020 * maxf(sin(t * TAU), 0.0), 1.0)), 0.0, 1.0, 1.0)
 
 
 ## He goes away and leaves something that he has drawn on the glass with a finger.
@@ -712,7 +855,7 @@ func serve(plate: Node3D, place: int, from_above := true) -> void:
 	plate.position = PLACES[place]
 	plate.rotation.y = 0.25 * place
 	var quad := QuadMesh.new()
-	quad.size = Vector2(1.7, 2.5)
+	quad.size = Vector2(1.7, 2.5) if place < 2 else Vector2(1.4, 1.5)
 	for i in 2:
 		var puff := MeshInstance3D.new()
 		puff.mesh = quad
@@ -1090,6 +1233,14 @@ func _emptier(plate: Node3D, share: float) -> void:
 	broth.position.y = level
 	broth.scale = Vector3(narrow, 1, narrow)
 	broth.visible = share < 1.0
+	if share >= 1.0:
+		# A red trace is left at the very bottom.
+		for spot in [[Vector2(0.95, 0.40), Vector3(0.03, 0.118, 0.05), 24.0, 0.40], [Vector2(0.60, 0.42), Vector3(-0.06, 0.119, -0.02), -38.0, 0.36], [Vector2(0.30, 0.12), Vector3(0.24, 0.13, 0.24), 40.0, 0.45]]:
+			var film := Shapes.blob(spot[0], 1.0, 0.25)
+			film.material_override.set_shader_parameter("tone", Color(0.62, 0.10, 0.03, spot[3]))
+			film.position = spot[1]
+			film.rotation_degrees.y = spot[2]
+			plate.add_child(film)
 	for node: Variant in plate.get_meta("pieces", []) + plate.get_meta("cream", []):
 		if not is_instance_valid(node) or node.get_parent() != plate:
 			continue

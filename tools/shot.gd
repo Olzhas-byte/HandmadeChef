@@ -41,6 +41,12 @@ func _initialize() -> void:
 		await _night(kitchen.night)
 	if args.size() > 1 and args[1] == "level":
 		await _levels()
+	if args.size() > 1 and args[1] == "lessons":
+		await _lessons(args[2] if args.size() > 2 else "salad")
+	if args.size() > 1 and args[1] == "feast":
+		if args.size() > 2:
+			only = args[2].split(",")
+		await _feast(kitchen.night)
 	if args.size() > 1 and args[1] == "guests":
 		await _guests()
 	if args.size() > 1 and args[1] == "spices":
@@ -115,6 +121,150 @@ func _levels() -> void:
 		cooking.Book.add(null, 3, "Салат")
 	ui._tell_level()
 	await save("_l5_level")
+
+
+## What a beginner is shown: every lesson once, on this dish. The pretend finger does what the drawn one shows.
+func _lessons(dish: String) -> void:
+	var ui: CanvasLayer = cooking.ui
+	var lessons: Control = cooking.lessons
+	Progress.pretend = 0
+	lessons.load_learned()
+	if dish != "salad":
+		Progress.pretend = 6
+		lessons.drill = true
+	cooking.restart()
+	await pause(1.4)
+	await save("_t_1_order")
+	cooking.start(dish)
+	await pause(1.9)
+	await save("_t_2_cut")
+	for i in cooking.recipe.order.size():
+		for k in 4:
+			var ends: Vector2 = cooking._reach(cooking.held)
+			var x: float = ends.y - (ends.y - ends.x) * 0.2
+			await swipe(Vector3(x, 0.52, 1.2), Vector3(x, 0.52, -0.4))
+			if i == 0 and k == 0:
+				await pause(1.6)
+				await save("_t_3_more")
+		await pause(1.7)
+		if i < 2:
+			await save("_t_4_after_%d" % i)
+		cooking.send_to_pot()
+		await pause(4.6)
+	if cooking.recipe.eggs:
+		await save("_t_5_egg")
+		cooking._break_egg(cooking.camera.unproject_position(Vector3(0.9, 0.3, -1.9)))
+	await pause(0.9)
+	await save("_t_5_stove")
+	if cooking.recipe.heat:
+		await pause(7.0)
+		await save("_t_6_scale")
+		if cooking.recipe.foam:
+			cooking.foam = 0.7
+			await pause(1.0)
+			await save("_t_6_foam")
+			lessons.learn("foam")
+		for one in cooking.in_pot + cooking.eggs:
+			one.done = 1.0
+		lessons.learn("scale")
+		await pause(0.8)
+		await save("_t_7_done")
+	else:
+		lessons.learn("stir")
+		await pause(0.8)
+		await save("_t_7_done")
+	cooking.serve()
+	await pause(3.0)
+	await save("_t_8_garnish")
+	cooking._garnish(cooking.camera.unproject_position(cooking.bowl.position + Vector3(0, 0.5, 0)))
+	await pause(1.2)
+	await save("_t_9_shelf")
+	lessons.learn("shelf")
+	await pause(0.8)
+	await save("_t_9_give")
+	cooking.Book.add(null, 3, "Салат")
+	Progress.told()
+	cooking.restart()
+	await pause(1.4)
+	await save("_t_a_stars")
+	Progress.pretend = 4
+	lessons.drill = true
+	lessons.learn("stars")
+	cooking.restart()
+	await pause(1.4)
+	await save("_t_b_night")
+	ui._night_button.pressed.emit()
+	await pause(0.8)
+	await save("_t_c_notebook")
+	load("res://game/guestbook.gd").page(ui, "emma")
+	await pause(0.8)
+	await save("_t_d_page")
+	ui._close_sheet()
+	lessons.learn("night")
+	cooking.Story.remember({"seen": ["emma"]})
+	cooking.restart()
+	await pause(1.4)
+	await save("_t_e_book")
+
+
+## The guests cook for the cook. Third argument: which pictures, like "cut,round".
+func _feast(night: Node) -> void:
+	var talk: Node = night.talk
+	var all := {}
+	for who: String in cooking.Regulars.ALL:
+		all[who] = {"chapter": 3, "found": true, "visits": 5}
+	cooking.Story.remember({"seen": cooking.Story.NIGHTS.map(func(one: Dictionary) -> String: return one.id), "guests": all, "sat": true, "let_sleep": true})
+	for i in 36:
+		cooking.Book.add(null, 3, "Салат")
+	cooking.restart()
+	await pause(1.0)
+	cooking.ui._night_button.pressed.emit()
+	await pause(0.2)
+	await save("_f_0_notebook")
+	cooking.ui.find_child("feast", true, false).pressed.emit()
+	var cut := -1
+	var spoon := 0
+	var last := ""
+	var words := ""
+	for i in 90000:
+		await process_frame
+		if night.scene != last:
+			last = night.scene
+			print(last)
+			await pause(0.6)
+		if night.scene == "cook" and cooking.phase == cooking.Phase.CUT and cut < cooking.step and cooking.cuts >= (cooking.step + 1) * 4:
+			cut = cooking.step
+			await pause(0.25)
+			await save("_f_1_cut_%d" % cut)
+		if talk.waiting:
+			if talk.answers.size():
+				if night.scene == "eat" and only_wants("spoon"):
+					var button: Button = talk.answers[0]
+					button.pressed.emit()
+					spoon += 1
+					for k in 4:
+						await pause(0.52)
+						await save("_f_3_spoon_%d_%d" % [spoon, k])
+					continue
+				await save("_f_%s_choice" % last)
+				talk.answers[0].pressed.emit()
+				continue
+			talk._tapped()
+			if talk._words.text != words:
+				words = talk._words.text
+				await pause(0.5)
+				await save("_f_2_%s_%s" % [last, words.left(14).replace(" ", "-").replace("«", "").replace("?", "").replace("…", "")])
+			talk._tapped()
+		# The photo is taken from a frame that has to be drawn.
+		RenderingServer.render_loop_enabled = last == "bye" and not talk.waiting and i % 20 == 0
+		if last == "bye" and cooking.phase == cooking.Phase.LOOK:
+			break
+	await pause(1.0)
+	await save("_f_9_menu")
+
+
+func only_wants(part: String) -> bool:
+	return only.is_empty() or Array(only).any(func(word: String) -> bool: return word.begins_with(part))
 
 
 ## The notebook, a page of it and the store room, half way through the game.

@@ -25,6 +25,8 @@ const Story := preload("res://game/story.gd")
 const Progress := preload("res://game/progress.gd")
 const Regulars := preload("res://game/regulars.gd")
 const Shelf := preload("res://game/shelf.gd")
+const Moves := preload("res://game/moves.gd")
+const Lessons := preload("res://game/lessons.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE, AWAY }
 
@@ -52,9 +54,15 @@ const VIEWS := {
 	"pot": [Vector3(0.75, 3.95, 0.55), Vector3(0.75, 1.0, -1.85), 42.0],
 	"pan": [Vector3(0.80, 3.55, 0.35), Vector3(0.80, 0.42, -1.90), 41.0],
 	"bowl": [Vector3(0.45, 3.0, 2.75), Vector3(0.45, 0.35, 0.50), 40.0],
+	# From beside, where the cook never stands: somebody else is at work.
+	"watch": [Vector3(2.75, 3.55, 3.30), Vector3(0.05, 0.42, 0.12), 41.0],
 }
 ## How far in front of the hand the finger holds the blade: near its tip, so that the hand hides less.
 const REACH := 1.38
+## The height over the board at which strokes are kept.
+## How hard the phone is rocked, as a share of the earth's pull, before the soup notices.
+const ROCK_FROM := 0.12
+const HAND_OVER := BOARD_TOP + 0.3
 const POT_SIZE := 0.66
 const BOWL_SIZE := 0.46
 const MOST_PIECES := 70
@@ -77,6 +85,7 @@ var cuts := 0
 var camera := Camera3D.new()
 var hands := Hands.new()
 var ui: Interface
+var lessons: Lessons
 var sound := Sound.new()
 var _orders := {}
 var world := Node3D.new()
@@ -93,9 +102,12 @@ var heat := 0.0
 var foam := 0.0
 var spills := 0
 var stirred := 0.0
+## What the sensor feels while the phone is held still.
+var _pull := Vector3.ZERO
 var spoon: AnimatableBody3D
 
 var _guide: Ribbon
+var _guide_line := PackedVector3Array()
 var _trace: Ribbon
 var _greens: Node3D
 var _steam: Array[ShaderMaterial] = []
@@ -138,6 +150,14 @@ var _pressed := Vector2.ZERO
 var _tapped := false
 var _flour: MeshInstance3D
 var _waited := 0.0
+## The strokes of the finger over the vegetable that is being cut, see moves.gd: the points of this one, when it began and when the last one ended.
+var _strokes := []
+var _stroke := PackedVector2Array()
+var _stroke_from := 0.0
+var _stroke_end := 0.0
+var _clock := 0.0
+## The guests cook and the cook looks on: the player's finger does nothing here.
+var watching := false
 var _random := RandomNumberGenerator.new()
 
 
@@ -175,6 +195,11 @@ func _ready() -> void:
 	ui = Interface.new()
 	ui.sound = sound
 	add_child(ui)
+	lessons = Lessons.new()
+	lessons.cooking = self
+	lessons.ui = ui
+	ui.lessons = lessons
+	ui.add_child(lessons)
 	ui.into_pot.connect(send_to_pot)
 	ui.leave_out.connect(leave_out)
 	ui.done_boiling.connect(serve)
@@ -193,6 +218,8 @@ func restart() -> void:
 	free = false
 	portions = 1
 	to_counter = false
+	watching = false
+	hands.dress({})
 	recipe = Recipes.find("borscht")
 	knife = Progress.knife()
 	hands.take(knife)
@@ -241,6 +268,19 @@ func start_order(id: String, from: Dictionary, count: int) -> void:
 	plates.clear()
 	ui.visible = true
 	_take(id, from)
+
+
+## The guests cook for the cook: the player looks on, see feast.gd. Ends with the signal `plated` too.
+func start_feast() -> void:
+	_see("room", 0.0)
+	portions = 1
+	to_counter = true
+	watching = true
+	fresh = 2
+	plates.clear()
+	_clear()
+	_take("feast", {"guest": "", "wish": "any", "slip": ""})
+	ui.visible = false
 
 
 func _take(id: String, from: Dictionary) -> void:
@@ -326,7 +366,7 @@ func _clear() -> void:
 
 func _begin_cutting() -> void:
 	phase = Phase.CUT
-	_see("board", 1.1)
+	_see("watch" if watching else "board", 1.1)
 	var kind: String = recipe.order[step]
 	ui.show_cutting(step, cuts == 0, Taste.advice(recipe, kind, Interface.NAMES[kind]))
 	_suggest()
@@ -338,6 +378,8 @@ func _lay(kind: String) -> void:
 	var left := -1.22 if length > 2.0 else 0.05 - length / 2.0
 	var place := Transform3D(Basis.IDENTITY, Vector3(left, BOARD_TOP + Produce.widest(kind) - 0.005, 0.42))
 	held = _piece(kind, Produce.whole(kind), place, true)
+	_strokes.clear()
+	_stroke_end = _clock
 	if kind == "carrot":
 		_greens = Kitchen.greens(4)
 		_greens.position = -held.centre
@@ -385,6 +427,8 @@ func _under(finger: Vector2, height: float) -> Vector3:
 # --- Finger -------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if watching:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _finger < 0:
 			_finger = event.index
@@ -409,6 +453,9 @@ func _touch(at: Vector2) -> void:
 			_too_thin = false
 			_scan(at, at)
 			_aim(at, Vector3.ZERO)
+			_stroke.clear()
+			_stroke_from = _clock
+			_note_stroke(at)
 		Phase.BOIL:
 			_pressed = at
 			_tapped = recipe.eggs
@@ -422,6 +469,7 @@ func _drag(at: Vector2) -> void:
 	match phase:
 		Phase.CUT:
 			_scan(_last, at)
+			_note_stroke(at)
 			_aim(at, _under(at, BOARD_TOP + 0.3) - _under(_last, BOARD_TOP + 0.3))
 		Phase.BOIL:
 			# With eggs a touch breaks one, and only a longer way of the finger stirs.
@@ -433,6 +481,9 @@ func _drag(at: Vector2) -> void:
 
 func _lift(at: Vector2) -> void:
 	if phase == Phase.CUT:
+		if _stroke.size() > 1 and _stroke[0].distance_to(_stroke[-1]) > 0.15:
+			_strokes.append(Moves.stroke(_stroke_from - _stroke_end, _clock - _stroke_from, _stroke))
+			_stroke_end = _clock
 		# The finger stopped inside: the knife goes through anyway, along the line that was drawn.
 		for piece: Piece in _started.keys():
 			if is_instance_valid(piece) and pieces.has(piece):
@@ -456,6 +507,35 @@ func _lift(at: Vector2) -> void:
 	elif phase == Phase.BOIL and _tapped:
 		_tapped = false
 		_break_egg(at)
+
+
+func _note_stroke(at: Vector2) -> void:
+	var spot := _under(at, HAND_OVER)
+	if _stroke.is_empty() or _stroke[-1].distance_to(Vector2(spot.x, spot.z)) > 0.03:
+		_stroke.append(Vector2(spot.x, spot.z))
+
+
+## Somebody else's hand goes the same ways over the board. The cuts are as real as any.
+func repeat(strokes: Array) -> void:
+	for one in Moves.timed(strokes):
+		await get_tree().create_timer(maxf(one[0], 0.02)).timeout
+		var way: PackedVector2Array = one[2]
+		var at := func(t: float) -> Vector2:
+			var i := clampf(t, 0.0, 1.0) * (way.size() - 1)
+			var spot := way[int(i)].lerp(way[mini(int(i) + 1, way.size() - 1)], fmod(i, 1.0))
+			return camera.unproject_position(Vector3(spot.x, HAND_OVER, spot.y))
+		if phase != Phase.CUT:
+			return
+		_last = at.call(0.0)
+		_touch(_last)
+		var gone := 0.0
+		while gone < one[1]:
+			await get_tree().process_frame
+			gone += get_process_delta_time()
+			var now: Vector2 = at.call(gone / one[1])
+			_drag(now)
+			_last = now
+		_lift(_last)
 
 
 ## Follows the finger in small steps, so that a quick swipe does not jump over a piece.
@@ -722,7 +802,18 @@ func _suggest() -> void:
 			y = maxf(y, origin.y + Produce.top(kind, x - start, z) + 0.012)
 		line.append(Vector3(x, y, origin.z + z))
 	_guide.through(line, 0.034)
-	_guide.visible = true
+	# Whoever only looks on needs no line.
+	_guide.visible = not watching
+	_guide_line = line
+
+
+## Where the thin line lies now, from the cook's side to the far one. Nothing when there is none.
+func _guide_points() -> PackedVector3Array:
+	if not _guide.visible:
+		return PackedVector3Array()
+	var line := _guide_line.duplicate()
+	line.reverse()
+	return line
 
 
 ## Left and right end of a piece in the world.
@@ -742,6 +833,8 @@ func send_to_pot() -> void:
 	while _waiting.size():
 		_cut_next()
 	phase = Phase.DROP
+	if not watching:
+		Moves.keep(recipe.order[step], _strokes)
 	_guide.visible = false
 	mess.sweep()
 	ui.show_dropping()
@@ -913,6 +1006,7 @@ func _begin_boiling() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	_made_now = 0
 	while _waiting.size() and _made_now < CUTS_A_FRAME:
 		_made_now += 1
@@ -930,6 +1024,8 @@ func _process(delta: float) -> void:
 	soup_paint.set_shader_parameter("beet", move_toward(_shown("beet"), _redness(), delta * 0.35))
 	var burning := 0.0 if not recipe.heat else fire if phase == Phase.BOIL else (0.45 if phase < Phase.SERVE else 0.0)
 	heat = move_toward(heat, burning, delta * (0.16 if heavy else 0.24))
+	if sound.rock_on:
+		rock(Input.get_accelerometer(), delta)
 	if phase == Phase.BOIL and recipe.heat:
 		_boil(delta)
 	soup_paint.set_shader_parameter("boil", smoothstep(0.35, 0.9, heat))
@@ -1076,6 +1172,38 @@ func _stir(from: Vector2, to: Vector2) -> void:
 	if _random.randf() < way.length() * 2.0:
 		_drops[_next_drop] = Vector3(at.x, at.z, 0.0)
 		_next_drop = (_next_drop + 1) % 8
+
+
+## Rocking the phone stirs as well: the pot goes with the hands, and what swims in it stays behind.
+## The sensor is read as a share of the earth's own pull, so its units do not matter, and a hand that only trembles does nothing.
+func rock(sensed: Vector3, delta: float) -> void:
+	if sensed == Vector3.ZERO:
+		return
+	if _pull == Vector3.ZERO:
+		_pull = sensed
+	_pull = _pull.lerp(sensed, 1.0 - exp(-delta * 2.0))
+	if phase != Phase.BOIL or _finger >= 0 or watching:
+		return
+	# Up the screen is away from the cook, and so is into the screen.
+	var push := (sensed - _pull) / maxf(_pull.length(), 0.001)
+	var way := Vector3(-push.x, 0, push.y - push.z)
+	var much := way.length()
+	if much < ROCK_FROM:
+		return
+	way *= minf(much - ROCK_FROM, 0.8) / much
+	stirred = minf(stirred + way.length() * delta * 4.0, 1.0)
+	for piece in in_pot:
+		# To and fro alone would bring everything back where it was, so it goes round a little too.
+		var out := piece.position - Vector3(Kitchen.POT_AT.x, piece.position.y, Kitchen.POT_AT.z)
+		piece.apply_central_impulse((way * 34.0 + Vector3(-out.z, 0, out.x) * way.length() * 16.0) * piece.mass * delta)
+	if _random.randf() < way.length() * delta * 14.0:
+		_drops[_next_drop] = Vector3(-signf(way.x) * 0.9, _random.randf_range(-0.6, 0.6), 0.0)
+		_next_drop = (_next_drop + 1) % 8
+
+
+## Whether this device can feel it is rocked, and may.
+func rocks() -> bool:
+	return sound.rock_on and Input.get_accelerometer() != Vector3.ZERO
 
 
 # --- Serving ------------------------------------------------------------------------------------

@@ -28,6 +28,8 @@ const PHONE := [preload("res://game/sounds/phone.wav")]
 
 var sound_on := true
 var buzz_on := true
+## Rocking the phone stirs the pot, see rock() in cooking.gd.
+var rock_on := true
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -42,6 +44,7 @@ func _ready() -> void:
 	if file.load(SETTINGS) == OK:
 		sound_on = file.get_value("cook", "sound", true)
 		buzz_on = file.get_value("cook", "buzz", true)
+		rock_on = file.get_value("cook", "rock", true)
 	for i in 8:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -102,13 +105,15 @@ func _level(voice: AudioStreamPlayer, share: float) -> void:
 		voice.play()
 
 
-func choose(sound: bool, buzzing: bool) -> void:
+func choose(sound: bool, buzzing: bool, rocking := rock_on) -> void:
+	rock_on = rocking
 	sound_on = sound
 	buzz_on = buzzing
 	_apply()
 	var file := ConfigFile.new()
 	file.set_value("cook", "sound", sound_on)
 	file.set_value("cook", "buzz", buzz_on)
+	file.set_value("cook", "rock", rock_on)
 	file.save(SETTINGS)
 
 

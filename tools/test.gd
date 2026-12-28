@@ -38,6 +38,10 @@ func _initialize() -> void:
 	for guest: String in Regulars.ALL:
 		if parts.has("again_" + guest) or parts.is_empty():
 			await check_return(guest)
+	if wanted.call("learn"):
+		await check_learning()
+	if wanted.call("feast"):
+		await check_feast()
 	if wanted.call("kitchen"):
 		await check_cooking()
 		for dish in Recipes.ALL:
@@ -787,6 +791,171 @@ func swipe(cooking: Node3D, from: Vector3, to: Vector3) -> void:
 		await process_frame
 	touch(b, false)
 	await create_timer(0.5).timeout
+
+
+## Somebody who has never played: the hand shows one thing after another, and never the same one twice.
+func check_learning() -> void:
+	Progress.pretend = 0
+	Story.remember({"seen": [], "guests": {}})
+	DirAccess.remove_absolute(Progress.FILE)
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await process_frame
+	var cooking: Node3D = room.cooking
+	var lessons: Control = cooking.lessons
+	lessons.again()
+	expect(shown(lessons) == "order", "a newcomer is shown the first order, got %s" % shown(lessons))
+	cooking.start("salad")
+	for i in 120:
+		await process_frame
+	expect(shown(lessons) == "cut", "then where to cut, got %s" % shown(lessons))
+	expect(lessons.knows("order"), "the order is not shown twice")
+	var ends: Vector2 = cooking._reach(cooking.held)
+	for t: float in [0.8, 0.6, 0.4]:
+		var x := lerpf(ends.x, ends.y, t)
+		cooking.cut(cooking.held, Vector3(x, 0.5, 1.6), Vector3(x, 0.5, -0.6))
+	await wait(70)
+	expect(lessons.knows("cut") and shown(lessons) in ["along", "into"], "after a few cuts comes the next thing, got %s" % shown(lessons))
+	cooking.send_to_pot()
+	for i in 30:
+		await process_frame
+	expect(lessons.knows("into"), "into the bowl: learned")
+
+	# The phone is rocked instead of the spoon.
+	while cooking.phase != cooking.Phase.BOIL:
+		await process_frame
+		if cooking.phase == cooking.Phase.CUT and cooking.held != null:
+			cut_all(cooking)
+	await process_frame
+	expect(shown(lessons) == "stir", "in the bowl it is shown how to stir, got %s" % shown(lessons))
+	var calm := Vector3(0, -6.0, -7.7)
+	for i in 90:
+		cooking.rock(calm + Vector3(0.4, 0.3, 0.2) * sin(i * 0.9), 1.0 / 60.0)
+		await process_frame
+	expect(cooking.stirred == 0.0, "a hand that only trembles does not stir")
+	var before := PackedVector3Array()
+	for piece in cooking.in_pot:
+		before.append(piece.position)
+	for scale: float in [1.0, 0.102]:
+		cooking.stirred = 0.0
+		cooking._pull = calm * scale
+		for i in 60:
+			cooking.rock((calm + Vector3(7.0, 0, 0) * sin(i * 0.35)) * scale, 1.0 / 60.0)
+			await process_frame
+		expect(cooking.stirred > 0.25, "rocking the phone stirs, whatever the units, got %.2f" % cooking.stirred)
+	var way := 0.0
+	var farthest := 0.0
+	for i in before.size():
+		way = maxf(way, before[i].distance_to(cooking.in_pot[i].position))
+		var out := Vector2(cooking.in_pot[i].position.x - Kitchen.POT_AT.x, cooking.in_pot[i].position.z - Kitchen.POT_AT.z).length()
+		farthest = maxf(farthest, out)
+	expect(farthest < Kitchen.POT_RADIUS, "nothing is rocked out of the bowl, %.2f from the middle" % farthest)
+	expect(way > 0.1, "what lies in the bowl moves, by %.2f" % way)
+	for i in 30:
+		await process_frame
+	expect(lessons.knows("stir"), "stirring with the phone counts as learned")
+	lessons.again()
+	expect(not lessons.knows("cut"), "the teaching can be seen again")
+	room.free()
+	Progress.pretend = 10
+
+
+func shown(lessons: Control) -> String:
+	var now: Array = lessons._now()
+	return now[0] if now.size() else ""
+
+
+## The last evening from the button in the notebook to the menu, tapped through by an impatient player.
+func check_feast() -> void:
+	var Moves := preload("res://game/moves.gd")
+	Book.add(null, 3, "Салат")
+	Story.remember({"seen": [], "guests": {}, "feast": false})
+	expect(not Progress.feast().open and Progress.feast().why.contains("Софи"), "without the guests there is no feast: " + Progress.feast().why)
+	var all := {}
+	for who: String in Regulars.ALL:
+		all[who] = {"chapter": 1, "visits": 1}
+	Story.remember({"seen": Story.NIGHTS.map(func(one: Dictionary) -> String: return one.id), "guests": all})
+	expect(Progress.feast().open, "with all eight there is, " + Progress.feast().why)
+	Progress.pretend = 9
+	expect(not Progress.feast().open, "but not before level ten")
+	Progress.pretend = 10
+	var room: Node = load("res://game/kitchen.tscn").instantiate()
+	root.add_child(room)
+	await process_frame
+	var cooking: Node3D = room.cooking
+	var night: Node = room.night
+	# The player once cut a carrot, crookedly.
+	cooking.start("soup")
+	while cooking.phase != cooking.Phase.CUT or cooking.held.kind != "carrot":
+		await process_frame
+		if cooking.phase == cooking.Phase.CUT and cooking.held != null and cooking.held.kind != "carrot":
+			cut_all(cooking)
+	await wait(80)
+	var ends: Vector2 = cooking._reach(cooking.held)
+	for share: float in [0.8, 0.55, 0.3]:
+		var x := lerpf(ends.x, ends.y, share)
+		await drawn(cooking, Vector3(x - 0.1, cooking.HAND_OVER, 1.3), Vector3(x + 0.12, cooking.HAND_OVER, -0.8))
+	await wait(20)
+	var cuts: int = cooking.pieces.size()
+	expect(cuts >= 4, "three strokes, %d pieces" % cuts)
+	cooking.send_to_pot()
+	var kept: Array = Moves.of("carrot", false, ends.x, ends.y)
+	expect(kept.size() == 3, "the game remembers three strokes, got %d" % kept.size())
+	cooking.restart()
+	await wait(10)
+
+	var frames := 0
+	var pieces := {}
+	var spoons := [0]
+	var bites := func() -> void: spoons[0] += 1
+	night.counter.bitten.connect(bites)
+	night.begin("feast")
+	await wait(5)
+	var since := {}
+	while night.running and frames < 60000:
+		frames += 1
+		since[night.scene] = since.get(night.scene, 0) + 1
+		if cooking.phase == cooking.Phase.CUT and cooking.watching:
+			pieces[cooking.held.kind if cooking.held and is_instance_valid(cooking.held) else ""] = cooking.pieces.size()
+		if night.talk.waiting:
+			if night.talk.answers.size():
+				night.talk.answers[0].pressed.emit()
+			else:
+				night.talk._tapped()
+		await process_frame
+	print("frames ", since)
+	expect(not night.running, "the evening comes to its end, %d s" % (frames / 60))
+	expect(pieces.get("carrot", 0) == cuts, "the carrot is cut as the player did it: %d pieces, %d then" % [pieces.get("carrot", 0), cuts])
+	for kind in ["beet", "potato", "onion", "cabbage", "tomato"]:
+		expect(pieces.get(kind, 0) > 2, "%s: cut by a guest into %d" % [kind, pieces.get(kind, 0)])
+	expect(spoons[0] == 8, "eight spoons, got %d" % spoons[0])
+	expect(Story.memory().get("feast", false) and Progress.feast().open, "it is remembered, and can be had again")
+	expect(cooking.phase == cooking.Phase.LOOK and not cooking.watching and cooking.ui.visible, "then the kitchen is the player's again")
+	expect(night.counter.company.is_empty() and night.counter._napkin.visible, "and the counter is laid as before")
+	expect(Moves.of("carrot", false, ends.x, ends.y).size() == 3, "the guests' own cuts are not taken for the player's")
+	night.begin("sofi")
+	await wait(200)
+	expect(night.counter.guest.visible or night.scene == "hello", "the next guest finds the counter as always")
+	room.free()
+
+
+func wait(many: int) -> void:
+	for i in many:
+		await process_frame
+
+
+## A stroke of the finger that takes its time.
+func drawn(cooking: Node3D, from: Vector3, to: Vector3) -> void:
+	touch(cooking.camera.unproject_position(from), true)
+	for i in range(1, 13):
+		var drag := InputEventScreenDrag.new()
+		drag.position = cooking.camera.unproject_position(from.lerp(to, i / 12.0))
+		cooking._unhandled_input(drag)
+		await process_frame
+	var up := InputEventScreenTouch.new()
+	up.position = cooking.camera.unproject_position(to)
+	cooking._unhandled_input(up)
+	await wait(12)
 
 
 func touch(at: Vector2, down: bool) -> void:

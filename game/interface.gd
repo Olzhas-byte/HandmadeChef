@@ -48,6 +48,8 @@ const RED := Color("b3261c")
 
 ## Set by cooking.gd.
 var sound: Sound
+## The drawn finger that shows a beginner what to do, see lessons.gd.
+var lessons: Control
 
 var _font: Font = preload("res://game/fonts/Nunito-ExtraBold.ttf")
 var _area := Control.new()
@@ -280,7 +282,10 @@ func ask(recipes: Array, orders: Dictionary) -> void:
 	var coming: Array = Regulars.ALL.keys().map(func(who: String) -> Dictionary: return Progress.next(who).merged({"who": who}))
 	var fresh := coming.filter(func(one: Dictionary) -> bool: return one.kind in ["night", "chapter"]).map(func(one: Dictionary) -> String: return Regulars.ALL[one.who].name)
 	var quiet := coming.all(func(one: Dictionary) -> bool: return one.kind == "closed")
-	_night_words.text = "Первый гость: уровень 2" if quiet else "Гости просто проголодались" if fresh.is_empty() else "Ждут: %s" % ", ".join(fresh.slice(0, 2)) + (" и ещё %d" % (fresh.size() - 2) if fresh.size() > 2 else "")
+	_night_words.text = "Первый гость: уровень 2" if quiet else "Гости зайдут поесть" if fresh.is_empty() else "Ждут: %s" % ", ".join(fresh.slice(0, 2)) + (" и ещё %d" % (fresh.size() - 2) if fresh.size() > 2 else "")
+	var feast := Progress.feast()
+	if feast.open and not feast.seen:
+		_night_words.text = "Все восемь собрались. Ждут тебя"
 	_night_button.disabled = quiet
 	_night_button.modulate.a = 0.75 if quiet else 1.0
 	_count.visible = false
@@ -1193,18 +1198,28 @@ func _open_about(finished: bool) -> void:
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_child(words)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	for i in 2:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 24)
+	row.add_theme_constant_override("v_separation", 18)
+	for i in 3:
 		var button := Button.new()
 		_style_button(button, false)
-		button.custom_minimum_size = Vector2(360, 92)
-		var write := func() -> void: button.text = [["Звук выключен", "Звук включён"], ["Вибрация выключена", "Вибрация включена"]][i][int([sound.sound_on, sound.buzz_on][i])]
+		button.custom_minimum_size = Vector2([360, 360, 560][i], 92)
+		var write := func() -> void: button.text = [["Звук выключен", "Звук включён"], ["Вибрация выключена", "Вибрация включена"], ["Мешать только пальцем", "Мешать, качая телефон: да"]][i][int([sound.sound_on, sound.buzz_on, sound.rock_on][i])]
 		write.call()
 		button.pressed.connect(func() -> void:
-			sound.choose(sound.sound_on != (i == 0), sound.buzz_on != (i == 1))
+			sound.choose(sound.sound_on != (i == 0), sound.buzz_on != (i == 1), sound.rock_on != (i == 2))
 			write.call())
 		row.add_child(button)
+	var teach := Button.new()
+	_style_button(teach, false)
+	teach.custom_minimum_size = Vector2(420, 92)
+	teach.text = "Показать обучение снова"
+	teach.pressed.connect(func() -> void:
+		lessons.again()
+		teach.text = "Покажу по ходу игры"
+		teach.disabled = true)
+	row.add_child(teach)
 	column.add_child(row)
 	column.move_child(row, 0)
 	for link in [["Политика конфиденциальности", PRIVACY], ["Помощь и вопросы", SUPPORT]]:

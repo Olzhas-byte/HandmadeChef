@@ -37,8 +37,14 @@ var _held_at := Vector3.ZERO
 var _rests := PackedVector3Array()
 
 
+## The paints of the skin and of the sleeves, for dress().
+var _skin_paint := Shapes.shaded(preload("res://game/shaders/skin.gdshader"))
+var _sleeves: Array[ShaderMaterial] = []
+var _linings: Array[ShaderMaterial] = []
+
+
 func _ready() -> void:
-	var skin := Shapes.shaded(preload("res://game/shaders/skin.gdshader"))
+	var skin := _skin_paint
 	for side in [[left, preload("res://game/models/left_hand.res"), LEFT_ARM, Vector3(-2.6, 1.0, 5.4)], [right, preload("res://game/models/right_hand.res"), RIGHT_ARM, Vector3(3.3, 1.1, 5.9)]]:
 		add_child(side[0])
 		var hand := MeshInstance3D.new()
@@ -57,6 +63,18 @@ func _ready() -> void:
 	right.position = right_goal
 	right.rotation = right_turn
 	_follow_elbows()
+
+
+## Somebody else stands at the board: skin, nails and sleeves of this guest, see looks.gd. An empty look: the cook again.
+func dress(look: Dictionary) -> void:
+	var skin := {"age": look.age, "young": look.skin, "nail": look.nail, "polish": look.polish if look.polish else Color(0, 0, 0, 0)} if look.size() else {"age": null, "young": null, "nail": null, "polish": null}
+	for key: String in skin:
+		_skin_paint.set_shader_parameter(key, skin[key])
+	for cloth in _sleeves:
+		cloth.set_shader_parameter("tone", look.coat if look.size() else null)
+		cloth.set_shader_parameter("knit", Vector2(50, 46) if look.get("soft", false) else null)
+	for cloth in _linings:
+		cloth.set_shader_parameter("tone", look.cuff if look.size() else Color("a59c9c"))
 
 
 ## Another knife into the right hand: 0 plain, 1 the cook's, 2 Japanese.
@@ -171,8 +189,15 @@ func _follow_elbows() -> void:
 
 ## Folded cuff and sleeve along +Z, starting where the bare arm ends.
 func _arm() -> Node3D:
-	var arm := Node3D.new()
 	var cloth := Shapes.shaded(preload("res://game/shaders/cloth.gdshader"))
+	var lining := Shapes.shaded(preload("res://game/shaders/cloth.gdshader"), {"tone": Color("a59c9c")})
+	_sleeves.append(cloth)
+	_linings.append(lining)
+	return sleeve(cloth, lining)
+
+
+static func sleeve(cloth: ShaderMaterial, lining: ShaderMaterial) -> Node3D:
+	var arm := Node3D.new()
 	var folds := func(z: float, angle: float, much: float) -> float:
 		return much * (sin(z * 9.0 + sin(angle + 0.6) * 2.2) * 0.5 + sin(z * 15.0 - sin(angle * 2.0) * 1.4 + 1.0) * 0.3 + sin(angle * 3.0 + z * 4.0) * 0.35)
 	arm.add_child(Shapes.tube(0.05, 4.2, func(z: float, angle: float) -> float:
@@ -182,7 +207,7 @@ func _arm() -> Node3D:
 		var t := (z + 0.20) / 0.52
 		return 0.365 + 0.075 * sqrt(clampf(1.0 - pow(t * 2.0 - 1.0, 6.0), 0.0, 1.0)) + folds.call(z, angle, 0.016) + 0.012 * t, cloth, 24, 56))
 	arm.add_child(Shapes.tube(-0.22, -0.14, func(z: float, _angle: float) -> float:
-		return lerpf(0.30, 0.38, smoothstep(-0.22, -0.17, z)), Shapes.shaded(preload("res://game/shaders/cloth.gdshader"), {"tone": Color("a59c9c")}), 6, 40))
+		return lerpf(0.30, 0.38, smoothstep(-0.22, -0.17, z)), lining, 6, 40))
 	return arm
 
 

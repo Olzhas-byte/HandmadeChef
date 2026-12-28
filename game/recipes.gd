@@ -21,10 +21,13 @@ const ALL := [
 		"raw": "Внутри ещё тесто! Подержать бы в казане подольше.", "burnt": "Подгорели! Зато хрустят на всю улицу."},
 ]
 
+## What the guests cook for the cook, see feast.gd. It is on no menu.
+const FEAST := {"id": "feast", "name": "Праздничный ужин", "level": 10, "order": ["carrot", "beet", "potato", "onion", "cabbage", "tomato"], "like": SOUP}
+
 
 ## A dish with everything it shares with its kind filled in.
 static func find(id: String) -> Dictionary:
-	for dish in ALL:
+	for dish in ALL + [FEAST]:
 		if dish.id == id:
 			var whole: Dictionary = {"knife": 0, "fresh": 0, "heat": false, "foam": false, "broth": false, "eggs": false, "sauce": false, "over": "", "china": Color("c9c0b3"), "rim": Color("b4322a")}
 			whole.merge(dish.get("like", {}), true)

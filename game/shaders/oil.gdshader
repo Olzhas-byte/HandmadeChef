@@ -36,3 +36,5 @@ void fragment() {
 	ROUGHNESS = 0.05;
 	SPECULAR = 0.7;
 }
+
+#include "toon.gdshaderinc"

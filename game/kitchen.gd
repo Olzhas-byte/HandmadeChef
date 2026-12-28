@@ -58,8 +58,8 @@ func _ready() -> void:
 func dim(much: bool) -> void:
 	for item in _lights:
 		item[0].light_energy = item[1] * (item[2] if much else 1.0)
-	_world.ambient_light_energy = 0.16 if much else 0.34
-	_world.ambient_light_color = Color("8f9bc0") if much else Color("c9bcb6")
+	_world.ambient_light_energy = 0.56 if much else 0.74
+	_world.ambient_light_color = Color("a9b0dc") if much else Color("dfd2ea")
 
 
 ## Puts the right thing on the stove for this dish.
@@ -81,11 +81,11 @@ func _put(node: Node3D, at := Vector3.ZERO, turn := Vector3.ZERO, parent: Node3D
 func _light() -> void:
 	# The lamp over the table: warm, from behind on the left, so things get a bright edge.
 	var lamp := DirectionalLight3D.new()
-	lamp.light_color = Color("ffead4")
-	lamp.light_energy = 1.3
+	lamp.light_color = Color("fff0e2")
+	lamp.light_energy = 0.42
 	lamp.light_specular = 0.6
 	lamp.shadow_enabled = true
-	lamp.shadow_blur = 2.2
+	lamp.shadow_blur = 0.6
 	lamp.shadow_opacity = 0.88
 	lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	lamp.directional_shadow_max_distance = 12.0
@@ -94,14 +94,14 @@ func _light() -> void:
 	# A little light from the cook's side, or hands would be black against it.
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("ffe2cc")
-	fill.light_energy = 0.30
+	fill.light_energy = 0.0
 	fill.light_specular = 0.3
 	add_child(fill)
 	fill.look_at_from_position(Vector3(2.0, 3.4, 5.0), Vector3.ZERO)
 	# Blue evening from the window.
 	var dusk := DirectionalLight3D.new()
 	dusk.light_color = Color("7fa8ff")
-	dusk.light_energy = 0.30
+	dusk.light_energy = 0.0
 	add_child(dusk)
 	dusk.look_at_from_position(Vector3(-6.0, 2.4, -3.0), Vector3.ZERO)
 	_lights = [[lamp, lamp.light_energy, 0.40], [fill, fill.light_energy, 0.55], [dusk, dusk.light_energy, 1.1]]
@@ -114,21 +114,30 @@ func _light() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("c9bcb6")
-	environment.ambient_light_energy = 0.34
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 0.62
+	environment.ambient_light_color = Color("dfd2ea")
+	environment.ambient_light_energy = 0.74
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	environment.tonemap_exposure = 1.0
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.5
-	environment.glow_bloom = 0.03
-	environment.glow_hdr_threshold = 0.9
+	environment.glow_intensity = 0.35
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.05
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.05
 	environment.adjustment_saturation = 1.0
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
+	var ink := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(2, 2)
+	ink.mesh = sheet
+	ink.material_override = Shapes.shaded(preload("res://game/shaders/ink.gdshader"))
+	ink.material_override.render_priority = 100
+	ink.extra_cull_margin = 16384.0
+	ink.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ink)
 
 
 func _room() -> void:
@@ -140,7 +149,7 @@ func _room() -> void:
 	picture.material_override = Shapes.shaded(preload("res://game/shaders/room.gdshader"), {"picture": preload("res://game/textures/room.webp")})
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(picture, Vector3(0.45, -2.18, -6.95), Vector3(-30, 0, 0))
-	var stone := Shapes.shaded(Stone, {"tone": Color("3a302b")})
+	var stone := Shapes.shaded(Stone, {"tone": Color("8c7a74")})
 	_put(Shapes.stack([[9.0, 3.2, 0.1, -0.5], [9.0, 3.2, 0.1, -0.05], [8.96, 3.16, 0.1, -0.01], [8.92, 3.12, 0.1, 0.0]], stone), Vector3(0, 0, -0.35))
 
 
@@ -297,7 +306,7 @@ func _feast() -> void:
 
 func _board() -> void:
 	_put(Shapes.blob(Vector2(BOARD_SIZE.x + 0.7, BOARD_SIZE.z + 0.7), 0.85, 0.8), BOARD_AT + Vector3(0.07, 0.008, 0.05))
-	var wood := Shapes.shaded(Wood, {"light_tone": Color("9a6236"), "dark_tone": Color("633618"), "plank": 0.294, "gloss": 0.40, "used": 1.0})
+	var wood := Shapes.shaded(Wood, {"light_tone": Color("dda268"), "dark_tone": Color("b87a45"), "plank": 0.294, "gloss": 0.40, "used": 1.0})
 	var w := BOARD_SIZE.x / 2
 	var d := BOARD_SIZE.z / 2
 	var h := BOARD_SIZE.y

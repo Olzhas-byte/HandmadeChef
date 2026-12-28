@@ -42,3 +42,5 @@ void fragment() {
 	SPECULAR = 0.5;
 	ALBEDO = colour;
 }
+
+#include "toon.gdshaderinc"

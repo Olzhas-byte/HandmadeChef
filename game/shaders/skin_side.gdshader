@@ -3,8 +3,8 @@ shader_type spatial;
 
 void fragment() {
 	float angle = atan(rest.z, rest.y);
-	float mottled = noise(vec2(rest.x * 7.0, angle * 2.5));
-	float fine = noise(vec2(rest.x * 40.0, angle * 14.0));
+	float mottled = smoothstep(0.45, 0.55, noise(vec2(rest.x * 3.0, angle * 1.5)));
+	float fine = 0.5;
 	vec3 colour;
 	float rough = 0.42;
 	vec3 edge_tint = vec3(0.0);
@@ -74,5 +74,6 @@ void fragment() {
 	ALBEDO = opened(mix(colour, colour * vec3(0.85, 0.72, 0.62), cooked));
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
-	EMISSION = edge_tint * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 }
+
+#include "toon.gdshaderinc"

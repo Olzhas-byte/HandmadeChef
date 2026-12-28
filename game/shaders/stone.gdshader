@@ -17,9 +17,11 @@ void fragment() {
 	float cloud = noise(p * 0.9) * 0.5 + noise(p * 2.7) * 0.3 + noise(p * 8.0) * 0.2;
 	float grain = noise(p * 60.0);
 	float speck = smoothstep(0.83, 0.95, noise(p * 34.0)) * 0.5;
-	ALBEDO = tone * (0.62 + cloud * 0.75) * (0.88 + grain * 0.24) + tone * vec3(1.1, 0.95, 0.8) * speck * 0.5;
+	ALBEDO = tone * (0.92 + 0.16 * smoothstep(0.48, 0.52, cloud)) + tone * speck * 0.35;
 	float smudge = noise(p * 1.7 + 6.0) * 0.6 + noise(p * 6.0) * 0.4;
-	ROUGHNESS = 0.26 + smudge * 0.26 + grain * 0.06;
+	ROUGHNESS = 0.8;
 	ROUGHNESS = mix(ROUGHNESS, 0.85, matt);
 	SPECULAR = mix(0.55, 0.25, matt);
 }
+
+#include "toon.gdshaderinc"

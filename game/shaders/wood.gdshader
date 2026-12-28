@@ -38,9 +38,11 @@ void fragment() {
 	float bend = noise(vec2(along * 0.55, across * 1.4)) * 1.3;
 	float rings = sin((across * 9.0 + bend * 6.0) * grain) * 0.5 + 0.5;
 	float fibre = noise(vec2(along * 3.0, across * 70.0));
-	float t = rings * 0.42 + fibre * 0.28 + (tint - 0.5) * mix(0.45, 0.62, used) + 0.08;
+	// Even colour and a few drawn lines instead of every fibre.
+	float drawn = smoothstep(0.90, 0.97, rings) * smoothstep(0.35, 0.60, noise(vec2(along * 0.9, across * 3.0)));
+	float t = drawn * 0.42 + floor(tint * 4.0) / 4.0 * mix(0.35, 0.45, used) + 0.05;
 	ALBEDO = mix(light_tone, dark_tone, clamp(t, 0.0, 1.0)) * (1.0 - seam * mix(0.45, 0.30, used));
-	ROUGHNESS = gloss + fibre * 0.15;
+	ROUGHNESS = 0.8;
 	if (used > 0.0) {
 		float marks = 0.0;
 		for (int i = 0; i < 3; i++) {
@@ -50,10 +52,11 @@ void fragment() {
 			float soft = fwidth(q.y * 5.5);
 			marks += smoothstep(0.492 - soft, 0.5, line) * 0.010 / (0.010 + soft) * smoothstep(0.55, 0.72, noise(vec2(q.x * 1.7 + float(i) * 4.0, floor(q.y * 5.5) * 1.7)));
 		}
-		ALBEDO *= 1.0 - min(marks, 1.0) * 0.28;
+		ALBEDO *= 1.0 - min(marks, 1.0) * 0.10;
 		float wet = smoothstep(0.52, 0.66, noise(spot.xz * 1.1 + 3.0) * 0.7 + noise(spot.xz * 5.0) * 0.3) * step(0.9, normalize(cross(dFdx(spot), dFdy(spot))).y * sign(normalize(cross(dFdx(spot), dFdy(spot))).y));
-		ROUGHNESS = mix(ROUGHNESS, 0.16, wet * 0.8);
-		ALBEDO *= 1.0 - wet * 0.18;
+		ALBEDO *= 1.0 - wet * 0.05;
 	}
 	SPECULAR = 0.35;
 }
+
+#include "toon.gdshaderinc"

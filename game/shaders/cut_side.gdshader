@@ -14,8 +14,8 @@ void fragment() {
 	float angle = atan(rest.z, rest.y);
 	float radius = length(rest.yz) / outer(rest.x);
 	float wave = sin(angle * 5.0) * 0.025 + sin(angle * 9.0 + 1.3) * 0.018;
-	float rays = noise(vec2(angle * 14.0, radius * 3.0));
-	float grit = noise(rest.xy * 46.0 + rest.zx * 31.0);
+	float rays = smoothstep(0.55, 0.62, noise(vec2(angle * 14.0, radius * 3.0)));
+	float grit = 0.5;
 	vec3 colour;
 	float rough = 0.32;
 	float height = rays * 0.004 + grit * 0.004;
@@ -112,7 +112,8 @@ void fragment() {
 	}
 	ALBEDO = opened(mix(colour * (0.94 + grit * 0.1), colour * vec3(0.88, 0.76, 0.66), cooked));
 	ROUGHNESS = rough + grit * 0.1;
-	NORMAL = bump(NORMAL, VERTEX, height);
 	SPECULAR = 0.30;
-	EMISSION = colour * 0.05;
+	EMISSION = colour * 0.10;
 }
+
+#include "toon.gdshaderinc"

@@ -23,7 +23,7 @@ void fragment() {
 	float v = dot(p, vec2(-along.y, along.x));
 	float lines = noise(vec2(u * 2.0, v * 160.0)) * 0.6 + noise(vec2(u * 5.0, v * 380.0)) * 0.4;
 	float smudge = noise(p * 1.3 + 4.0) * 0.6 + noise(p * 4.1) * 0.4;
-	ALBEDO = tone * (0.90 + (lines - 0.5) * 0.22 * brushing) * (0.92 + smudge * 0.12);
+	ALBEDO = tone * (1.0);
 	if (hammered > 0.0) {
 		vec2 q = spot.zy * vec2(15.0, 17.0);
 		vec2 cell = floor(q);
@@ -37,7 +37,13 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(dFdx(near), dFdy(near), 0.0) * 1.1 * upper);
 		ALBEDO *= mix(1.12, 0.62 + near * 0.35, upper);
 	}
-	METALLIC = metal;
-	ROUGHNESS = clamp(rough + (lines - 0.5) * 0.16 * brushing + (smudge - 0.5) * 0.16, 0.04, 1.0);
+	// Drawn metal: a pale band where it mirrors the lamp, a cool one below.
+	vec3 back = reflect(-VIEW, NORMAL);
+	float sheen = back.y + back.x * 0.35;
+	ALBEDO = tone * mix(0.62, 0.90, smoothstep(-0.18, -0.12, sheen)) * mix(1.0, 1.25, smoothstep(0.42, 0.47, sheen) * smoothstep(0.86, 0.81, sheen));
+	METALLIC = 0.0;
+	ROUGHNESS = 0.25;
 	SPECULAR = 0.5;
 }
+
+#include "toon.gdshaderinc"

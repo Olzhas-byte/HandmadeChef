@@ -162,7 +162,7 @@ func _room() -> void:
 	# A warm lamp over the counter and the neon of the sign on the wet glass.
 	var lamp := SpotLight3D.new()
 	lamp.light_color = Color("ffc58a")
-	lamp.light_energy = 5.0
+	lamp.light_energy = 2.6
 	lamp.spot_range = 15.0
 	lamp.spot_angle = 46.0
 	lamp.spot_angle_attenuation = 1.3
@@ -172,12 +172,12 @@ func _room() -> void:
 	lamp.rotation_degrees = Vector3(-90, 0, 0)
 	var neon := OmniLight3D.new()
 	neon.light_color = Color("ff7a2a")
-	neon.light_energy = 2.6
+	neon.light_energy = 0.7
 	neon.omni_range = 9.0
 	_put(neon, Vector3(4.6, 3.6, -7.4))
 	var street := OmniLight3D.new()
 	street.light_color = Color("6f9dff")
-	street.light_energy = 2.4
+	street.light_energy = 0.7
 	street.omni_range = 9.0
 	_put(street, Vector3(-5.6, 4.6, -6.6))
 

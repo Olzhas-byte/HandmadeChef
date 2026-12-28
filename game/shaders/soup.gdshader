@@ -87,3 +87,5 @@ void fragment() {
 	SPECULAR = 0.55 - sauce * 0.37;
 	EMISSION = colour * 0.10;
 }
+
+#include "toon.gdshaderinc"

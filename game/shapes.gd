@@ -6,8 +6,11 @@ extends RefCounted
 static func paint(color: Color, roughness := 0.65) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = roughness
-	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	# Glossy things keep one clean spark, the rest is plain.
+	material.roughness = 0.10
+	material.metallic_specular = 0.5 if roughness < 0.4 else 0.0
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	material.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	return material
 
 

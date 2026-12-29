@@ -48,3 +48,5 @@ done
 plutil -replace ITSAppUsesNonExemptEncryption -bool NO "$plist"
 # The App Store shows these on the page of the game. The names under the icon come from project.godot.
 plutil -replace CFBundleLocalizations -json '["en","ru"]' "$plist"
+# Godot also writes empty reasons to use the camera and so on into the names. The game asks for nothing.
+find build/ios -path '*en.lproj/InfoPlist.strings' -exec sed -i '' '/UsageDescription/d' {} +

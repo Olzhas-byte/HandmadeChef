@@ -161,6 +161,7 @@ func tear(from: Vector3, to: Vector3) -> void:
 		var parts: Array = piece.solid.split(place.affine_inverse() * Plane(side, to))
 		if parts[0].is_empty() or parts[1].is_empty() or minf(parts[0].volume(), parts[1].volume()) < SMALLEST_CURD:
 			continue
+		var born := []
 		for i in 2:
 			var part: Node3D = cooking._piece("omelet", parts[i], place, false)
 			cooking.pieces.erase(part)
@@ -173,10 +174,31 @@ func tear(from: Vector3, to: Vector3) -> void:
 			part.angular_damp = 3.0
 			part.linear_velocity = side * (0.45 if i == 0 else -0.45) + Vector3(0, 0.25, 0)
 			part.angular_velocity = way.normalized() * _random.randf_range(-3.0, 3.0)
+			born.append(part)
 		cooking.in_pot.erase(piece)
 		piece.queue_free()
+		for part: Node3D in born:
+			_lift(part, born + [piece])
 		cooking.sound.play(Sound.CREAM, -14.0, 1.2)
 		return
+
+
+## Layers are poured into one another. A piece torn off begins on top of what it lay in, or the two could stay stuck for good.
+func _lift(part: Node3D, but: Array) -> void:
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = part.hull
+	ask.exclude = but.map(func(one: Node3D) -> RID: return one.get_rid())
+	var up := 0.0
+	for i in 6:
+		ask.transform = part.global_transform.translated(Vector3(0, up, 0))
+		var found: PackedVector3Array = part.get_world_3d().direct_space_state.collide_shape(ask, 8)
+		var deep := 0.0
+		for j in range(0, found.size(), 2):
+			deep = maxf(deep, found[j].distance_to(found[j + 1]))
+		if deep < 0.01:
+			break
+		up += minf(deep + 0.005, 0.06)
+	part.global_position.y += up
 
 
 # --- Noodles ------------------------------------------------------------------------------------

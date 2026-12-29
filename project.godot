@@ -33,6 +33,8 @@ locale/fallback="ru"
 
 3d/physics_engine="Jolt Physics"
 jolt_physics_3d/simulation/penetration_slop=0.003
+jolt_physics_3d/simulation/position_steps=4
+jolt_physics_3d/simulation/baumgarte_stabilization_factor=0.5
 common/physics_interpolation=true
 
 [rendering]

@@ -1080,12 +1080,12 @@ func _play(until: String) -> void:
 		who = "sofi"
 	cooking.Regulars.keep(who, {"found": false, "tried": {}, "last": {"even": 0.2, "raw": 0.8, "soft": 0.0, "spice": "", "grade": 0, "words": ""}})
 	cooking.add_spice(cooking.Regulars.secret(who))
+	# The game takes its photo of the dish now, and for that something has to be drawn.
 	RenderingServer.render_loop_enabled = true
 	cooking.praise()
-	for i in 6:
-		await process_frame
-	RenderingServer.render_loop_enabled = false
 	var talk: Node = cooking.get_parent().night.talk
+	await _line(talk)
+	RenderingServer.render_loop_enabled = false
 	for i in 3:
 		await _line(talk)
 		await pause(1.6)

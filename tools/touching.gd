@@ -77,12 +77,12 @@ func cook(dish: String) -> void:
 		await frames(260, "drop")
 	if cooking.recipe.adds != "":
 		await Adding.all(cooking, self)
-		for i in 120 if cooking.recipe.adds == "beaten" else 0:
-			var a := Vector2.from_angle(i * 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
-			var b := Vector2.from_angle(i * 0.17 + 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
-			cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + a.x, cooking._level(), -1.95 + a.y)), cooking.camera.unproject_position(Vector3(0.75 + b.x, cooking._level(), -1.95 + b.y)))
-			await frames(1, "tear")
-		await frames(90, "rest")
+		if cooking.recipe.adds == "beaten":
+			await stir(120)
+			# Forty thin pieces in one pan: two may rest in each other until the spoon comes by again.
+			# A cook stirs on, so what the spoon parts is fine, and what it does not is stuck for good.
+			if touch_.pieces(cooking.in_pot)[0] >= Touch.DEEPEST:
+				await stir(60)
 	await lie(cooking.in_pot, dish + ", pot")
 	for piece in cooking.in_pot:
 		piece.done = 1.0
@@ -90,6 +90,15 @@ func cook(dish: String) -> void:
 	await frames(420, "serve")
 	await lie(cooking.in_bowl, dish + ", dish")
 	room.free()
+
+
+func stir(moves: int) -> void:
+	for i in moves:
+		var a := Vector2.from_angle(i * 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
+		var b := Vector2.from_angle(i * 0.17 + 0.17) * (0.2 + 0.6 * fmod(i * 0.023, 1.0))
+		cooking._stir(cooking.camera.unproject_position(Vector3(0.75 + a.x, cooking._level(), -1.95 + a.y)), cooking.camera.unproject_position(Vector3(0.75 + b.x, cooking._level(), -1.95 + b.y)))
+		await frames(1, "tear")
+	await frames(90, "rest")
 
 
 ## Pieces push each other while they find their places, and for a moment that goes a little deeper.

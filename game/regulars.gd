@@ -3,6 +3,7 @@ extends RefCounted
 ## and how their stories go on after the first nights. The staging is in night.gd, what is remembered in story.gd.
 
 const Story := preload("res://game/story.gd")
+const Words := preload("res://game/words.gd")
 
 ## One of these goes on a finished plate. `with`: how it is called in a sentence. `level` brings it to the shelf.
 const SPICES := [
@@ -258,14 +259,14 @@ static func compare(guest: String, last: Dictionary, now: Dictionary) -> String:
 			why = "Тогда было передержано, а сегодня в самый раз."
 		else:
 			why = "Кусочки ровнее."
-		return one.better + " " + why
+		return Words.of(one.better) + " " + Words.of(why)
 	if now.raw - last.raw > 0.12:
 		why = "Сегодня хрустит сырое."
 	elif now.soft - last.soft > 0.12:
 		why = "Сегодня передержано."
 	else:
 		why = "Тогда кусочки были ровнее."
-	return one.worse + " " + why
+	return Words.of(one.worse) + " " + Words.of(why)
 
 
 # --- What is remembered of every guest ----------------------------------------------------------
@@ -317,4 +318,4 @@ static func recall(guest: String) -> String:
 	var one: Dictionary = ALL[guest]
 	if last.is_empty() or last.get("spice", "") == "" or int(last.grade) == 0:
 		return one.plain
-	return (one.liked if int(last.grade) > 0 else one.disliked) % spice(last.spice).with
+	return Words.put(one.liked if int(last.grade) > 0 else one.disliked, spice(last.spice).with)

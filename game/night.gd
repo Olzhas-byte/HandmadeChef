@@ -13,6 +13,7 @@ const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
 const Progress := preload("res://game/progress.gd")
 const Regulars := preload("res://game/regulars.gd")
+const Words := preload("res://game/words.gd")
 
 ## The counter stands far behind the cook, so neither place is ever seen from the other.
 const AWAY := Vector3(0, 0, 60)
@@ -451,7 +452,7 @@ func _return(guest: String) -> void:
 	elif portions == 1:
 		await counter.lay_fork()
 	if not found and Regulars.record(guest).found:
-		await talk.say("", "Запомнить: %s." % Regulars.spice(Regulars.secret(guest)).name.to_lower())
+		await talk.say("", Words.of("Запомнить: %s.") % Words.low(Regulars.spice(Regulars.secret(guest)).name))
 	await _goodbye(story)
 
 	scene = "plates"
@@ -474,7 +475,7 @@ func _return(guest: String) -> void:
 func _react(guest: String, called: String, plate: Dictionary, words: String, hint := true, whole := false) -> void:
 	var one: Dictionary = Regulars.ALL[guest]
 	var silent: bool = called != one.name
-	var say := func(line: String) -> void: await talk.say(called, "«%s»" % line if silent else line)
+	var say := func(line: String) -> void: await talk.say(called, Words.put("«%s»", line) if silent else line)
 	var known := Regulars.record(guest)
 	if plate.spice == "":
 		var clue := Regulars.clue(guest) if hint else ""
@@ -485,7 +486,7 @@ func _react(guest: String, called: String, plate: Dictionary, words: String, hin
 	var grade := Regulars.tasted(guest, plate.taste, plate.spice, Regulars.taste(guest, plate.spice)[1])
 	var line: String = Regulars.taste(guest, plate.spice)[1]
 	if grade < 0 and known.tried.has(plate.spice):
-		line = "Вы настойчивы. " + line
+		line = Words.of("Вы настойчивы. ") + Words.of(line)
 	if grade == 2 and whole and not known.found:
 		Regulars.keep(guest, {"found": true})
 		cooking.sound.play(Sound.PRAISE, -12.0)

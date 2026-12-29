@@ -16,12 +16,17 @@ const Guests := preload("res://game/guests.gd")
 const Regulars := preload("res://game/regulars.gd")
 const Sound := preload("res://game/sound.gd")
 const Adding := preload("res://tools/adding.gd")
+const Words := preload("res://game/words.gd")
 
 var failures := 0
 
 
 func _initialize() -> void:
+	# In Russian unless another language is asked for, whatever this computer speaks.
+	load("res://game/words.gd").speak(OS.get_environment("SPEAK") if OS.has_environment("SPEAK") else "ru")
 	Progress.pretend = 10
+	if Words.tongue == "en":
+		process_frame.connect(read_all)
 	var parts := OS.get_cmdline_user_args()
 	var wanted := func(part: String) -> bool: return parts.is_empty() or parts.has(part)
 	# What is added to the tree before the first frame is not ready yet.
@@ -60,6 +65,9 @@ func _initialize() -> void:
 		if wanted.call(dish.id):
 			await check_dish(dish.id)
 
+	if Words.tongue == "en":
+		process_frame.disconnect(read_all)
+		expect(_read.size() > 0, "%d lines have been read in English" % _read.size())
 	print("FAILED: %d" % failures if failures else "All checks passed")
 	quit(1 if failures else 0)
 
@@ -917,6 +925,14 @@ func check_finger() -> void:
 	ui._close_sheet()
 	await press(ui._book_button, "Мои блюда")
 	await wait(10)
+	await press(ui._sheet.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == "Настройки")[0], "Настройки")
+	await wait(10)
+	var before := Words.tongue
+	for tongue: String in ["en" if before == "ru" else "ru", before]:
+		await press(ui._sheet.find_child("language", true, false), "the language")
+		await wait(10)
+		var first: String = ui._menu.get_child(0).find_children("*", "Label", true, false)[0].text
+		expect(Words.tongue == tongue and ui.tr(first) == ("Salad" if tongue == "en" else "Салат"), "the menu speaks %s: %s" % [tongue, ui.tr(first)])
 	ui._close_sheet()
 	await press(ui._night_button, "Полуночная кухня")
 	room.free()
@@ -1209,7 +1225,7 @@ func check_feast() -> void:
 	var Moves := preload("res://game/moves.gd")
 	Book.add(null, 3, "Салат")
 	Story.remember({"seen": [], "guests": {}, "feast": false})
-	expect(not Progress.feast().open and Progress.feast().why.contains("Софи"), "without the guests there is no feast: " + Progress.feast().why)
+	expect(not Progress.feast().open and Progress.feast().why.contains(Words.of("Софи")), "without the guests there is no feast: " + Progress.feast().why)
 	var all := {}
 	for who: String in Regulars.ALL:
 		all[who] = {"chapter": 1, "visits": 1}
@@ -1302,6 +1318,32 @@ func touch(at: Vector2, down: bool) -> void:
 	event.position = at
 	event.pressed = down
 	root.push_input(event, true)
+
+
+var _read := {}
+var _frame := 0
+
+
+## With SPEAK=en: everything that comes to the screen while the parts are played has to be English and to stay inside its button or card.
+func read_all() -> void:
+	_frame += 1
+	if _frame % 6 or Words.tongue != "en":
+		return
+	for one: Node in root.find_children("*", "Label", true, false) + root.find_children("*", "Button", true, false) + root.find_children("*", "Label3D", true, false):
+		var seen: String = one.tr(one.text)
+		if seen == "" or not one.is_visible_in_tree():
+			continue
+		if not _read.has(seen):
+			_read[seen] = true
+			for letter in seen:
+				if letter.unicode_at(0) >= 0x400 and letter.unicode_at(0) < 0x530 or letter in "«»№":
+					expect(false, "not in English: " + seen)
+					break
+		if one is Label and (one.get_parent() is Button or one.get_parent() is Panel) and not _read.has("out " + seen):
+			var card: Control = one.get_parent()
+			if card.size.x > 0 and not Rect2(Vector2.ZERO, card.size).grow(3).encloses(Rect2(one.position, one.size)):
+				_read["out " + seen] = true
+				expect(false, "sticks out of its card: %s, %s in %s" % [seen, Rect2(one.position, one.size), card.size])
 
 
 func expect(ok: bool, what: String) -> void:

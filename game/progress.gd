@@ -6,6 +6,7 @@ const Book := preload("res://game/book.gd")
 const Recipes := preload("res://game/recipes.gd")
 const Story := preload("res://game/story.gd")
 const Regulars := preload("res://game/regulars.gd")
+const Words := preload("res://game/words.gd")
 
 const FILE := "user://progress.json"
 ## Stars needed for each level.
@@ -83,11 +84,11 @@ static func missing(one: Dictionary, seen: Array) -> String:
 	if one.id in seen:
 		return ""
 	if level() < one.level:
-		return "с %d уровня" % one.level
+		return Words.put("с %d уровня", one.level)
 	if one.has("night") and not one.night in seen:
 		return "после первой ночи"
 	if one.has("dish") and met(one.dish) == 0:
-		return "сначала днём: %s" % Recipes.find(one.dish).name.to_lower()
+		return Words.of("сначала днём: %s") % Words.low(Recipes.find(one.dish).name)
 	return ""
 
 
@@ -200,7 +201,7 @@ static func next(guest: String) -> Dictionary:
 		return {"kind": "casual", "why": ""}
 	var chapter: Dictionary = later[known.chapter]
 	if level() < chapter.level:
-		return {"kind": "casual", "why": "с %d уровня" % chapter.level}
+		return {"kind": "casual", "why": Words.put("с %d уровня", chapter.level)}
 	if chapter.has("final") and not known.found:
 		return {"kind": "casual", "why": "найди любимый вкус"}
 	return {"kind": "chapter", "why": ""}
@@ -212,7 +213,7 @@ static func feast() -> Dictionary:
 	var why := "с 10 уровня" if level() < 10 else ""
 	if why == "" and strangers.size():
 		var names := strangers.map(func(who: String) -> String: return Regulars.ALL[who].name)
-		why = "ещё не заходили: " + ", ".join(names.slice(0, 2)) + (" и ещё %d" % (names.size() - 2) if names.size() > 2 else "")
+		why = Words.of("ещё не заходили: ") + Words.row(names.slice(0, 2)) + (Words.put(" и ещё %d", names.size() - 2) if names.size() > 2 else "")
 	return {"open": why == "", "seen": Story.memory().get("feast", false), "why": why}
 
 

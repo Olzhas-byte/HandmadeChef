@@ -9,6 +9,7 @@ const Story := preload("res://game/story.gd")
 const Taste := preload("res://game/taste.gd")
 const Kitchen := preload("res://game/kitchen.gd")
 const Regulars := preload("res://game/regulars.gd")
+const Words := preload("res://game/words.gd")
 
 const ALL := ["order", "cut", "along", "into", "stir", "egg", "pour", "flip", "noodles", "tear", "fire", "scale", "foam", "done", "garnish", "shelf", "give", "stars", "night", "book"]
 const SKIN := Color("f7c9a4")
@@ -263,7 +264,7 @@ func _at_the_stove(recipe: Dictionary) -> Array:
 		var slider: Rect2 = ui._slider.get_global_rect()
 		var x := slider.get_center().x
 		var y := lerpf(slider.end.y - 48, slider.position.y + 48, ui._slider.value)
-		return ["fire", PackedVector2Array([Vector2(x, y), Vector2(x, maxf(y - 130, slider.position.y + 48))]), "Это огонь. Сильнее — быстрее, но легко %s" % ("упустить" if recipe.foam else "пережарить"), true]
+		return ["fire", PackedVector2Array([Vector2(x, y), Vector2(x, maxf(y - 130, slider.position.y + 48))]), Words.put("Это огонь. Сильнее — быстрее, но легко %s", "упустить" if recipe.foam else "пережарить"), true]
 	if not knows("scale"):
 		var scale: Rect2 = ui._scale.get_global_rect()
 		return ["scale", PackedVector2Array([scale.position + Vector2(scale.size.x * 0.5, 30)]), "Точки — это твои кусочки. Жди, пока все будут в зелёном", true]

@@ -5,6 +5,7 @@ signal _answered(which: int)
 
 const Interface := preload("res://game/interface.gd")
 const Sound := preload("res://game/sound.gd")
+const Words := preload("res://game/words.gd")
 const LETTERS := 38.0
 
 ## Set by night.gd.
@@ -129,6 +130,7 @@ func _tapped() -> void:
 
 ## Shows a line and goes on when the player taps. The first tap only finishes the writing.
 func say(who: String, words: String, stay := false) -> void:
+	words = Words.of(words)
 	_name.text = who
 	_name.visible = who != ""
 	_words.text = words

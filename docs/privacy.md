@@ -14,6 +14,6 @@
 
 ---
 
-## Privacy policy in English
+## Midnight Kitchen: privacy policy in English
 
 Effective December 28, 2026. The game collects no data and sends nothing anywhere; it needs no internet connection. Pictures of your dishes, stars and settings are stored only on your device and disappear when you delete the game (your own device backups may include them). There are no ads, purchases, accounts, analytics or tracking, and the game asks for no access to camera, photos, microphone, contacts or location. The settings screen can open this page and the help page, which are hosted on GitHub under GitHub's own privacy rules. Questions: [support](support.md).

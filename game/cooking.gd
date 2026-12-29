@@ -30,6 +30,7 @@ const Regulars := preload("res://game/regulars.gd")
 const Shelf := preload("res://game/shelf.gd")
 const Moves := preload("res://game/moves.gd")
 const Lessons := preload("res://game/lessons.gd")
+const Words := preload("res://game/words.gd")
 
 enum Phase { LOOK, CUT, DROP, BOIL, SERVE, PRAISE, AWAY }
 
@@ -1600,7 +1601,7 @@ func _say_by_day(opinion: Dictionary) -> Array:
 	# Somebody else's dish is no ground for comparing, and a stranger has nothing to compare with.
 	if who == "" or Regulars.ALL[who].dish != recipe.id:
 		if spice != "":
-			lines.append("И это ещё %s. Неожиданно, но мне нравится." % Regulars.spice(spice).with)
+			lines.append(Words.put("И это ещё %s. Неожиданно, но мне нравится.", Regulars.spice(spice).with))
 		return lines
 	var known := Regulars.record(who)
 	var now := Regulars.plate(opinion.even, (in_bowl + in_pot + eggs).map(func(one: Node) -> float: return one.done) if recipe.heat else [])
@@ -1618,7 +1619,7 @@ func _say_by_day(opinion: Dictionary) -> Array:
 			lines.append(clue)
 	opinion["grade"] = Regulars.tasted(who, now, spice, words if words != "" else opinion.words)
 	if spice != "":
-		opinion["note"] = "В блокнот: %s — %s." % [Regulars.spice(spice).name.to_lower(), {2: "то самое", 1: "по душе", 0: "не мешает", -1: "больше не надо"}[opinion.grade]]
+		opinion["note"] = Words.put("В блокнот: %s — %s.", [Words.low(Regulars.spice(spice).name), {2: "то самое", 1: "по душе", 0: "не мешает", -1: "больше не надо"}[opinion.grade]])
 	return lines
 
 

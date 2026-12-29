@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "category": "GAMES",
   "privacyPolicyUrl": "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/privacy.md",
   "supportUrl": "https://github.com/Olzhas-byte/HandmadeChef/blob/main/docs/support.md",
@@ -9,7 +9,16 @@
       "subtitle": "Готовь своими руками",
       "keywords": "готовка,повар,кулинария,еда,рецепты,резать,овощи,нож,борщ,рамен,ресторан,кафе,уют,история,офлайн",
       "promotionalText": "Режь пальцем, вари и угощай ночных гостей. Что нарезал, то и окажется в тарелке.",
-      "description": "Проведи пальцем по овощу, и он разрежется ровно там, где прошёл палец. Криво, тонко, толсто или на сто кусочков: в кастрюлю попадёт именно то, что ты нарезал, и гость съест именно это.\n\nБольшой город, за полночь. В переулке горит вывеска маленькой кухни, меню в ней нет. Приходит человек и говорит, чего ему хочется. Ты готовишь, а он понемногу рассказывает о себе.\n\nРЕЖЬ ПО-НАСТОЯЩЕМУ\nМорковка хрустит, помидор пускает сок, капуста шуршит. Каждый овощ отвечает ножу по-своему. Можно просто резать на свободной доске, без заказов и оценок.\n\nГОТОВЬ РУКАМИ\nСледи за огнём, помешивай пальцем или покачивая телефон, снимай вовремя. Толстые куски варятся дольше тонких, а суп может убежать. В игре девять блюд: от салата и яичницы до борща, рамена и панкейков.\n\nУЗНАВАЙ ГОСТЕЙ\nВрач после смены, таксист, музыкант, ведущая ночного радио. Гости возвращаются, помнят, чем ты их кормил, и у каждого своя история. О том, как прошёл вечер, часто говорит пустая или нетронутая тарелка.\n\nРАСТИ КАК ПОВАР\nДесять уровней, новые ножи и посуда, добавки со своей полки, а в конце праздничный ужин, где гости сядут за один стол.\n\nБез рекламы, покупок и регистрации. Интернет не нужен. Игра ничего о тебе не собирает."
+      "description": "Проведи пальцем по овощу, и он разрежется ровно там, где прошёл палец. Криво, тонко, толсто или на сто кусочков: в кастрюлю попадёт именно то, что ты нарезал, и гость съест именно это.\n\nБольшой город, за полночь. В переулке горит вывеска маленькой кухни, меню в ней нет. Приходит человек и говорит, чего ему хочется. Ты готовишь, а он понемногу рассказывает о себе.\n\nРЕЖЬ ПО-НАСТОЯЩЕМУ\nМорковка хрустит, помидор пускает сок, капуста шуршит. Каждый овощ отвечает ножу по-своему. Можно просто резать на свободной доске, без заказов и оценок.\n\nГОТОВЬ РУКАМИ\nСледи за огнём, помешивай пальцем или покачивая телефон, снимай вовремя. Толстые куски варятся дольше тонких, а суп может убежать. В игре девять блюд: от салата и яичницы до борща, рамена и панкейков.\n\nУЗНАВАЙ ГОСТЕЙ\nВрач после смены, таксист, музыкант, ведущая ночного радио. Гости возвращаются, помнят, чем ты их кормил, и у каждого своя история. О том, как прошёл вечер, часто говорит пустая или нетронутая тарелка.\n\nРАСТИ КАК ПОВАР\nДесять уровней, новые ножи и посуда, добавки со своей полки, а в конце праздничный ужин, где гости сядут за один стол.\n\nБез рекламы, покупок и регистрации. Интернет не нужен. Игра ничего о тебе не собирает.",
+      "whatsNew": "Игра заговорила по-английски. Язык можно сменить в настройках."
+    },
+    "en-US": {
+      "name": "Midnight Kitchen: Cook & Cut",
+      "subtitle": "Slice by hand, feed the night",
+      "keywords": "cooking,chef,knife,food,recipe,slicing,asmr,cozy,story,ramen,borscht,diner,restaurant,offline",
+      "promotionalText": "Slice with your finger, cook and feed the guests of the night. Whatever you cut is what ends up on the plate.",
+      "description": "Swipe across a vegetable and it splits exactly where your finger went. Crooked, thin, thick or into a hundred pieces: what you cut is what goes into the pot, and that is what your guest will eat.\n\nA big city, past midnight. In a side street glows the sign of a tiny kitchen with no menu. Someone walks in and says what they feel like. You cook, and little by little they tell you about themselves.\n\nCUT FOR REAL\nCarrots crunch, tomatoes drip, cabbage rustles. Every vegetable answers the knife in its own way. Or just cut on a free board, with no orders and no stars.\n\nCOOK WITH YOUR HANDS\nWatch the heat, stir with a finger or by rocking the phone, take it off in time. Thick pieces cook slower than thin ones, and soup can boil over. There are nine dishes, from salad and fried eggs to borscht, ramen and pancakes.\n\nGET TO KNOW YOUR GUESTS\nA doctor after her shift, a taxi driver, a musician, a late-night radio host. They come back, they remember what you fed them, and each has a story. How the evening went is often told by an empty plate, or by one nobody touched.\n\nGROW AS A COOK\nTen levels, new knives and cookware, extras from your own shelf, and in the end one big supper where all the guests sit down together.\n\nNo ads, no purchases, no sign-up. No internet needed. The game collects nothing about you.",
+      "whatsNew": "The game now speaks English. You can switch the language in Settings."
     }
   }
 }

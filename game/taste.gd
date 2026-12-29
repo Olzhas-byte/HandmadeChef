@@ -5,6 +5,7 @@ const RAW := 0.65
 const SOFT := 1.75
 
 const Guests := preload("res://game/guests.gd")
+const Words := preload("res://game/words.gd")
 
 
 ## How fast it cooks next to a potato of the same thickness.
@@ -27,9 +28,9 @@ static func advice(recipe: Dictionary, kind: String, name: String) -> String:
 		return ""
 	var much: float = SPEED.get(kind, 1.0)
 	if much == others.min():
-		return "%s %s дольше всех — режь потоньше" % [name, VERB[recipe.ware]]
+		return Words.put("%s %s дольше всех — режь потоньше", [name, VERB[recipe.ware]])
 	if much == others.max():
-		return "%s %s быстро — можно крупнее" % [name, VERB[recipe.ware]]
+		return Words.put("%s %s быстро — можно крупнее", [name, VERB[recipe.ware]])
 	return ""
 
 

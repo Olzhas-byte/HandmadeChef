@@ -1,0 +1,9 @@
+# Only tells the iPhone that the game is in Russian too: from it comes the name under the icon. The Russian lines stand in the code.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Ночная кухня"
+msgstr "Ночная кухня"

@@ -46,3 +46,5 @@ for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryU
 done
 # The game sends nothing anywhere, so it has no encryption to declare. Without this line every build waits for an answer.
 plutil -replace ITSAppUsesNonExemptEncryption -bool NO "$plist"
+# The App Store shows these on the page of the game. The names under the icon come from project.godot.
+plutil -replace CFBundleLocalizations -json '["en","ru"]' "$plist"

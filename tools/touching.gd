@@ -28,6 +28,8 @@ func swipe(from: Vector3, to: Vector3, when: String) -> void:
 	finger(b, 2)
 	await frames(24, when)
 func _initialize() -> void:
+	# In Russian unless another language is asked for, whatever this computer speaks.
+	load("res://game/words.gd").speak(OS.get_environment("SPEAK") if OS.has_environment("SPEAK") else "ru")
 	load("res://game/progress.gd").pretend = 10
 	await process_frame
 	var args := OS.get_cmdline_user_args()

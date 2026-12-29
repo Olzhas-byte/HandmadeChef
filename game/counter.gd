@@ -995,7 +995,7 @@ func write_more() -> void:
 		letter.visible = false
 	var here := guest.global_transform.affine_inverse() * plate.global_transform
 	_fork_turn = Vector3(-0.16, 0.42, 0)
-	for i in 3:
+	for i in word.get_child_count():
 		var letter: Node3D = word.get_child(i)
 		for way: Vector3 in [Vector3(-0.15, 0.12, -0.15), Vector3(0.15, 0.12, 0.15)]:
 			_right_goal = here * (word.position + letter.position + way) - Basis.from_euler(_fork_turn) * tip * _look.size

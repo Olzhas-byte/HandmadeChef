@@ -35,4 +35,8 @@ jobs:
           du -sh "$app"
           plutil -p "$app/Info.plist" | grep -E "BundleIdentifier|MinimumOS|DTSDKName|BundleVersion|Encryption"
           find "$app" -name 'PrivacyInfo.xcprivacy' -maxdepth 3 -print -exec plutil -p {} \;
+          echo "Languages and names:"
+          plutil -p "$app/Info.plist" | grep -iE -A3 "Region|Localizations|DisplayName|ShortVersion"
+          for words in "$app"/*.lproj/InfoPlist.strings; do echo "$words"; plutil -p "$words"; done
+          test -d "$app/en.lproj" && test -d "$app/ru.lproj"
           plutil -p "$app/Info.plist" | grep -iE "Orientation|DeviceFamily|UsageDescription" || true

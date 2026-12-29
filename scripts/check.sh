@@ -6,10 +6,14 @@ export PATH="$HOME/.local/bin:$PATH"
 mkdir -p build/saves
 rm -f build/check-*.log
 godot --headless --path . --import 2>&1 | tee build/check.log
+# Every line of the game has its English.
+python3 tools/words.py || { echo "FAIL  the English is not complete"; exit 1; }
 # The parts do not need each other, so four run side by side, each with its own saved games.
 # tools/test.gd: does the game work. tools/touching.gd: does nothing go through anything while one cuts, cooks or sits at the counter.
+# A part that starts with "en" is played in English.
 part() {
-  local name="${*// /-}"
+  if [ "$1" = en ]; then shift; export SPEAK=en; fi
+  local name="${SPEAK:-}${*// /-}"
   name="${name//.gd/}"
   # Always a new game: otherwise the spices run out after a few runs.
   rm -rf "build/saves/${name:?}"
@@ -21,6 +25,8 @@ export -f part
 xargs -P 4 -I{} bash -c 'part {}' <<'END'
 test.gd kitchen music pour
 test.gd finger buzz
+en test.gd finger
+en test.gd learn
 test.gd salad eggs soup
 test.gd pasta borscht baursak
 test.gd tomato_eggs

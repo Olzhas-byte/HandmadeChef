@@ -3,6 +3,10 @@ config_version=5
 [application]
 
 config/name="Ночная кухня"
+config/name.ios="Night Kitchen"
+config/name_localized={
+"ru": "Ночная кухня"
+}
 run/main_scene="res://game/kitchen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://ios/icon-1024.png"
@@ -19,6 +23,11 @@ window/handheld/orientation=4
 
 pointing/emulate_touch_from_mouse=true
 sensors/enable_accelerometer=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://game/words/ru.po")
+locale/fallback="ru"
 
 [physics]
 

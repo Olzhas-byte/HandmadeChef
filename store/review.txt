@@ -1,5 +1,5 @@
-The game is in Russian. It works offline, needs no account and has no purchases or ads.
+The game is in English and Russian. It follows the language of the phone and can be switched under My dishes > Settings. It works offline, needs no account and has no purchases or ads.
 
-How to play: tap an order card, then "Готовить" (Cook). Swipe across a vegetable to cut it exactly where your finger goes. The button at the bottom right moves the pieces to the bowl or the pot. On the stove, stir with a circular swipe (or by rocking the phone), and when the dots on the scale are in the green zone press "Готово" (Done). Tap the plate to add toppings, then press "Подать" (Serve).
+How to play: tap an order card, then "Cook". Swipe across a vegetable to cut it exactly where your finger goes. The button at the bottom right moves the pieces to the bowl or the pot. On the stove, stir with a circular swipe (or by rocking the phone), and when the dots on the scale are in the green zone press "Done". Tap the plate to add toppings, then press "Serve".
 
-"Просто порезать" (Just cut) on the menu opens a free cutting board with nothing to finish. New dishes and the night guests of the story open as the cook's level grows; the first dishes take a few minutes each.
+"Just cut" on the menu opens a free cutting board with nothing to finish. New dishes and the night guests of the story open as the cook's level grows; the first dishes take a few minutes each.

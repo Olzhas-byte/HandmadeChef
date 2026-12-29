@@ -16,6 +16,8 @@ var only: PackedStringArray = []
 
 
 func _initialize() -> void:
+	# In Russian unless another language is asked for, whatever this computer speaks.
+	load("res://game/words.gd").speak(OS.get_environment("SPEAK") if OS.has_environment("SPEAK") else "ru")
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		target = args[0]
@@ -295,6 +297,9 @@ func _guests() -> void:
 	ui._open_store()
 	await pause(0.2)
 	await save("_g3_store")
+	ui._open_about(false)
+	await pause(0.2)
+	await save("_g4_settings")
 
 
 ## Every spice on the same plate, one after another.

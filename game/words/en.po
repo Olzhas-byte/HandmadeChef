@@ -1,0 +1,3876 @@
+# English for «Полуночная кухня». The Russian line in the code is the key.
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# --- cooking.gd ---
+
+msgid "Этот кусочек уже мелкий"
+msgstr "This piece is small already"
+
+msgid "Простой нож тоньше не режет"
+msgstr "A plain knife can't cut thinner"
+
+msgid "Тоньше этот нож не режет"
+msgstr "This knife can't cut thinner"
+
+msgid "Тоньше уже некуда"
+msgstr "It can't get any thinner"
+
+msgid "Доска полная! Возьми новый овощ"
+msgstr "The board is full! Take a new one"
+
+msgid "Хватит! Мельче уже не нужно"
+msgstr "That's enough! No need to go finer"
+
+msgid "Ой, убежало! Убавь огонь и помешай"
+msgstr "Oops, it boiled over! Lower the heat and stir"
+
+msgid "И это ещё %s. Неожиданно, но мне нравится."
+msgstr "And there's %s in it. Unexpected, but I like it."
+
+msgid "В блокнот: %s — %s."
+msgstr "Noted: %s — %s."
+
+msgid "то самое"
+msgstr "that's the one"
+
+msgid "по душе"
+msgstr "a hit"
+
+msgid "не мешает"
+msgstr "no harm done"
+
+msgid "больше не надо"
+msgstr "never again"
+
+# --- feast.gd ---
+
+msgid "Линейку я убрала. Режу точно как вы в первый раз."
+msgstr "I put the ruler away. I'm cutting just like you did the first time."
+
+msgid "Видите, вот тут рука дрогнула? Это лучшее место."
+msgstr "See where the hand slipped, right here? That's the best part."
+
+msgid "Свёкла моя. Я ради неё через океан летал."
+msgstr "The beet is mine. I flew across an ocean for it."
+
+msgid "Ваша рука идёт так… и так. Я полгода смотрел в зеркало заднего вида."
+msgstr "Your hand goes like this… and this. I watched it in the mirror for half a year."
+
+msgid "А у вас тут ритм! Раз, раз, пауза."
+msgstr "Hey, you've got a rhythm here! One, one, rest."
+
+msgid "Весь второй куплет стоит на вашей картошке. Не говорите басистке."
+msgstr "The whole second verse is built on your potatoes. Don't tell the bass player."
+
+msgid "Лук режу я. Есть не буду, но режу лучше всех в отделении."
+msgstr "I'll cut the onion. I won't eat it, but nobody on my ward cuts it better."
+
+msgid "Я не плачу. Это профессиональное."
+msgstr "I'm not crying. It's professional."
+
+msgid "«Доброй ночи, город. Сегодня в эфире капуста»."
+msgstr "“Good evening, city. On air tonight: cabbage.”"
+
+msgid "Не дышите в микрофон. Тут самый хруст."
+msgstr "Don't breathe into the mic. This is the crunchiest bit."
+
+msgid "Помидор последним. Мама смотрит по видео и молчит. Значит, правильно!"
+msgstr "Tomato goes last. Mom is watching on video and saying nothing. So it's right!"
+
+msgid "Повторила за вами каждое движение. Научный метод."
+msgstr "I copied your every move. The scientific method."
+
+msgid "Праздничный ужин"
+msgstr "The Big Supper"
+
+msgid "Суббота, 00:00. Снег. Вывеска не горит впервые за всё время."
+msgstr "Saturday, 00:00. Snow. The sign is off for the first time ever."
+
+msgid "А кто готовит?"
+msgstr "So who's cooking?"
+
+msgid "Я только на минуту"
+msgstr "I'm just here for a minute"
+
+msgid "Софи"
+msgstr "Sophie"
+
+msgid "Мы. Все восемь. Рецепт простой: делаем как вы."
+msgstr "We are. All eight of us. The recipe is simple: do what you do."
+
+msgid "Вы так говорите каждую ночь. Фартук вот сюда. Садитесь."
+msgstr "You say that every night. Apron goes over there. Sit down."
+
+msgid "Томас"
+msgstr "Thomas"
+
+msgid "Огонь за мной. Я всю жизнь думал, что не умею готовить. Оказалось, я просто никогда не стоял рядом."
+msgstr "I'll watch the fire. All my life I thought I couldn't cook. Turns out I just never stood close enough."
+
+msgid "Сорок минут спустя"
+msgstr "Forty minutes later"
+
+msgid "Пробовали все восемь. Каждый посолил."
+msgstr "All eight of them tasted it. Every one of them added salt."
+
+msgid "Айя"
+msgstr "Aya"
+
+msgid "Сметану довезла лично. Она ехала пристёгнутой."
+msgstr "I delivered the sour cream myself. It wore a seat belt."
+
+msgid "На двери записка: «Закрыто на один вечер». Почерк не ваш."
+msgstr "A note on the door: “Closed for one evening.” Not your handwriting."
+
+msgid "Стоп. По плану дальше вы сидите."
+msgstr "Stop. According to the plan, this is where you sit."
+
+msgid "Мэй"
+msgstr "Mei"
+
+msgid "Я посчитала. %s, и ни разу за столом. Это аномалия."
+msgstr "I did the math. %s, and you never once sat down. That's an anomaly."
+
+msgid "Я посчитала. Вы ни разу не сидели за столом. Это аномалия."
+msgstr "I did the math. You have never once sat at the table. That's an anomaly."
+
+msgid "Один раз сидели. Со мной. Я всем рассказал."
+msgstr "Once. You sat down once. With me. I've told everyone."
+
+msgid "Перед вами полная тарелка. И впервые она ваша."
+msgstr "A full plate in front of you. And for once it's yours."
+
+msgid "Лео"
+msgstr "Leo"
+
+msgid "Оскар"
+msgstr "Oscar"
+
+msgid "Меняемся! Стульев три, а нас восемь. Софи, это просчёт."
+msgstr "Switch! Three chairs and eight of us. Sophie, that's a design flaw."
+
+msgid "Подвиньтесь, такси приехало за Норой. Шучу. Но подвиньтесь."
+msgstr "Move over, Nora's taxi is here. Kidding. But do move over."
+
+msgid "Это не просчёт. Это чтобы каждый посидел напротив повара."
+msgstr "It's not a flaw. It's so that everybody gets to sit across from the cook."
+
+msgid "Попробовать"
+msgstr "Taste it"
+
+msgid "Ещё ложку"
+msgstr "Another spoon"
+
+msgid "И ещё одну"
+msgstr "And another"
+
+msgid "Ещё"
+msgstr "More"
+
+msgid "Последняя ложка"
+msgstr "The last spoon"
+
+msgid "Ну как? Стол, плита, люди. Больше на чертеже ничего не нужно."
+msgstr "Well? A table, a stove, people. The drawing needs nothing else."
+
+msgid "Я проверяла. Всё лишнее стёрла."
+msgstr "I checked. Everything extra got erased."
+
+msgid "Я дописал песню. Последнее слово там «спасибо»."
+msgstr "I finished the song. The last word is “thanks”."
+
+msgid "Рифмы к нему нет. Я искал. Пусть стоит одно."
+msgstr "I couldn't find a rhyme for it. I looked. Let it stand alone."
+
+msgid "По формуле тарелка остынет через двадцать минут."
+msgstr "By the formula, your plate goes cold in twenty minutes."
+
+msgid "Но нас тут восемь человек, и мы греем. Поправка на гостей!"
+msgstr "But there are eight of us giving off heat. I've added a guest correction!"
+
+msgid "Вы тогда дали мне поспать. Сорок минут. Я каждую помню."
+msgstr "You let me sleep that night. Forty minutes. I remember every one of them."
+
+msgid "Сегодня смена у нас. А вы отдыхайте. Это назначение врача."
+msgstr "Tonight the shift is ours. You rest. Doctor's orders."
+
+msgid "Вы тогда меня разбудили, и правильно: меня ждали."
+msgstr "You woke me up that night, and you were right: they needed me."
+
+msgid "Сегодня ждут вас. Но торопиться не надо. Это назначение врача."
+msgstr "Tonight they're waiting for you. But don't rush. Doctor's orders."
+
+msgid "«Повторяю для тех, кто только включил: повар ест»."
+msgstr "“For those just tuning in: the cook is eating. I repeat, the cook is eating.”"
+
+msgid "Нам уже звонят. Спрашивают, вкусно ли. Кивните погромче."
+msgstr "People are calling already. They ask if it's good. Nod a little louder."
+
+msgid "Молчите? Сестра тоже молчала. Значит, получилось."
+msgstr "No words? My sister had none either. That means it worked."
+
+msgid "Тот пассажир нарезал хлеб. Сам попросил нож. Я чуть не заглох."
+msgstr "That passenger of mine sliced the bread. Asked for a knife himself. I nearly stalled."
+
+msgid "Клара солила. Если пересолено, это любя."
+msgstr "Clara did the salt. If it's too much, that's love."
+
+msgid "Соль я положил сам. Немного. Анна сказала бы: ещё."
+msgstr "I put the salt in myself. A little. Anna would have said: more."
+
+msgid "Вы тогда сели рядом. Теперь моя очередь."
+msgstr "You sat down next to me once. Now it's my turn."
+
+msgid "Рядом со мной долго было пусто. А сегодня я сам занял место."
+msgstr "The seat next to me was empty for a long time. Tonight I'm the one who fills it."
+
+msgid "Это мой главный адрес за всё время. Довезла, не расплескала."
+msgstr "The most important address I've ever had. Delivered, not a drop spilled."
+
+msgid "Вы сами-то ели? …Теперь да!"
+msgstr "Have you eaten, though? …Now you have!"
+
+msgid "Пусто. До последнего кусочка."
+msgstr "Empty. Down to the last bite."
+
+msgid "Спасибо"
+msgstr "Thank you"
+
+msgid "А добавка есть?"
+msgstr "Any seconds?"
+
+msgid "Это вам. И сидите, посуду мы тоже моем сами."
+msgstr "This is for you. And stay put, we're doing the dishes too."
+
+msgid "Вот. Теперь вы настоящий гость."
+msgstr "Here. Now you're a real guest."
+
+msgid "За стеклом кто-то остановился. Снег на плечах. Читает записку на двери."
+msgstr "Someone has stopped outside. Snow on their shoulders. They're reading the note on the door."
+
+msgid "Один стул как раз свободен. Ну что, повар?"
+msgstr "There happens to be one free chair. Well, chef?"
+
+msgid "Открыто!"
+msgstr "We're open!"
+
+msgid "Полуночная кухня"
+msgstr "Midnight Kitchen"
+
+msgid "%s. %s. Свет горит."
+msgstr "%s. %s. The light is on."
+
+msgid "Восемь гостей и один новый"
+msgstr "Eight guests and one new one"
+
+msgid "%d ужин"
+msgstr "%d supper"
+
+msgid "%d ужина"
+msgstr "%d suppers"
+
+msgid "%d ужинов"
+msgstr "%d suppers"
+
+# --- guestbook.gd ---
+
+msgid "Кто сегодня придёт?"
+msgstr "Who's coming tonight?"
+
+msgid "Гости помнят прошлый раз. Блокнот помогает и тебе."
+msgstr "Guests remember last time. The notebook helps you remember too."
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "ещё раз"
+msgstr "once more"
+
+msgid "сегодня готовят для тебя"
+msgstr "tonight they cook for you"
+
+msgid "Ещё ничего у вас не пробовал."
+msgstr "Hasn't tried anything here yet."
+
+msgid "Ещё ничего у вас не пробовала."
+msgstr "Hasn't tried anything here yet."
+
+msgid "ждёт сегодня"
+msgstr "coming tonight"
+
+msgid "зайдёт просто поесть"
+msgstr "may drop by for a bite"
+
+msgid "Всегда берёт: "
+msgstr "The usual: "
+
+msgid "Лук не ест!"
+msgstr "No onion!"
+
+msgid "В прошлый раз"
+msgstr "Last time"
+
+msgid "Ещё ни разу не пробовали."
+msgstr "Hasn't tasted anything yet."
+
+msgid "Любимый вкус"
+msgstr "Favorite flavor"
+
+msgid "Пока ни одной подсказки. Послушай, что скажет за стойкой."
+msgstr "No hints yet. Listen to what they say at the counter."
+
+msgid "Найден: %s."
+msgstr "Found: %s."
+
+msgid "Кажется, это %s. Угости ещё раз вечером."
+msgstr "It seems to be %s. Serve it again some night."
+
+msgid "Что пробовали"
+msgstr "Already tried"
+
+msgid "Сегодня есть что рассказать."
+msgstr "There's a story to tell tonight."
+
+msgid "История рассказана. Осталась дружба."
+msgstr "The story is told. The friendship stays."
+
+msgid "найди любимый вкус"
+msgstr "find the favorite flavor"
+
+msgid "Чтобы узнать, чем всё кончится, найди любимый вкус."
+msgstr "To see how it ends, find the favorite flavor."
+
+msgid "Продолжение истории: %s. А поесть зайти можно всегда."
+msgstr "The story goes on: %s. But dinner is always welcome."
+
+msgid "Ждать гостя"
+msgstr "Invite"
+
+msgid "Первая ночь"
+msgstr "First night"
+
+msgid "Вторая ночь"
+msgstr "Second night"
+
+# --- guests.gd ---
+
+msgid "как хочешь"
+msgstr "your way"
+
+msgid "помельче"
+msgstr "cut small"
+
+msgid "Мелко-мелко, как и было в заказе!"
+msgstr "Nice and small, just like I asked!"
+
+msgid "Вкусно! Но в заказе было «помельче»."
+msgstr "Tasty! But I did ask for small pieces."
+
+msgid "покрупнее"
+msgstr "cut big"
+
+msgid "Вот это куски! Как и было в заказе."
+msgstr "Now those are chunks! Just like I asked."
+
+msgid "Вкусно! Но в заказе было «покрупнее»."
+msgstr "Tasty! But I did ask for big pieces."
+
+msgid "поровнее"
+msgstr "cut even"
+
+msgid "Кусочек к кусочку! Как по линейке."
+msgstr "Every piece a perfect match! Like you used a ruler."
+
+msgid "Вкусно! А кусочки-то все разные."
+msgstr "Tasty! But no two pieces are the same."
+
+msgid "соседка сверху"
+msgstr "upstairs neighbor"
+
+msgid "Я живу над вами. Третий день, и плиты в квартире нет. Салат же можно без плиты?"
+msgstr "I live right above you. Day three, still no stove. A salad doesn't need a stove, right?"
+
+msgid "Дома я ем на коробке с надписью «посуда». Посуды в ней нет."
+msgstr "At home I eat off a box marked “dishes”. There are no dishes in it."
+
+msgid "Плиту привезли. Оказалось, соседу. Салат, пожалуйста."
+msgstr "My stove arrived. Turns out it was my neighbor's. Salad, please."
+
+msgid "Зато теперь мы с соседом здороваемся."
+msgstr "At least the neighbor and I say hello now."
+
+msgid "Сосед спросил, что я сегодня готовлю. Я сказала: салат. Технически это правда."
+msgstr "My neighbor asked what I'm making tonight. I said salad. Technically it's true."
+
+msgid "Я архитектор. Черчу людям кухни. Смешно, да?"
+msgstr "I'm an architect. I design kitchens for people. Funny, right?"
+
+msgid "Продлила аренду ещё на год. Отметим? Салатом, конечно."
+msgstr "I renewed my lease for another year. Shall we celebrate? With salad, obviously."
+
+msgid "Плиту я так и не заказала. Кажется, мне просто нравится сюда спускаться."
+msgstr "I never did order that stove. I think I just like coming down here."
+
+msgid "Я начертила вашу кухню. В разрезе. Режьте, а я сверю."
+msgstr "I drew your kitchen. In cross-section. You cut, I'll check."
+
+msgid "Всё сходится. Только на чертеже за стойкой нет меня. Дорисую."
+msgstr "It all adds up. Only I'm not at the counter in the drawing. I'll add me."
+
+msgid "студентка"
+msgstr "student"
+
+msgid "Яичница с помидорами! У нас дома её делают каждый день. Можно?"
+msgstr "Eggs with tomatoes! Back home we have it every day. Could you?"
+
+msgid "Вкусно. Но не то. Не обижайтесь, я сама не знаю, чего не хватает."
+msgstr "Tasty. But not quite it. Don't be offended, I don't know what's missing either."
+
+msgid "Дома помидоры резали крупнее. Попробуем?"
+msgstr "Back home the tomatoes were cut bigger. Shall we try?"
+
+msgid "Уже теплее. Это я не про температуру."
+msgstr "Getting warmer. And I don't mean the temperature."
+
+msgid "Спросила у мамы рецепт. Прислала голосовое на девять минут. Про яичницу там секунд десять."
+msgstr "I asked Mom for the recipe. She sent a nine-minute voice message. About ten seconds are about the eggs."
+
+msgid "Остальное про то, что я не ношу шарф."
+msgstr "The rest is about me not wearing a scarf."
+
+msgid "Сдала термодинамику. На чужом языке. Яичницу, срочно!"
+msgstr "I passed thermodynamics. In a foreign language. Eggs, stat!"
+
+msgid "Профессор спросил, откуда я так знаю теплопередачу. Сказала: смотрю, как жарят."
+msgstr "The professor asked how I know heat transfer so well. I said I watch someone fry."
+
+msgid "Сегодня никому не звоню. Просто голодная."
+msgstr "I'm not calling anyone tonight. I'm just hungry."
+
+msgid "Вот. То самое. Знаете, чего не хватало? Чтобы кто-то спросил, как дела."
+msgstr "There. That's it. You know what was missing? Someone asking how I'm doing."
+
+msgid "Мама диктовала, я записывала: яйца жидкие, помидоры сочные, и всё это на рис. Сделаем?"
+msgstr "Mom dictated, I wrote it down: runny eggs, juicy tomatoes, all of it over rice. Shall we?"
+
+msgid "Это почти дом. Дом через две остановки."
+msgstr "It's almost home. Home, minus two stops."
+
+msgid "Соседка по комнате спросила, чем это так пахнет. Теперь нас двое. Помидоры покрупнее!"
+msgstr "My roommate asked what smells so good. Now there are two of us. Bigger tomatoes, please!"
+
+msgid "Она думала, рис бывает только в пакетиках. Я взялась за её образование."
+msgstr "She thought rice only came in little bags. I've taken charge of her education."
+
+msgid "Однокурсник спорит, что палочками рис с яйцом не съесть. Порежьте помельче, пусть будет честно."
+msgstr "A classmate bets nobody can eat rice and egg with chopsticks. Cut it small, let's keep it fair."
+
+msgid "Съела до зёрнышка. Он снимал на видео. Теперь просит не видео, а добавки."
+msgstr "Every last grain. He filmed it. Now he isn't asking for the video, he's asking for seconds."
+
+msgid "Меня просят устроить вечер китайской кухни. В общежитии. На одной плитке!"
+msgstr "They want me to host a Chinese food night. In the dorm. On one hot plate!"
+
+msgid "Пришло сорок человек. Плитка выжила, пробки — нет. Ели при свечах. Все решили, что так задумано."
+msgstr "Forty people came. The hot plate survived, the fuses didn't. We ate by candlelight. Everyone thought it was the plan."
+
+msgid "Мы с мамой придумали ужинать вместе. Я ночью, она утром. По видео."
+msgstr "Mom and I decided to have dinner together. Me at night, her in the morning. On video."
+
+msgid "Она поставила вторую тарелку напротив телефона. Такую же. Я сверила."
+msgstr "She set a second plate in front of the phone. Same as mine. I checked."
+
+msgid "Даниэль"
+msgstr "Daniel"
+
+msgid "папа, который не спит"
+msgstr "a dad who can't sleep"
+
+msgid "Дочка не спит. Говорит: «Уснула бы, но блинчики». Логику я не понял, но спорить не стал."
+msgstr "My daughter's awake. She says: “I'd sleep, but pancakes.” I didn't follow the logic, but I didn't argue."
+
+msgid "Заверните один с собой. …Нет, три. Она умеет считать."
+msgstr "One to go, please. …No, three. She can count."
+
+msgid "Лу проверила прошлые. Вердикт: вкусно, но клубника «слишком взрослая». Можно помельче?"
+msgstr "Lou reviewed the last batch. Verdict: tasty, but the strawberries are “too grown-up”. Could you cut them small?"
+
+msgid "Съела и потребовала сказку. Я знаю одну, про робота-пылесоса. Она её уже исправила."
+msgstr "She ate it and demanded a story. I know one, about a robot vacuum. She's already corrected it."
+
+msgid "Теперь она не спит, потому что ждёт блинчиков. Кажется, я всё испортил."
+msgstr "Now she stays up because she's waiting for pancakes. I think I broke something."
+
+msgid "Договорились: только по пятницам. Подписали бумагу. С её стороны — отпечаток клубники."
+msgstr "We have a deal: Fridays only. Signed on paper. Her signature is a strawberry print."
+
+msgid "Завтра у нас спектакль. Лу играет клубнику. Главная роль. Режьте крупно, для храбрости!"
+msgstr "The school play is tomorrow. Lou is the strawberry. It's the lead. Cut them big, for courage!"
+
+msgid "Она вышла на сцену и забыла слова. Сказала: «Я просто вкусная». Зал встал."
+msgstr "She walked on stage and forgot her lines. So she said: “I'm just delicious.” Standing ovation."
+
+msgid "Уснула. Сама. В девять. Я час ходил по квартире и не знал, куда себя деть."
+msgstr "She fell asleep. On her own. At nine. I walked around the apartment for an hour with no idea what to do."
+
+msgid "Кажется, блинчики были нужны мне. Она просто раньше поняла."
+msgstr "I think I was the one who needed pancakes. She just figured it out first."
+
+msgid "Кен"
+msgstr "Ken"
+
+msgid "бывший повар"
+msgstr "used to be a chef"
+
+msgid "Таксист думает, что я сплю на заднем сиденье. Не выдавайте. Рамен. Если умеете."
+msgstr "The taxi driver thinks I'm asleep in the back seat. Don't tell. Ramen. If you know how."
+
+msgid "…Умеете. Бульон я бы держал дольше. Но я больше не держу бульоны."
+msgstr "…You know how. I'd have kept the broth longer. But I don't keep broths anymore."
+
+msgid "Я смотрел через стекло, как вы режете. Поровнее. Лук не виноват, что вы торопитесь."
+msgstr "I watched you cut through the glass. More even, please. It's not the onion's fault you're in a hurry."
+
+msgid "Ровно. На моей кухне за такое молчали. Это была высшая похвала."
+msgstr "Even. In my kitchen people went silent for this. It was the highest praise."
+
+msgid "Однажды я попробовал свой суп и ничего не почувствовал. Снял фартук и ушёл. В зале сидели сорок человек."
+msgstr "One day I tasted my own soup and felt nothing. I took off my apron and left. Forty people in the dining room."
+
+msgid "Здесь чувствую. Соль, дым. И то, что вы сегодня не выспались."
+msgstr "Here I feel it. The salt, the smoke. And that you didn't sleep well."
+
+msgid "Приснилось, что опаздываю на смену. Впервые за три года обрадовался. Не мельчите сегодня."
+msgstr "I dreamed I was late for my shift. First time in three years I was happy about it. Don't cut it too fine tonight."
+
+msgid "Оскар нашёл в багажнике мой нож. Сделал вид, что случайно. Он плохо делает вид."
+msgstr "Oscar found my knife in his trunk. Acted like it was an accident. He's a bad actor."
+
+msgid "Открываю место. Девять стульев, одно блюдо. Сегодня я в последний раз просто гость."
+msgstr "I'm opening a place. Nine chairs, one dish. Tonight is the last time I'm just a guest."
+
+msgid "Мебельщик ошибся, привёз десять стульев. Десятый ваш. Приходите без ужина."
+msgstr "The carpenter messed up and brought ten chairs. The tenth is yours. Come hungry."
+
+msgid "музыкант"
+msgstr "musician"
+
+msgid "Самый дешёвый суп. И хлеб, если он бесплатный."
+msgstr "The cheapest soup you've got. And bread, if it's free."
+
+msgid "Рифма дня: «суп — глуп». Не записывайте."
+msgstr "Rhyme of the day: “soup — nincompoop”. Don't write that down."
+
+msgid "Играл в переходе, заработал на две порции. Возьму одну."
+msgstr "I played in the subway and made enough for two bowls. I'll take one."
+
+msgid "На вторую куплю струну. Старая лопнула прямо на припеве."
+msgstr "The other one buys a string. The old one snapped right in the chorus."
+
+msgid "Позвали на разогрев. Двенадцать минут! Супа бы, а то голос дрожит."
+msgstr "I got an opening slot. Twelve minutes! Some soup, please, my voice is shaking."
+
+msgid "Новая рифма: «морковь — любовь». Да, я знаю. Но зал подпевал."
+msgstr "New rhyme: “carrot — can't bear it”. Yes, I know. But the crowd sang along."
+
+msgid "Двенадцать минут прошли. Помню первую и последнюю. Суп!"
+msgstr "The twelve minutes are over. I remember the first and the last. Soup!"
+
+msgid "Под тарелкой медиатор. Это вам. Им сыграны те самые двенадцать минут."
+msgstr "There's a guitar pick under the plate. It's for you. It played those twelve minutes."
+
+msgid "Свой концерт. Настоящий, с афишей. Но сначала суп."
+msgstr "My own show. A real one, with a poster. But soup first."
+
+msgid "Вот билет, место у сцены. Песня называется «Открыто после полуночи»."
+msgstr "Here's your ticket, right by the stage. The song is called “Open After Midnight”."
+
+msgid "Нора"
+msgstr "Nora"
+
+msgid "ведёт ночное радио"
+msgstr "hosts late-night radio"
+
+msgid "Эфир через сорок минут. Пасту, и поговорите со мной: надо размять голос."
+msgstr "On air in forty minutes. Pasta, and talk to me: I need to warm up my voice."
+
+msgid "Сегодня передача о сне. Слушают три человека."
+msgstr "Tonight's show is about sleep. Three people are listening."
+
+msgid "Слушателей уже пять. Двое — моя мама с разных телефонов. Паста!"
+msgstr "We're up to five listeners. Two of them are my mom on different phones. Pasta!"
+
+msgid "Рассказала в эфире, как вы режете лук. Кто-то написал: «Включите ещё»."
+msgstr "I described on air how you cut an onion. Someone wrote in: “Play it again.”"
+
+msgid "Можно поставлю на стойку микрофон? Режьте поровнее, вас слушает город."
+msgstr "Can I put a mic on the counter? Cut nice and even, the city is listening."
+
+msgid "Двадцать минут хруста. Звонков больше, чем за весь год."
+msgstr "Twenty minutes of crunch. More calls than all last year."
+
+msgid "Передачу закрывают. Или нет. Решат утром. Пасту, и побольше."
+msgstr "They're canceling the show. Or not. They'll decide in the morning. Pasta, and lots of it."
+
+msgid "Спасибо, что не сказали «всё будет хорошо». Все говорят."
+msgstr "Thanks for not saying “it'll be fine”. Everyone says that."
+
+msgid "Не закрыли! Дали целый час, с полуночи. Угадайте название."
+msgstr "Not canceled! They gave me a whole hour, from midnight. Guess the name."
+
+msgid "«Кухня на волне». Первый гость — вы. Можно просто резать и молчать."
+msgstr "“Kitchen on the Air”. You're my first guest. You can just cut and say nothing."
+
+msgid "ночной таксист"
+msgstr "night taxi driver"
+
+msgid "Пассажир два часа рассказывал про борщ. Я его высадил и поехал искать борщ."
+msgstr "A passenger talked about borscht for two hours. I dropped him off and went looking for borscht."
+
+msgid "Он не врал. Он даже преуменьшил."
+msgstr "He wasn't lying. If anything, he was modest."
+
+msgid "Девять заказов, и все в аэропорт. А сам я не летал одиннадцать лет. Борщ!"
+msgstr "Nine rides, all to the airport. And I haven't flown in eleven years. Borscht!"
+
+msgid "Зато знаю все терминалы. И где в каждом розетка."
+msgstr "At least I know every terminal. And every power outlet in them."
+
+msgid "Тот пассажир снова сел ко мне. Просил передать: свёклу помельче."
+msgstr "That passenger got in again. He asked me to pass it on: cut the beets smaller."
+
+msgid "Он бывший повар. Говорит, бросил. Так про борщ не говорят, если бросил."
+msgstr "He used to be a chef. Says he quit. Nobody who quit talks about borscht like that."
+
+msgid "Сестра прислала билет. На самолёт. Мне. Ем, чтобы не думать."
+msgstr "My sister sent me a ticket. For a plane. Me. I'm eating so I don't have to think."
+
+msgid "Восемь часов без руля. Куда там девать руки?"
+msgstr "Eight hours without a steering wheel. Where do I put my hands?"
+
+msgid "Слетал! Обратно вёз одного пассажира: себя. Борщ, как обычно."
+msgstr "I flew! On the way back I drove one passenger: me. Borscht, as usual."
+
+msgid "Там тоже варят борщ. Ваш лучше. Сестре я этого не сказал."
+msgstr "They make borscht there too. Yours is better. I didn't tell my sister."
+
+msgid "курьер на велосипеде"
+msgstr "bike courier"
+
+msgid "Мне показалось, или баурсаками пахнет на весь квартал?"
+msgstr "Is it just me, or does the whole block smell of baursaks?"
+
+msgid "В детстве я съедала двадцать. Сегодня съем двадцать один."
+msgstr "As a kid I could eat twenty. Tonight I'm going for twenty-one."
+
+msgid "Сорок минут в гору, и заказ отменили у самой двери. Баурсаки, погорячее!"
+msgstr "Forty minutes uphill, and they canceled right at the door. Baursaks, extra hot!"
+
+msgid "Гора в городе одна. И на ней всегда кто-то хочет суши."
+msgstr "There's one hill in this city. And someone on it always wants sushi."
+
+msgid "Врач велела неделю не крутить педали. Сижу. Скучаю. Жую."
+msgstr "The doctor said no pedaling for a week. So I sit. I'm bored. I chew."
+
+msgid "Врач из больницы напротив, кстати. Она и съела мой последний баурсак."
+msgstr "The doctor from the hospital across the street, by the way. She's also the one who ate my last baursak."
+
+msgid "Колено разрешили! Приведу друзей, можно? Нас будет много."
+msgstr "My knee is cleared! Can I bring friends? There'll be a lot of us."
+
+msgid "Лео играл, таксист спорил с радио, студентка объясняла, почему тесто надувается. Лучший вечер."
+msgstr "Leo played, the taxi driver argued with the radio, the student explained why dough puffs up. Best night ever."
+
+msgid "Открываю свою доставку. Только ночную. Первый адрес в списке — ваш."
+msgstr "I'm starting my own delivery. Nights only. First address on the list is yours."
+
+msgid "На логотипе баурсак на колёсах. Рисовала ваша соседка сверху. Колёса ровные."
+msgstr "The logo is a baursak on wheels. Your upstairs neighbor drew it. The wheels are perfectly round."
+
+# --- interface.gd ---
+
+msgid "Морковь"
+msgstr "Carrot"
+
+msgid "Свёкла"
+msgstr "Beet"
+
+msgid "Картошка"
+msgstr "Potato"
+
+msgid "Лук"
+msgstr "Onion"
+
+msgid "Помидор"
+msgstr "Tomato"
+
+msgid "Огурец"
+msgstr "Cucumber"
+
+msgid "Капуста"
+msgstr "Cabbage"
+
+msgid "Тесто"
+msgstr "Dough"
+
+msgid "Зелёный лук"
+msgstr "Green onion"
+
+msgid "Клубника"
+msgstr "Strawberry"
+
+msgid "Банан"
+msgstr "Banana"
+
+msgid "Наруто"
+msgstr "Naruto"
+
+msgid "Яйцо"
+msgstr "Egg"
+
+msgid "Яйца"
+msgstr "Eggs"
+
+msgid "Коснись тарелки — положи сметану"
+msgstr "Tap the plate to add sour cream"
+
+msgid "Теперь посыпь укропом"
+msgstr "Now sprinkle some dill"
+
+msgid "Коснись тарелки — натри сыра"
+msgstr "Tap the plate to grate cheese"
+
+msgid "Коснись тарелки — посыпь сахарной пудрой"
+msgstr "Tap the plate to dust with powdered sugar"
+
+msgid "Коснись тарелки — посыпь кунжутом"
+msgstr "Tap the plate to sprinkle sesame"
+
+msgid "Коснись тарелки — поставь лист нори"
+msgstr "Tap the plate to add a sheet of nori"
+
+msgid "Не класть"
+msgstr "Leave it out"
+
+msgid "Мои блюда"
+msgstr "My dishes"
+
+msgid "Просто порезать"
+msgstr "Just cut"
+
+msgid "Кладовая"
+msgstr "Pantry"
+
+msgid "Первый гость: уровень 2"
+msgstr "First guest: level 2"
+
+msgid "Гости зайдут поесть"
+msgstr "Guests may drop by"
+
+msgid "Ждут: %s"
+msgstr "Waiting: %s"
+
+msgid " и ещё %d"
+msgstr " +%d"
+
+msgid "Все восемь собрались. Ждут тебя"
+msgstr "All eight are waiting for you"
+
+msgid "Чей заказ возьмём?"
+msgstr "Whose order is it?"
+
+msgid "Уровень %d"
+msgstr "Level %d"
+
+msgid "с %d уровня"
+msgstr "from level %d"
+
+msgid "Просит: "
+msgstr "Wants it: "
+
+msgid "Сегодня без историй. Просто хочется есть."
+msgstr "No stories today. Just hungry."
+
+msgid "Нож: "
+msgstr "Knife: "
+
+msgid "нужен "
+msgstr "needs "
+
+msgid "Тонкая кастрюля"
+msgstr "Thin pot"
+
+msgid "Толстая кастрюля"
+msgstr "Heavy pot"
+
+msgid "Тонкая сковорода"
+msgstr "Thin pan"
+
+msgid "Чугунная сковорода"
+msgstr "Cast-iron pan"
+
+msgid "следи за огнём"
+msgstr "watch the heat"
+
+msgid "подходит"
+msgstr "good for this"
+
+msgid "Продукты"
+msgstr "Produce"
+
+msgid ": лучше "
+msgstr ": best is "
+
+msgid "Готовить"
+msgstr "Cook"
+
+msgid "Готовить за %d"
+msgstr "Cook for %d"
+
+msgid "бесплатно"
+msgstr "free"
+
+msgid "%d чаевых"
+msgstr "%d in tips"
+
+msgid "Отлично"
+msgstr "Great"
+
+msgid "Уровень %d · %s"
+msgstr "Level %d · %s"
+
+msgid "Звёзд: %d. До следующего уровня: %d"
+msgstr "Stars: %d. To the next level: %d"
+
+msgid "Звёзд: %d"
+msgstr "Stars: %d"
+
+msgid "ночью: "
+msgstr "tonight: "
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Режь как хочешь. Никто не торопит"
+msgstr "Cut any way you like. No rush"
+
+msgid "Кусочков: %d   ·   самый тонкий: %s мм"
+msgstr "Pieces: %d   ·   thinnest: %s mm"
+
+msgid "Подать"
+msgstr "Serve"
+
+msgid "Первая тарелка"
+msgstr "First plate"
+
+msgid "Вторая тарелка"
+msgstr "Second plate"
+
+msgid "Проведи пальцем поперёк — там и разрежет"
+msgstr "Swipe a finger across, and that's where it cuts"
+
+msgid "Режь как хочешь"
+msgstr "Cut any way you like"
+
+msgid "Можно ещё одно"
+msgstr "You can take one more"
+
+msgid "Хватит! Теперь следи за огнём"
+msgstr "That's enough! Now watch the heat"
+
+msgid "Пена поднимается! Помешай или убавь огонь"
+msgstr "Foam is rising! Stir or lower the heat"
+
+msgid "Коснись тарелки — посыпь укропом"
+msgstr "Tap the plate to sprinkle dill"
+
+msgid "Добавь одно от себя. Или ничего."
+msgstr "Add one thing of your own. Or nothing."
+
+msgid "Добавлено: %s"
+msgstr "Added: %s"
+
+msgid "Добавки кладут на готовую тарелку, по одной. Горсти хватает на %d блюда."
+msgstr "Extras go on a finished plate, one at a time. A handful is enough for %d dishes."
+
+msgid "Нож"
+msgstr "Knife"
+
+msgid "лучше: с %d уровня"
+msgstr "better: from level %d"
+
+msgid "Кастрюля"
+msgstr "Pot"
+
+msgid "тонкая"
+msgstr "thin"
+
+msgid "толстая"
+msgstr "heavy"
+
+msgid "Сковорода"
+msgstr "Pan"
+
+msgid "чугунная"
+msgstr "cast iron"
+
+msgid "всегда есть"
+msgstr "never runs out"
+
+msgid "осталось: %d"
+msgstr "left: %d"
+
+msgid "+%d за %d   "
+msgstr "+%d for %d      "
+
+msgid "Готовить ещё"
+msgstr "Cook more"
+
+msgid "%s · звёзд: %d"
+msgstr "%s · stars: %d"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Здесь появятся снимки твоих блюд"
+msgstr "Photos of your dishes will appear here"
+
+msgid "Блюдо"
+msgstr "Dish"
+
+msgid "Игра ничего о тебе не собирает и никуда не отправляет. Снимки блюд лежат только на этом устройстве и исчезнут вместе с игрой."
+msgstr "The game collects nothing about you and sends nothing anywhere. Photos of your dishes stay on this device and go away with the game."
+
+msgid "Шрифт Nunito, авторы The Nunito Project, лицензия SIL Open Font License 1.1."
+msgstr "Nunito font by The Nunito Project authors, SIL Open Font License 1.1."
+
+msgid "Музыка написана для игры. Инструменты: FluidR3 GM, © 2000–2002, 2008 Frank Wen, © 2008 Toby Smithe, лицензия MIT.\n"
+msgstr "The music was written for this game. Instruments: FluidR3 GM, © 2000–2002, 2008 Frank Wen, © 2008 Toby Smithe, MIT license.\n"
+
+msgid "Движок Godot Engine:\n"
+msgstr "Godot Engine:\n"
+
+msgid "Звук выключен"
+msgstr "Sound is off"
+
+msgid "Звук включён"
+msgstr "Sound is on"
+
+msgid "Вибрация выключена"
+msgstr "Vibration is off"
+
+msgid "Вибрация включена"
+msgstr "Vibration is on"
+
+msgid "Мешать только пальцем"
+msgstr "Stir with a finger only"
+
+msgid "Мешать, качая телефон: да"
+msgstr "Stir by rocking the phone: yes"
+
+msgid "Музыка выключена"
+msgstr "Music is off"
+
+msgid "Музыка включена"
+msgstr "Music is on"
+
+msgid "Показать обучение снова"
+msgstr "Show the tutorial again"
+
+msgid "Покажу по ходу игры"
+msgstr "I'll show you as we go"
+
+msgid "Финал: только из главного меню"
+msgstr "Finale: only from the main menu"
+
+msgid "Пробная сборка: сразу к финалу"
+msgstr "Trial build: straight to the finale"
+
+msgid "Политика конфиденциальности"
+msgstr "Privacy policy"
+
+msgid "Помощь и вопросы"
+msgstr "Help and questions"
+
+# --- lessons.gd ---
+
+msgid "Ещё! Линия только подсказывает. Режь где хочешь"
+msgstr "More! The line is only a hint. Cut wherever you like"
+
+msgid "Хватит? Жми. А хочешь мельче — режь ещё"
+msgstr "Enough? Tap here. Want it finer? Keep cutting"
+
+msgid "А вот так разрежет сразу все ломтики"
+msgstr "And this way you cut all the slices at once"
+
+msgid "Добавь одно от себя: понравится или нет. Гость это запомнит"
+msgstr "Add one thing of your own, a hit or a miss. The guest will remember it"
+
+msgid "Готово! Зови гостя"
+msgstr "Ready! Call your guest"
+
+msgid "Гость придёт, когда стемнеет"
+msgstr "The guest comes after dark"
+
+msgid "Этого гостя ты ещё не знаешь"
+msgstr "You haven't met this guest yet"
+
+msgid "Это первый заказ. Возьмём?"
+msgstr "Your first order. Shall we take it?"
+
+msgid "Гости ставят звёзды. За них приходят новые блюда, ножи и люди"
+msgstr "Guests give stars. Stars bring new dishes, knives and people"
+
+msgid "Кто-то пришёл поужинать. Ночью за стойкой рассказывают истории"
+msgstr "Someone came for supper. At night people tell stories at the counter"
+
+msgid "Гость запомнил твоё блюдо. В блокноте записано, что ему понравилось"
+msgstr "The guest remembers your dish. The notebook says what they liked"
+
+msgid "Веди ложку по кругу. Или покачай телефон"
+msgstr "Move the spoon in circles. Or rock the phone"
+
+msgid "Пена! Мешай, качай телефон или убавь огонь"
+msgstr "Foam! Stir, rock the phone or lower the heat"
+
+msgid "Пена! Помешай или убавь огонь"
+msgstr "Foam! Stir or lower the heat"
+
+msgid "Держи палец: тесто льётся. Отпусти — хватит"
+msgstr "Hold your finger down to pour the batter. Let go to stop"
+
+msgid "Пузырьки! Смахни вверх — перевернётся"
+msgstr "Bubbles! Swipe up to flip it"
+
+msgid "Пора! Коснись — положи лапшу"
+msgstr "Now! Tap to drop the noodles in"
+
+msgid "Схватилось! Рви яйцо лопаткой: веди пальцем"
+msgstr "It has set! Tear the egg up: drag your finger"
+
+msgid "Это огонь. Сильнее — быстрее, но легко %s"
+msgstr "This is the heat. Higher is faster, but it's easy to %s"
+
+msgid "упустить"
+msgstr "let it boil over"
+
+msgid "пережарить"
+msgstr "burn it"
+
+msgid "Точки — это твои кусочки. Жди, пока все будут в зелёном"
+msgstr "The dots are your pieces. Wait until they're all in the green"
+
+msgid "Всё в зелёном. Снимай!"
+msgstr "All in the green. Take it off!"
+
+msgid "Мелкое уже готово. Снимай, а то переварится"
+msgstr "The small ones are ready. Take it off before they overcook"
+
+# --- looks.gd ---
+
+msgid "Приёмный\nпокой"
+msgstr "Emergency\nroom"
+
+msgid "вызов"
+msgstr "calling"
+
+msgid "ПРИЁМНЫЙ ПОКОЙ"
+msgstr "EMERGENCY ROOM"
+
+msgid "Эмма"
+msgstr "Emma"
+
+msgid "врач-ординатор"
+msgstr "resident physician"
+
+# --- marks.gd ---
+
+msgid "разварилось"
+msgstr "overcooked"
+
+msgid "сырое"
+msgstr "raw"
+
+msgid "готово"
+msgstr "ready"
+
+# --- night.gd ---
+
+msgid "Опять лук. Ничего. Мои пациенты тоже не с первого раза запоминают."
+msgstr "Onion again. It's okay. My patients don't get it the first time either."
+
+msgid "А я сегодня про лук ни слова не сказала. И его нет."
+msgstr "I didn't say a word about onion tonight. And there isn't any."
+
+msgid "как обычно"
+msgstr "the usual"
+
+msgid "Погасить неон"
+msgstr "Turn off the neon"
+
+msgid "Как обычно?"
+msgstr "The usual?"
+
+msgid "Хотите чего-то нового?"
+msgstr "Something new?"
+
+msgid "С тем самым. Вы знаете."
+msgstr "The one with that thing. You know."
+
+msgid "Лучше уже не найдёте. Но я попробую."
+msgstr "You won't find anything better. But I'll taste it."
+
+msgid "Лук. Мы же с вами это уже обсуждали."
+msgstr "Onion. I thought we'd talked about this."
+
+msgid "Запомнить: %s."
+msgstr "Remember: %s."
+
+msgid "Всё, кроме лука. Лук отдельно, на краю."
+msgstr "All gone except the onion. The onion sits apart, on the rim."
+
+msgid "Остался один. Последний всегда повару."
+msgstr "One left. The last one always goes to the cook."
+
+msgid "Вы настойчивы. "
+msgstr "You're persistent. "
+
+msgid "Тихая улица"
+msgstr "A quiet street"
+
+# --- progress.gd ---
+
+msgid "Новичок"
+msgstr "Newbie"
+
+msgid "Ученик"
+msgstr "Apprentice"
+
+msgid "Помощник повара"
+msgstr "Kitchen hand"
+
+msgid "Повар"
+msgstr "Cook"
+
+msgid "Старший повар"
+msgstr "Senior cook"
+
+msgid "Су-шеф"
+msgstr "Sous-chef"
+
+msgid "Шеф"
+msgstr "Chef"
+
+msgid "Шеф ночной смены"
+msgstr "Night-shift chef"
+
+msgid "Мастер ножа"
+msgstr "Knife master"
+
+msgid "Легенда квартала"
+msgstr "Legend of the block"
+
+msgid "Простой нож"
+msgstr "Plain knife"
+
+msgid "тонко не режет и мнёт помидор"
+msgstr "can't cut thin and squashes tomatoes"
+
+msgid "быстро закипает и легко убегает"
+msgstr "boils fast and boils over easily"
+
+msgid "Поварской нож"
+msgstr "Chef's knife"
+
+msgid "ломтики вдвое тоньше"
+msgstr "slices half as thick"
+
+msgid "Фермерские продукты"
+msgstr "Farm-fresh produce"
+
+msgid "ярче, сочнее и вкуснее"
+msgstr "brighter, juicier and tastier"
+
+msgid "греет ровно и прощает ошибки"
+msgstr "heats evenly and forgives mistakes"
+
+msgid "почти не пригорает"
+msgstr "hardly ever burns"
+
+msgid "Отборные продукты"
+msgstr "Choice produce"
+
+msgid "лучшее, что есть на рынке"
+msgstr "the best at the market"
+
+msgid "Японский нож"
+msgstr "Japanese knife"
+
+msgid "ломтики почти прозрачные, помидор не мнётся"
+msgstr "near-transparent slices, no squashed tomatoes"
+
+msgid "Колпак легенды"
+msgstr "Legend's hat"
+
+msgid "весь квартал знает, где поесть ночью"
+msgstr "the whole block knows where to eat at night"
+
+msgid "когда соберутся все восемь гостей"
+msgstr "when all eight guests get together"
+
+msgid "простой"
+msgstr "plain"
+
+msgid "поварской"
+msgstr "chef's"
+
+msgid "японский"
+msgstr "Japanese"
+
+msgid "Обычные"
+msgstr "Plain"
+
+msgid "Фермерские"
+msgstr "Farm-fresh"
+
+msgid "Отборные"
+msgstr "Choice"
+
+msgid "после первой ночи"
+msgstr "after the first night"
+
+msgid "сначала днём: %s"
+msgstr "first by day: %s"
+
+msgid "новое блюдо"
+msgstr "new dish"
+
+msgid "на полку добавок"
+msgstr "for the spice shelf"
+
+msgid "с 10 уровня"
+msgstr "from level 10"
+
+msgid "ещё не заходили: "
+msgstr "yet to visit: "
+
+# --- recipes.gd ---
+
+msgid "В кастрюлю"
+msgstr "Into the pot"
+
+msgid "Сварить"
+msgstr "Boil"
+
+msgid "Мешай пальцем по кругу и следи за огнём"
+msgstr "Stir in circles and watch the heat"
+
+msgid "Салат"
+msgstr "Salad"
+
+msgid "В миску"
+msgstr "Into the bowl"
+
+msgid "Перемешать"
+msgstr "Mix"
+
+msgid "Перемешай пальцем по кругу"
+msgstr "Mix in circles with your finger"
+
+msgid "Яичница"
+msgstr "Fried eggs"
+
+msgid "На сковороду"
+msgstr "Into the pan"
+
+msgid "Залить яйцами"
+msgstr "Add the eggs"
+
+msgid "Коснись сковороды — разбей яйцо"
+msgstr "Tap the pan to crack an egg"
+
+msgid "подгорело"
+msgstr "burnt"
+
+msgid "Хрустит! Корочка вышла знатная."
+msgstr "Crunchy! Now that's a crust."
+
+msgid "Овощной суп"
+msgstr "Vegetable soup"
+
+msgid "Паста"
+msgstr "Pasta"
+
+msgid "Соус"
+msgstr "Sauce"
+
+msgid "Мешай соус по кругу и следи за огнём"
+msgstr "Stir the sauce in circles and watch the heat"
+
+msgid "Яичница по-китайски"
+msgstr "Tomato egg rice"
+
+msgid "Влить яйца"
+msgstr "Pour in the eggs"
+
+msgid "Коснись сковороды — влей яйцо"
+msgstr "Tap the pan to pour in the egg"
+
+msgid "Яйцо ещё убегает от ложки! Подержать бы чуть дольше."
+msgstr "The egg is still running from the spoon! A little longer next time."
+
+msgid "Хрустит! Я и не знала, что яйцо так умеет."
+msgstr "Crunchy! I had no idea eggs could do that."
+
+msgid "Борщ"
+msgstr "Borscht"
+
+msgid "Блинчики"
+msgstr "Pancakes"
+
+msgid "Испечь три"
+msgstr "Make three"
+
+msgid "Держи палец на сковороде — льётся тесто"
+msgstr "Hold your finger on the pan to pour the batter"
+
+msgid "Внутри тесто ещё жидкое! Чуть подольше с каждой стороны."
+msgstr "The batter is still runny inside! A little longer on each side."
+
+msgid "С одной стороны день, с другой ночь. Но съем обе."
+msgstr "Day on one side, night on the other. I'll eat both."
+
+msgid "Баурсаки"
+msgstr "Baursaks"
+
+msgid "В казан"
+msgstr "Into the kazan"
+
+msgid "Пожарить"
+msgstr "Fry"
+
+msgid "Мешай, чтобы зарумянились со всех сторон"
+msgstr "Keep stirring so they brown on every side"
+
+msgid "Внутри ещё тесто! Подержать бы в казане подольше."
+msgstr "Still dough inside! Give them longer in the kazan."
+
+msgid "Подгорели! Зато хрустят на всю улицу."
+msgstr "Burnt! But you can hear the crunch across the street."
+
+msgid "Рамен"
+msgstr "Ramen"
+
+msgid "Сварить лапшу"
+msgstr "Cook the noodles"
+
+msgid "Морковь почти готова? Коснись кастрюли — положи лапшу"
+msgstr "Carrot almost ready? Tap the pot to add the noodles"
+
+msgid "Лапша ещё думает, вариться ли ей. Чуть дольше."
+msgstr "The noodles are still deciding whether to cook. A bit longer."
+
+msgid "Лапша разбухла. Её стало больше, а толку меньше."
+msgstr "The noodles swelled up. There's more of them and less to love."
+
+# --- regulars.gd ---
+
+msgid "Соль"
+msgstr "Salt"
+
+msgid "с солью"
+msgstr "with salt"
+
+msgid "Перец"
+msgstr "Pepper"
+
+msgid "с чёрным перцем"
+msgstr "with black pepper"
+
+msgid "Лимон"
+msgstr "Lemon"
+
+msgid "с лимоном"
+msgstr "with lemon"
+
+msgid "Масло"
+msgstr "Butter"
+
+msgid "со сливочным маслом"
+msgstr "with butter"
+
+msgid "Сахар"
+msgstr "Sugar"
+
+msgid "с сахаром"
+msgstr "with sugar"
+
+msgid "Чеснок"
+msgstr "Garlic"
+
+msgid "с чесноком"
+msgstr "with garlic"
+
+msgid "Базилик"
+msgstr "Basil"
+
+msgid "с базиликом"
+msgstr "with basil"
+
+msgid "Чили"
+msgstr "Chili"
+
+msgid "с острым перцем"
+msgstr "with hot chili"
+
+msgid "Паприка"
+msgstr "Paprika"
+
+msgid "с копчёной паприкой"
+msgstr "with smoked paprika"
+
+msgid "Имбирь"
+msgstr "Ginger"
+
+msgid "с имбирём"
+msgstr "with ginger"
+
+msgid "Мёд"
+msgstr "Honey"
+
+msgid "с мёдом"
+msgstr "with honey"
+
+msgid "соседка, архитектор"
+msgstr "neighbor, architect"
+
+msgid "Хороший салат. Только ему не хватает одной резкой линии."
+msgstr "Good salad. It's just missing one sharp line."
+
+msgid "Нужен акцент. Яркий. Жёлтый, если хотите знать моё мнение."
+msgstr "It needs an accent. Something bright. Yellow, if you want my opinion."
+
+msgid "Кислого бы. Чтобы один глаз сам закрылся."
+msgstr "Something sour. So that one eye closes by itself."
+
+msgid "Соль. Надёжно, как несущая стена."
+msgstr "Salt. Solid as a load-bearing wall."
+
+msgid "Чёрные точки по белому. Похоже на план парковки."
+msgstr "Black dots on white. Looks like the plan of a parking lot. I like it."
+
+msgid "Лимон. Одна резкая линия, и весь салат собрался."
+msgstr "Lemon. One sharp line, and the whole salad holds together."
+
+msgid "Масло на салате… Это как ковёр на потолке."
+msgstr "Butter on a salad… That's like carpet in a bathroom."
+
+msgid "Сладкий огурец. Смелое решение. Я бы такое не согласовала."
+msgstr "A sweet cucumber. Bold choice. I wouldn't have signed off on it."
+
+msgid "Чеснок! Завтра у меня заказчик, который мне не нравится. Идеально."
+msgstr "Garlic! I'm meeting a client tomorrow that I don't like. Perfect."
+
+msgid "Базилик. Озеленение. Одобряю."
+msgstr "Basil. Landscaping. Approved."
+
+msgid "Остро. Углы я обычно скругляю, но ладно."
+msgstr "Spicy. I usually round off corners, but fine."
+
+msgid "Дымком тянет. Проводку наверху точно починили?"
+msgstr "I smell smoke. Are we sure they fixed the wiring upstairs?"
+
+msgid "Имбирь. Неожиданно, но конструкция держится."
+msgstr "Ginger. Unexpected, but the structure holds."
+
+msgid "Мёд. Вилка прилипла к проекту."
+msgstr "Honey. The fork is stuck to the project."
+
+msgid "Стоп. Не двигайтесь. Лимон."
+msgstr "Stop. Don't move. Lemon."
+
+msgid "Четыре года делаю людям кухни и каждый раз чувствую: чего-то не хватает. А это просто надо, чтобы кто-то резал лимон."
+msgstr "Four years of making kitchens for people, and every time I feel something's missing. All it takes is someone cutting a lemon."
+
+msgid "Я напишу это на чертеже. Прямо так: «здесь пахнет лимоном»."
+msgstr "I'll write it on the blueprint. Just like that: “smells of lemon here”."
+
+msgid "Лимон… Вот она, линия! Сделайте так ещё раз вечером, когда я не спешу."
+msgstr "Lemon… There it is, the line! Do it again some night when I'm not in a hurry."
+
+msgid "Исправленный чертёж. Вижу разницу."
+msgstr "A revised drawing. I can see the difference."
+
+msgid "Прошлая версия была точнее."
+msgstr "The previous version was more precise."
+
+msgid "Один в один как в прошлый раз. Редкое качество."
+msgstr "Exactly like last time. That's a rare quality."
+
+msgid "В прошлый раз салат был %s. Я его потом во сне начертила."
+msgstr "Last time the salad was %s. I drafted it in my sleep afterwards."
+
+msgid "Прошлый раз был %s. Давайте считать это черновиком."
+msgstr "Last time it was %s. Let's call that a rough draft."
+
+msgid "Ваш прошлый салат я рассказала трём подрядчикам. Они ничего не поняли."
+msgstr "I told three contractors about your last salad. They didn't get it."
+
+msgid "Плиту так и не купила. Уже принципиально."
+msgstr "Still haven't bought a stove. It's a matter of principle now."
+
+msgid "Наверху тихо, внизу вкусно. Выбор был простой."
+msgstr "It's quiet upstairs and tasty downstairs. Easy choice."
+
+msgid "Рука сама нажала в лифте на первый этаж."
+msgstr "My hand pressed the ground-floor button all by itself."
+
+msgid "Вкусно. Но дома она была другая. Не могу вывести формулу."
+msgstr "Tasty. But at home it was different. I can't work out the formula."
+
+msgid "Дома яичница была капельку… не солёная. Наоборот."
+msgstr "At home the eggs were a tiny bit… not salty. The opposite."
+
+msgid "Помню, мама сыпала в помидоры что-то белое. Я думала, соль. А вдруг нет?"
+msgstr "I remember Mom putting something white in the tomatoes. I thought it was salt. What if it wasn't?"
+
+msgid "Соль на месте. Но это не та переменная."
+msgstr "Salt's in place. But it's not the right variable."
+
+msgid "Перец. Чихнула. Эксперимент продолжается."
+msgstr "Pepper. I sneezed. The experiment continues."
+
+msgid "Кислота и белок… Он сворачивается. И я вместе с ним."
+msgstr "Acid and protein… It curdles. And so do I."
+
+msgid "Масло! Теплопередача стала вкуснее."
+msgstr "Butter! Heat transfer just got tastier."
+
+msgid "Сахар. Вот что было в формуле."
+msgstr "Sugar. So that's what was in the formula."
+
+msgid "Чеснок. Мама бы кивнула. Молча, но кивнула."
+msgstr "Garlic. Mom would nod. Silently, but she'd nod."
+
+msgid "Базилик? В яичнице? Маме я про это не расскажу."
+msgstr "Basil? In eggs? I'm not telling Mom about this."
+
+msgid "Остро! Температура та же, а жарко. Объясните мне это на экзамене."
+msgstr "Spicy! Same temperature, but I'm hot. Explain that one at my exam."
+
+msgid "Пахнет лабораторной, которую мы не сдали."
+msgstr "It smells like the lab we failed."
+
+msgid "Имбирь. Тепло, как от батареи в общежитии. То есть теплее."
+msgstr "Ginger. Warm, like the radiator in my dorm. I mean, warmer."
+
+msgid "Сладко… Близко! Но не то. Дома мёда не было."
+msgstr "Sweet… Close! But not it. We never had honey at home."
+
+msgid "Подождите. Сладкое. В помидорах САХАР."
+msgstr "Wait. Sweet. There's SUGAR in the tomatoes."
+
+msgid "Мама прислала голосовое на девять минут. Про шарф, про соседку, про погоду. А про сахар ни слова!"
+msgstr "Mom sent a nine-minute voice message. About the scarf, the neighbor, the weather. And not a word about the sugar!"
+
+msgid "Вот. Теперь это дом. Просто дом с неоновой вывеской."
+msgstr "There. Now it's home. Home with a neon sign, that's all."
+
+msgid "Сладкое?! Стойте. Мне нужно проверить это ночью. Наука требует повторить опыт."
+msgstr "Sweet?! Stop. I need to verify this at night. Science demands a repeat."
+
+msgid "Вторая попытка лучше первой. Наука работает."
+msgstr "Second attempt beats the first. Science works."
+
+msgid "Результат не повторился. Бывает с лучшими лабораториями."
+msgstr "Results not reproduced. Happens to the best labs."
+
+msgid "Опыт повторился в точности. Можно публиковать."
+msgstr "The experiment repeated exactly. We can publish."
+
+msgid "Прошлая яичница была %s. Я записала это в тетрадь по термодинамике."
+msgstr "Last time the eggs were %s. I wrote it down in my thermodynamics notes."
+
+msgid "В прошлый раз было %s. Отрицательный результат тоже результат."
+msgstr "Last time it was %s. A negative result is still a result."
+
+msgid "Помните меня? Я та, у которой всё остывает."
+msgstr "Remember me? I'm the one whose things go cold."
+
+msgid "Сессия закрыта. Я тоже. Давайте поедим."
+msgstr "Finals are over. So am I. Let's eat."
+
+msgid "Мама передаёт привет. И спрашивает, ношу ли я шарф. Я ношу!"
+msgstr "Mom says hi. And asks if I'm wearing a scarf. I am!"
+
+msgid "Решила задачу. Не ту, что задали, но красивую."
+msgstr "I solved a problem. Not the one they assigned, but a pretty one."
+
+msgid "Лучший суп в жизни я ел на фестивале. Из котелка. Почему он был лучше, не знаю."
+msgstr "The best soup of my life was at a festival. From a camp pot. No idea why it was better."
+
+msgid "Тот суп пах костром. И немножко моей курткой."
+msgstr "That soup smelled of campfire. And a little of my jacket."
+
+msgid "Мне бы дыма. Только без пожарных."
+msgstr "I could use some smoke. Just no firefighters."
+
+msgid "Соль. Нота верная, но её и так все играют."
+msgstr "Salt. The right note, but everybody plays it."
+
+msgid "Перец! Наконец-то ударные."
+msgstr "Pepper! Finally, some percussion."
+
+msgid "Кисло. Как мой первый отзыв в газете."
+msgstr "Sour. Like my first review in the paper."
+
+msgid "Мягко. Это уже не суп, это колыбельная."
+msgstr "Mellow. This isn't soup anymore, it's a lullaby."
+
+msgid "Сладкий суп. Это попса."
+msgstr "Sweet soup. That's bubblegum pop."
+
+msgid "Чеснок. Сегодня пою в микрофон с двух метров."
+msgstr "Garlic. Tonight I'm singing six feet from the mic."
+
+msgid "Травка. Аккорд сверху, приятно."
+msgstr "Greens. An extra chord on top. Nice."
+
+msgid "А-а! Высокое «ля». Я его раньше не брал."
+msgstr "Aaah! A high A. I've never hit that one before."
+
+msgid "Дым. Костёр. Тот самый суп."
+msgstr "Smoke. A campfire. That very soup."
+
+msgid "Имбирь щиплет струны. В смысле, связки."
+msgstr "Ginger's plucking my strings. Vocal cords, I mean."
+
+msgid "Мёд в супе. Рифма не сложилась."
+msgstr "Honey in soup. That one doesn't rhyme."
+
+msgid "Дымом пахнет. Подождите… это же тот суп. С фестиваля."
+msgstr "I smell smoke. Wait… this is that soup. From the festival."
+
+msgid "Нам тогда не заплатили. Мы варили в котелке всё, что нашли в машине. И играли до утра для одиннадцати человек."
+msgstr "We never got paid that time. We boiled everything we found in the van. And played till morning for eleven people."
+
+msgid "Знаете, что я понял? Одиннадцать монет, одиннадцать человек. Мне всегда хватало."
+msgstr "You know what I figured out? Eleven coins, eleven people. I've always had enough."
+
+msgid "Дымок… Я это уже ел. Где-то. Приду ночью и вспомню!"
+msgstr "Smoky… I've had this before. Somewhere. I'll come at night and remember!"
+
+msgid "Этот дубль лучше прошлого."
+msgstr "This take is better than the last one."
+
+msgid "Прошлый дубль был живее."
+msgstr "The last take had more life in it."
+
+msgid "Сыграно как в прошлый раз. Нота в ноту."
+msgstr "Played just like last time. Note for note."
+
+msgid "Про суп %s я уже написал полкуплета."
+msgstr "I've already written half a verse about the soup %s."
+
+msgid "Суп %s я простил. Музыканты отходчивые."
+msgstr "I forgave you the soup %s. Musicians don't hold grudges."
+
+msgid "Самый дешёвый суп, как обычно. У нас с ним серьёзные отношения."
+msgstr "The cheapest soup, as usual. We're in a serious relationship."
+
+msgid "Концерт отменили. Дождь остался. Суп?"
+msgstr "The show was canceled. The rain wasn't. Soup?"
+
+msgid "Рифма дня: «половник — виновник». Вот её я оставлю."
+msgstr "Rhyme of the day: “ladle — cradle”. That one I'm keeping."
+
+msgid "Сегодня подпевал весь вагон. Ну, половина. Ну, кондуктор."
+msgstr "The whole train car sang along today. Well, half. Well, the conductor."
+
+msgid "приходит по пятницам"
+msgstr "comes on Fridays"
+
+msgid "Анна сказала бы, что чего-то мало. Она всегда так говорила."
+msgstr "Anna would say it needs more of something. She always said that."
+
+msgid "Анна пробовала и сразу тянулась через стол. Не помню, за чем."
+msgstr "Anna would take one bite and reach across the table. I forget what for."
+
+msgid "У нас на столе всегда стояла солонка. Большая. Уходила за неделю."
+msgstr "We always kept a salt shaker on the table. A big one. It lasted a week."
+
+msgid "Соль. Сегодня Анна не потянулась бы к солонке."
+msgstr "Salt. Tonight Anna wouldn't have reached for the shaker."
+
+msgid "Перец. Бодрит. В моём возрасте это комплимент."
+msgstr "Pepper. Perks you up. At my age that's a compliment."
+
+msgid "Кисло. Анна говорила: лимон хорош в чае и в чужих разговорах."
+msgstr "Sour. Anna used to say lemon belongs in tea and in other people's conversations."
+
+msgid "Мягко. Так кормили в одном месте, где мы всегда сидели до закрытия."
+msgstr "Mellow. They cooked like this at a place where we always stayed till closing."
+
+msgid "Сладковато. Странно. Но доем."
+msgstr "A bit sweet. Strange. But I'll finish it."
+
+msgid "Чеснок. У нас был уговор: или оба, или никто."
+msgstr "Garlic. We had a deal: both of us or neither."
+
+msgid "Базилик. Он рос у Анны на окне. Я так и не научился его поливать."
+msgstr "Basil. Anna grew it on the windowsill. I never did learn to water it."
+
+msgid "Ох. Анна бы сейчас смеялась. А я пил бы из её стакана."
+msgstr "Oh my. Anna would be laughing now. And I'd be drinking from her glass."
+
+msgid "Дымом пахнет. Как пальто после вокзала. Мне нравились вокзалы."
+msgstr "It smells of smoke. Like a coat after a train station. I liked train stations."
+
+msgid "Имбирь… Не наше. Анна бы вежливо промолчала. Я тоже."
+msgstr "Ginger… Not our thing. Anna would have politely said nothing. So will I."
+
+msgid "Мёд. Анна не поверила бы. И правильно."
+msgstr "Honey. Anna wouldn't believe it. And she'd be right."
+
+msgid "…Соль."
+msgstr "…Salt."
+
+msgid "Она всегда говорила: мало соли. Сорок один год. А я отвечал: досоли сама. И она тянулась через весь стол."
+msgstr "She always said: needs salt. Forty-one years. And I'd say: add it yourself. And she'd reach across the whole table."
+
+msgid "Сегодня хватает. Впервые. Знаете, я бы всё отдал, чтобы она опять сказала, что мало."
+msgstr "Tonight there's enough. For the first time. You know, I'd give anything to hear her say it needs more."
+
+msgid "Соль… Я сейчас ничего не скажу. Приду ночью, в пятницу. Сделайте так же."
+msgstr "Salt… I won't say anything now. I'll come at night, on Friday. Make it just like this."
+
+msgid "Сегодня лучше, чем в прошлый раз."
+msgstr "Better tonight than last time."
+
+msgid "В прошлый раз было лучше. Ничего. У всех бывают такие пятницы."
+msgstr "Last time was better. It's all right. Everyone has Fridays like that."
+
+msgid "Точно как в прошлый раз. В моём возрасте это ценишь."
+msgstr "Exactly like last time. At my age you value that."
+
+msgid "Прошлую пасту, %s, я вспоминал всю неделю."
+msgstr "Your last pasta, %s, was on my mind all week."
+
+msgid "Прошлая паста была %s. Я доел из уважения."
+msgstr "Your last pasta was %s. I finished it out of respect."
+
+msgid "Опять я. Опять пятница. Мы с ней друг друга не подводим."
+msgstr "Me again. Friday again. The two of us never let each other down."
+
+msgid "Неон горит, значит, всё в порядке."
+msgstr "The neon is on, so all is well."
+
+msgid "Клара спросила, где я пропадаю по пятницам. Сказал: на свидании."
+msgstr "Clara asked where I disappear to on Fridays. I said: on a date."
+
+msgid "Дождь. Хороший повод никуда не спешить."
+msgstr "Rain. A good reason not to hurry anywhere."
+
+msgid "врач, ночные смены"
+msgstr "doctor, night shifts"
+
+msgid "Вкусно. Но я всё равно засыпаю. Мне бы что-нибудь, что будит. Не кофе."
+msgstr "Tasty. But I'm still falling asleep. I need something that wakes me up. Not coffee."
+
+msgid "Я после суток вкуса почти не чувствую. Нужно что-то погромче."
+msgstr "After a long shift I can barely taste anything. I need something louder."
+
+msgid "Поострее бы. Чтобы лицо вспомнило, что оно лицо."
+msgstr "Something hot. So my face remembers it's a face."
+
+msgid "Соль. Показатели в норме."
+msgstr "Salt. All readings normal."
+
+msgid "Перец. Пульс появился."
+msgstr "Pepper. We have a pulse."
+
+msgid "Лимон к яичнице. Витамины. Коллеги одобрят."
+msgstr "Lemon with fried eggs. Vitamins. My colleagues will approve."
+
+msgid "Масло. Диетологу не говорите, она сидит через стол от меня."
+msgstr "Butter. Don't tell our dietitian, she sits one desk away."
+
+msgid "Сладкая яичница. Проверьте, пожалуйста, что я не сплю."
+msgstr "Sweet eggs. Please check that I'm awake."
+
+msgid "Чеснок… Мне к пациентам. Хотя очередь станет короче."
+msgstr "Garlic… I'm seeing patients. Then again, it'll shorten the line."
+
+msgid "Зелёное! Я сегодня ела зелёное. Запишите в карту."
+msgstr "Something green! I ate a green thing today. Put it in my chart."
+
+msgid "Остро! Я чувствую лицо. Впервые с четверга."
+msgstr "Hot! I can feel my face. First time since Thursday."
+
+msgid "Пахнет дымом. Рефлекс: ищу, где пострадавшие."
+msgstr "I smell smoke. Reflex: I'm looking for casualties."
+
+msgid "Имбирь. От укачивания помогает. От дежурств — нет."
+msgstr "Ginger. Good for motion sickness. No help with night shifts."
+
+msgid "Мёд. Горло скажет спасибо. Яичница удивится."
+msgstr "Honey. My throat says thanks. The eggs are surprised."
+
+msgid "Ой. ОЙ. Остро. Подождите. Я проснулась."
+msgstr "Oh. OH. Hot. Hold on. I'm awake."
+
+msgid "Нет, вы не понимаете. Я три года просыпаюсь от звонка. А сейчас проснулась, потому что вкусно."
+msgstr "No, you don't understand. For three years I've been waking up to a ringing phone. And now I woke up because it's delicious."
+
+msgid "Чувствую руки. Чувствую, что идёт дождь. Здравствуйте, меня зовут Эмма."
+msgstr "I can feel my hands. I can feel that it's raining. Hello, my name is Emma."
+
+msgid "Остро! О. Так. Мне нужно это же самое, но после смены. Обещайте."
+msgstr "Hot! Oh. Okay. I need exactly this, but after a shift. Promise me."
+
+msgid "Пациент пошёл на поправку. Лучше, чем в прошлый раз."
+msgstr "The patient is improving. Better than last time."
+
+msgid "Анамнез: в прошлый раз было вкуснее."
+msgstr "Medical history: it was tastier last time."
+
+msgid "Стабильно. Как врач я обожаю слово «стабильно»."
+msgstr "Stable. As a doctor, I adore the word “stable”."
+
+msgid "Яичница %s до сих пор в списке лучших событий месяца."
+msgstr "Those eggs %s are still on my list of the month's best events."
+
+msgid "Прошлый раз, %s, мы в истории болезни не упоминаем."
+msgstr "Last time, the one %s, stays out of the medical records."
+
+msgid "Это снова я. Живая, что приятно."
+msgstr "Me again. Alive, which is nice."
+
+msgid "Тихая смена. Мы это слово вслух не произносим, но вам скажу."
+msgstr "Quiet shift. We never say that word out loud, but I'll tell you."
+
+msgid "У меня сорок минут и ни одного вызова. Рекорд."
+msgstr "I have forty minutes and not a single call. It's a record."
+
+msgid "Просто шла мимо. Специально. Два квартала."
+msgstr "I was just passing by. On purpose. For two blocks."
+
+msgid "Вкусно. Но горло всё равно как наждак. Ему бы чего-то… тёплого, но не температурой."
+msgstr "Tasty. But my throat's still like sandpaper. It needs something… warm, but not in temperature."
+
+msgid "Дикторы от хрипоты жуют какой-то корень. Забыла какой. Рогатый такой."
+msgstr "Announcers chew some kind of root when they're hoarse. I forget which. It has little horns."
+
+msgid "Корень. Жёлтый внутри. Щиплется. Ну же, вы же повар!"
+msgstr "A root. Yellow inside. It tingles. Come on, you're the cook!"
+
+msgid "Соль. Чистый сигнал, без помех."
+msgstr "Salt. A clean signal, no static."
+
+msgid "Перец, и я сейчас чих… Извините. Это ушло бы в эфир."
+msgstr "Pepper, and I'm about to snee… Sorry. That would have gone out live."
+
+msgid "Лимон! Голос стал выше на полтона. Слышите?"
+msgstr "Lemon! My voice just went up a half step. Hear it?"
+
+msgid "Масло. Вот так и должен звучать голос после полуночи."
+msgstr "Butter. That's how a voice should sound after midnight."
+
+msgid "Сладкий соус. Слушателям скажу, что так и надо."
+msgstr "Sweet sauce. I'll tell my listeners it's meant to be like that."
+
+msgid "Чеснок. Преимущество радио: никто не узнает."
+msgstr "Garlic. The upside of radio: no one will know."
+
+msgid "Базилик. Запах, который хорошо описывать вслух. Подождите, запишу."
+msgstr "Basil. A smell that's good to describe out loud. Wait, let me write that down."
+
+msgid "Горит! Горло просило не этого!"
+msgstr "It burns! This is not what my throat asked for!"
+
+msgid "Дымок. Голос стал ниже. Пойду читать прогноз погоды."
+msgstr "Smoky. My voice dropped. I'm off to read the weather."
+
+msgid "Имбирь. Горло отпустило."
+msgstr "Ginger. My throat let go."
+
+msgid "Мёд. Для чая прекрасно. Для пасты смело."
+msgstr "Honey. Lovely for tea. Brave for pasta."
+
+msgid "Имбирь! Вот как он называется! Раз, два… Раз, два. Слышите? Голос!"
+msgstr "Ginger! That's what it's called! One, two… One, two. Hear that? My voice!"
+
+msgid "Знаете, что самое смешное? Я четыре часа за ночь говорю с городом. А сама сижу в комнате без окон."
+msgstr "You know the funniest part? I talk to a whole city for four hours a night. And I do it from a room with no windows."
+
+msgid "Здесь у меня впервые кто-то сидит напротив и жарит. Не выключайте, ладно?"
+msgstr "This is the first place where someone sits across from me and fries things. Don't turn it off, okay?"
+
+msgid "Что это? Горло перестало царапать! Я вернусь после эфира, и вы мне всё расскажете."
+msgstr "What is this? My throat stopped scratching! I'll be back after the show, and you'll tell me everything."
+
+msgid "Повтор вышел лучше премьеры."
+msgstr "The rerun beat the premiere."
+
+msgid "Помехи. В прошлый раз ловило лучше."
+msgstr "Static. The reception was better last time."
+
+msgid "Та же волна, что и в прошлый раз. Не переключаю."
+msgstr "Same wavelength as last time. I'm not touching that dial."
+
+msgid "Про пасту %s я рассказала в эфире. Звонили трое. Все голодные."
+msgstr "I talked about the pasta %s on air. Three people called. All hungry."
+
+msgid "Пасту %s я в эфире не упоминала. Берегу вас."
+msgstr "I didn't mention the pasta %s on air. I'm protecting you."
+
+msgid "Доброй ночи. Вы на волне голодной Норы."
+msgstr "Good evening. You're tuned to Hungry Nora."
+
+msgid "Эфир через час. Поговорите со мной, я разминаюсь."
+msgstr "I'm on in an hour. Talk to me, I'm warming up."
+
+msgid "Сегодня тема передачи — тишина. Два часа о ней говорила."
+msgstr "Tonight's topic is silence. I talked about it for two hours."
+
+msgid "Звонил слушатель, спрашивал ваш адрес. Не дала. Самой тесно."
+msgstr "A listener called to ask for your address. I didn't give it. It's crowded enough for me."
+
+msgid "Мой пассажир рассказывал про борщ. Говорил: главное там не свёкла. А что — не сказал."
+msgstr "My passenger was talking about borscht. He said the beet isn't what matters. What does, he didn't say."
+
+msgid "Вспомнил! Он сказал: после того борща с ним весь день никто не садился рядом."
+msgstr "I remember! He said that after that borscht nobody would sit next to him all day."
+
+msgid "Пассажир шепнул на светофоре: «Зубчик. Один зубчик в конце». Я проверил, у меня все на месте."
+msgstr "My passenger whispered at a red light: “A clove. One clove, at the very end”. He doesn't mean the spice."
+
+msgid "Соль. Едем прямо, без сюрпризов."
+msgstr "Salt. We're going straight, no surprises."
+
+msgid "Перчик! Зелёная волна до самого центра."
+msgstr "Pepper! Green lights all the way downtown."
+
+msgid "Лимон. Кисло, как лицо клиента, который забыл кошелёк."
+msgstr "Lemon. Sour, like the face of a fare who forgot his wallet."
+
+msgid "Масло. Мягкий ход, как на новых амортизаторах."
+msgstr "Butter. A smooth ride, like new shocks."
+
+msgid "Сладкий борщ. Развернитесь, пожалуйста, где возможно."
+msgstr "Sweet borscht. Please make a U-turn when possible."
+
+msgid "Чеснок! Вот он, зубчик."
+msgstr "Garlic! There it is, the clove."
+
+msgid "Базилик в борще? Это вы проехали мой поворот."
+msgstr "Basil in borscht? You just missed my turn."
+
+msgid "Остро! Теперь до утра не усну. А мне и нельзя."
+msgstr "Hot! Now I'll be up till morning. Which is my job anyway."
+
+msgid "Дымком пахнет. Как у сестры на даче. Одиннадцать лет там не был."
+msgstr "Smells smoky. Like my sister's cabin. I haven't been there in eleven years."
+
+msgid "Имбирь. Этого адреса навигатор не знает."
+msgstr "Ginger. The GPS doesn't know this address."
+
+msgid "Мёд. Борщ с мёдом. Я такое только в аэропорту видел."
+msgstr "Honey. Borscht with honey. I've only ever seen that at an airport."
+
+msgid "Чеснок. Один зубчик, в самом конце. ВОТ про что он говорил!"
+msgstr "Garlic. One clove, at the very end. THAT'S what he was talking about!"
+
+msgid "Он описывал этот борщ от моста до самого вокзала. Я думал, преувеличивает. А он стеснялся."
+msgstr "He described this borscht from the bridge all the way to the station. I thought he was exaggerating. He was being shy."
+
+msgid "Я ему отвезу. В банке. Пусть попробует и врёт дальше, что бросил."
+msgstr "I'll take him some. In a jar. Let him taste it and keep lying that he quit."
+
+msgid "Погодите… чеснок? Мне надо кое-кого спросить. Вернусь ночью, со счётчиком на нуле."
+msgstr "Hang on… garlic? I need to ask someone about this. I'll be back at night, with the meter at zero."
+
+msgid "Сегодня без пробок. Лучше прошлого раза."
+msgstr "No traffic tonight. Better than last time."
+
+msgid "В прошлый раз доехали лучше. Сегодня где-то свернули."
+msgstr "Last time was a better ride. Tonight we took a wrong turn somewhere."
+
+msgid "Тем же маршрутом, что и в прошлый раз. Уважаю."
+msgstr "Same route as last time. Respect."
+
+msgid "Борщ %s я описал четырём пассажирам. Двое плакали."
+msgstr "I described the borscht %s to four passengers. Two of them cried."
+
+msgid "Прошлый борщ был %s. Дорога тоже не всегда ровная."
+msgstr "The last borscht was %s. Well, roads aren't always smooth either."
+
+msgid "Счётчик выключил, фары выключил, аппетит оставил."
+msgstr "Meter off, headlights off, appetite on."
+
+msgid "Смена длинная, ночь короткая. Борщ помогает обеим."
+msgstr "Long shift, short night. Borscht helps with both."
+
+msgid "Вёз молодожёнов. Спорили про суп. Привёз бы сюда, да не по пути."
+msgstr "I drove some newlyweds. They argued about soup. I'd have brought them here, but it was the wrong way."
+
+msgid "В аэропорт и обратно. Угадайте, что я ел обратно. Ничего. Берёг место."
+msgstr "To the airport and back. Guess what I ate on the way back. Nothing. I was saving room."
+
+msgid "В детстве мы их во что-то макали. Пальцы потом липли к рулю."
+msgstr "As a kid we used to dip them in something. Then my fingers stuck to the handlebars."
+
+msgid "Липкое, золотое, капает на рукав. Ну вспомните за меня!"
+msgstr "Sticky, golden, drips down your sleeve. Come on, remember it for me!"
+
+msgid "Это делали пчёлы. Всё, больше подсказать не могу, это почти ответ."
+msgstr "Bees make it. That's it, no more hints, that's practically the answer."
+
+msgid "Солёные! К таким можно и двадцать второй."
+msgstr "Salty! With these I could go for a twenty-second."
+
+msgid "Перец на баурсаке. Так, это уже уличная гонка."
+msgstr "Pepper on a baursak. Okay, now it's a street race."
+
+msgid "Кисло! Зато теперь я на светофоре не засну."
+msgstr "Sour! At least I won't doze off at a red light."
+
+msgid "С маслом! Педали завтра сами поедут."
+msgstr "With butter! My pedals will turn themselves tomorrow."
+
+msgid "Сахар! Скорость плюс десять."
+msgstr "Sugar! Speed plus ten."
+
+msgid "Чеснок… Клиенты будут забирать заказы через окно."
+msgstr "Garlic… My customers will be taking their orders through the window."
+
+msgid "Листик. На баурсаке. Он туда случайно с дерева упал?"
+msgstr "A leaf. On a baursak. Did it fall off a tree?"
+
+msgid "Ого! Так я на гору без тормозов… то есть без педалей!"
+msgstr "Whoa! I could take that hill with no brakes… I mean, no pedals!"
+
+msgid "Пахнет палёной резиной. Это не комплимент, я по этому запаху специалист."
+msgstr "Smells like burning rubber. That's not a compliment, and I'm an expert."
+
+msgid "Имбирь. Бодро. Но мы с ним ещё не друзья."
+msgstr "Ginger. Peppy. But we're not friends yet."
+
+msgid "Мёд! Липкий руль! Это оно!"
+msgstr "Honey! Sticky handlebars! This is it!"
+
+msgid "МЁД! Он капает! Он уже на рукаве! Это оно!"
+msgstr "HONEY! It's dripping! It's already on my sleeve! This is it!"
+
+msgid "Мне было семь. Велосипед был брата, руль вечно липкий, и я гоняла вокруг дома, пока фонари не включат."
+msgstr "I was seven. It was my brother's bike, the handlebars were always sticky, and I raced around the block until the streetlights came on."
+
+msgid "Я всю жизнь везу чужую еду и думаю, почему мне так нравится ехать ночью. А вот почему."
+msgstr "All my life I've carried other people's food and wondered why I love riding at night. So that's why."
+
+msgid "Мёд? МЁД! Так, у меня ещё три заказа. Вернусь ночью, и мы это повторим!"
+msgstr "Honey? HONEY! Okay, I've got three more orders. I'll be back at night, and we're doing this again!"
+
+msgid "Быстрее, выше, вкуснее! Лучше прошлого раза."
+msgstr "Faster, higher, tastier! Better than last time."
+
+msgid "Хм. В прошлый раз я мычала от счастья. Сейчас просто жую."
+msgstr "Hm. Last time I hummed with joy. Now I'm just chewing."
+
+msgid "Как в прошлый раз! Я считала: столько же пальцев облизала."
+msgstr "Just like last time! I counted: same number of fingers licked."
+
+msgid "Из-за тех баурсаков, %s, я трижды проехала ваш поворот. Нарочно."
+msgstr "Because of those baursaks, %s, I missed your turn three times. On purpose."
+
+msgid "Те баурсаки, %s, я отдала голубю. Он тоже думал."
+msgstr "Those baursaks, %s, went to a pigeon. He had doubts too."
+
+msgid "Привет! Я на пять минут. Я всегда так говорю."
+msgstr "Hi! Just five minutes. I always say that."
+
+msgid "Дождь, гора, суши. Всё как всегда. Спасайте."
+msgstr "Rain, hill, sushi. The usual. Save me."
+
+msgid "Цепь слетела, зато у ваших дверей. Знак!"
+msgstr "My chain came off, but right at your door. It's a sign!"
+
+msgid "Сегодня чаевые дали яблоком. Баурсаки вкуснее."
+msgstr "Someone tipped me an apple today. Baursaks are better."
+
+msgid "Среда, 23:50. Наверху опять светло."
+msgstr "Wednesday, 23:50. The lights are on upstairs again."
+
+msgid "Заказчик отказался от острова. И от винного шкафа. И от меня."
+msgstr "The client turned down the island. And the wine cooler. And me."
+
+msgid "Сказал: слишком пусто. А я говорю, это место для людей."
+msgstr "He said it's too empty. And I said, that space is for people."
+
+msgid "Он ещё пожалеет"
+msgstr "They'll regret it"
+
+msgid "А вы бы там жили?"
+msgstr "Would you live there?"
+
+msgid "Он уже жалеет. Прислал картинку, как надо. Там ваша кухня. Кто-то сфотографировал с улицы."
+msgstr "He already does. He sent me a picture of what he wants. It's your kitchen. Someone took a photo from the street."
+
+msgid "Нет. Я бы там вытирала пыль. Живу я, похоже, здесь."
+msgstr "No. I'd just dust it. I seem to live here."
+
+msgid "Попросил «вот такую же». Я сказала, что такая уже занята."
+msgstr "He asked for “one just like that”. I said that one's taken."
+
+msgid "Пойду чертить. С нуля. Это моя любимая цифра."
+msgstr "I'm off to draw. From zero. My favorite number."
+
+msgid "Наверху до утра горит лампа"
+msgstr "Upstairs, a lamp burns until morning"
+
+msgid "Четверг, 01:15. На лестнице пахнет краской."
+msgstr "Thursday, 01:15. The stairwell smells of paint."
+
+msgid "Город объявил конкурс. На углу пустует прачечная, хотят сделать «место для соседей»."
+msgstr "The city announced a competition. There's an empty laundromat on the corner, and they want “a place for neighbors”."
+
+msgid "Все рисуют фонтан. Внутри. В прачечной."
+msgstr "Everyone's drawing a fountain. Indoors. In a laundromat."
+
+msgid "А вы что нарисуете?"
+msgstr "What will you draw?"
+
+msgid "Фонтан — это сильно"
+msgstr "A fountain. Impressive"
+
+msgid "Длинный стол. Одну плиту. И окно, чтобы было видно, что внутри кто-то есть."
+msgstr "A long table. One stove. And a window, so you can see there's someone inside."
+
+msgid "Ага. Утром будут стирать, вечером тонуть."
+msgstr "Right. Wash in the morning, drown at night."
+
+msgid "Угадайте, с чего я срисовала окно."
+msgstr "Guess where I copied the window from."
+
+msgid "Сдавать в понедельник. Держите за меня нож. То есть кулаки."
+msgstr "It's due Monday. Keep your knife crossed for me. I mean your fingers."
+
+msgid "Софи сдала чертёж за минуту до конца"
+msgstr "Sophie handed in the drawing with a minute to spare"
+
+msgid "Вторник, 00:50. Свет горит во всём доме."
+msgstr "Tuesday, 00:50. Every light in the building is on."
+
+msgid "Сядьте. Хотя нет, вы же готовите. Тогда режьте медленно."
+msgstr "Sit down. Actually no, you're cooking. Then cut slowly."
+
+msgid "Я выиграла. Прачечная моя. Стол двенадцать метров!"
+msgstr "I won. The laundromat is mine. A forty-foot table!"
+
+msgid "Я знал!"
+msgstr "I knew it!"
+
+msgid "А плита?"
+msgstr "And the stove?"
+
+msgid "А я нет! Я даже речь не готовила. Сказала им: «Спасибо, мне пора, у меня салат»."
+msgstr "Well, I didn't! I hadn't even written a speech. I told them: “Thank you, I have to go, I have a salad”."
+
+msgid "Одна. Первая плита, которую я купила за всю жизнь. И та не домой."
+msgstr "Just one. The first stove I've ever bought in my life. And it's not even for home."
+
+msgid "В пояснении к проекту написано: «Место, куда спускаются в темноте». Жюри спросило, что это значит. Я дала им ваш адрес."
+msgstr "The project statement says: “A place to come down to in the dark”. The jury asked what that means. I gave them your address."
+
+msgid "Первый стул в прачечной подписан. Там стоит «повар»."
+msgstr "The first chair in the laundromat has a name on it. It says “the cook”."
+
+msgid "Линейку возвращаю. Она мне больше не нужна как повод."
+msgstr "I'm giving you the ruler. I don't need it as an excuse anymore."
+
+msgid "На стойке линейка. На обороте карандашом: «Кухня измерена. Всё сходится»."
+msgstr "A ruler on the counter. On the back, in pencil: “Kitchen measured. It all adds up.”"
+
+msgid "На углу загорелось ещё одно окно"
+msgstr "One more window lit up on the corner"
+
+msgid "Пятница, 01:40. Экзамен позади."
+msgstr "Friday, 01:40. The exam is behind her."
+
+msgid "Сдала! Четыре. Спросили, можно ли сварить яйцо обратно."
+msgstr "I passed! With a B. They asked if you can unboil an egg."
+
+msgid "Я сказала: нет, но можно пожарить новое. Профессор засмеялся и поставил балл."
+msgstr "I said no, but you can always fry a new one. The professor laughed and gave me the point."
+
+msgid "Поздравляю!"
+msgstr "Congratulations!"
+
+msgid "А почему не пять?"
+msgstr "Why not an A?"
+
+msgid "Спасибо! Вы первый, кому я сказала. Мама вторая. Не выдавайте."
+msgstr "Thanks! You're the first person I told. Mom's second. Don't rat me out."
+
+msgid "Вы говорите точно как мама. Вы не родственники?"
+msgstr "You sound exactly like my mom. Are you two related?"
+
+msgid "Соседка по комнате просит научить её жарить. Я сказала, что только теоретик."
+msgstr "My roommate wants me to teach her to fry. I said I only do theory."
+
+msgid "Пойду спать двенадцать часов. Это не лень, это релаксация системы."
+msgstr "I'm going to sleep for twelve hours. It's not laziness, it's system relaxation."
+
+msgid "Мэй проспала до вечера и ни разу не проснулась"
+msgstr "Mei slept until evening and never woke up once"
+
+msgid "Вторник, 00:20. Идёт мокрый снег."
+msgstr "Tuesday, 00:20. Wet snow is falling."
+
+msgid "Мама хочет вас увидеть. По видео. Я сказала, что вы стесняетесь."
+msgstr "Mom wants to see you. On video. I said you're shy."
+
+msgid "Она сказала: покажи хотя бы руки."
+msgstr "She said: then at least show me the hands."
+
+msgid "Показывайте"
+msgstr "Show her"
+
+msgid "Руки в луке"
+msgstr "They're all onion"
+
+msgid "Мам, вот. Видишь? Десять пальцев, все на месте. Она говорит: хорошо режет."
+msgstr "Mom, look. See? Ten fingers, all accounted for. She says: good knife work."
+
+msgid "Она говорит: в луке — значит, честный человек."
+msgstr "She says: onion on the hands means an honest person."
+
+msgid "Она молчала целую минуту. Для мамы это как для других год."
+msgstr "She didn't say anything for a whole minute. For Mom that's like a year."
+
+msgid "Она спросила, есть ли от вас ночной автобус. До неё девять тысяч километров. Я посчитала."
+msgstr "She asked if there's a night bus from here. It's fifty-six hundred miles. I did the math."
+
+msgid "Мэй впервые надела шарф сама"
+msgstr "Mei put on a scarf without being told"
+
+msgid "Суббота, 02:10. Самолёт сел вовремя."
+msgstr "Saturday, 02:10. The plane landed on time."
+
+msgid "Она прилетела. Мама. Спит в моей комнате, я ушла на цыпочках."
+msgstr "She's here. Mom. She's asleep in my room, I tiptoed out."
+
+msgid "Утром я хочу приготовить ей яичницу. Нашу. Покажите ещё раз, с самого начала."
+msgstr "In the morning I want to make her eggs. Ours. Show me again, from the very start."
+
+msgid "Смотрите на руки"
+msgstr "Watch my hands"
+
+msgid "Вы уже всё умеете"
+msgstr "You know it all already"
+
+msgid "Смотрю. Помидор крупно. Огонь не сразу. И в конце то самое белое, которое не соль."
+msgstr "I'm watching. Tomatoes cut big. Heat, but not right away. And at the end, that white stuff that isn't salt."
+
+msgid "Умею. Но мне нужен свидетель. Любому опыту нужен свидетель."
+msgstr "I do. But I need a witness. Every experiment needs a witness."
+
+msgid "Знаете, она везла мне в чемодане сахар. Два кило. Думала, здесь его нет."
+msgstr "You know, she brought me sugar in her suitcase. Four pounds. She thought they don't have it here."
+
+msgid "Всё. Я запомнила. Теперь остывать будет только посуда."
+msgstr "That's it. I've got it. From now on the only thing going cold is the dishes."
+
+msgid "Приведу её в среду. Она уже придумала, что вам сказать про помидоры."
+msgstr "I'll bring her on Wednesday. She's already planned what to tell you about tomatoes."
+
+msgid "На стойке карточка: «Вот такими!» И ниже, другим почерком: «Правильно режет. Мама»."
+msgstr "A card on the counter: “This big!” And below, in other handwriting: “Good knife work. Mom”."
+
+msgid "Утром в общежитии пахло домом"
+msgstr "In the morning the dorm smelled like home"
+
+msgid "Воскресенье, 01:10. Дождь стучит в ритм."
+msgstr "Sunday, 01:10. The rain taps in rhythm."
+
+msgid "Помните телефон на салфетке? Я позвонил."
+msgstr "Remember the number on the napkin? I called it."
+
+msgid "Это басистка. Она три недели ждала, когда я наберусь смелости. Говорит, выиграла спор."
+msgstr "She's a bass player. She waited three weeks for me to find the nerve. Says she won a bet."
+
+msgid "О чём спорили?"
+msgstr "What was the bet?"
+
+msgid "И как она играет?"
+msgstr "Is she any good?"
+
+msgid "Что позвоню раньше месяца. Ставила на меня! На меня никто раньше не ставил."
+msgstr "That I'd call within a month. She bet on me! Nobody's ever bet on me."
+
+msgid "Как будто пол под песней стал настоящим. Раньше я пел на весу."
+msgstr "It's like the song finally got a floor. I used to sing in midair."
+
+msgid "Репетируем у неё в гараже. Соседи стучат. Мимо доли, кстати."
+msgstr "We rehearse in her garage. The neighbors bang on the wall. Off the beat, by the way."
+
+msgid "Группу назвали «Мелочь на проезд». Не спрашивайте."
+msgstr "We named the band Bus Fare. Don't ask."
+
+msgid "В гараже на окраине до утра играли одно и то же"
+msgstr "In a garage on the edge of town, the same song played until morning"
+
+msgid "Среда, 02:00. Последний поезд опоздал и ушёл пустым."
+msgstr "Wednesday, 02:00. The last train was late and left empty."
+
+msgid "Мы записали песню. Одну. На телефон. В вашем подъезде, там эхо."
+msgstr "We recorded a song. One. On a phone. In your stairwell, it has echo."
+
+msgid "Теперь боюсь её слушать. Лежит в кармане и как будто дышит."
+msgstr "Now I'm scared to listen to it. It's in my pocket and I swear it's breathing."
+
+msgid "Отдайте Норе на радио"
+msgstr "Give it to Nora at the radio"
+
+msgid "Включите здесь"
+msgstr "Play it here"
+
+msgid "Той самой, с ночного эфира? Она же настоящая! …А вдруг поставит?"
+msgstr "The one from the night show? But she's the real deal! …What if she plays it?"
+
+msgid "Здесь можно. Здесь никто не хлопает из вежливости, у вас руки заняты."
+msgstr "Here I can. Nobody here claps to be polite, your hands are busy."
+
+msgid "Припев тот же. «Открыто, открыто». Басистка спросила, про что это. Я сказал: про суп."
+msgstr "Same chorus. “We're open, we're open.” The bass player asked what it's about. I said: soup."
+
+msgid "Ладно. Отправлю. Если что, я уехал в другой город и работаю дельфином."
+msgstr "Okay. I'll send it. If anything happens, I've moved to another city and work as a dolphin."
+
+msgid "Лео нажал «отправить» и выключил телефон"
+msgstr "Leo pressed “send” and turned off his phone"
+
+msgid "Четверг, 01:30. Во всех окнах играет радио."
+msgstr "Thursday, 01:30. The radio is playing in every window."
+
+msgid "Тише. Слышите? Из такси. И наверху. И у вас на кухне!"
+msgstr "Shh. Hear that? From the taxi. And upstairs. And in your kitchen!"
+
+msgid "Она поставила. Нора. Сказала: «Песня про место, где не гасят свет»."
+msgstr "She played it. Nora. She said: “A song about a place where they leave the light on”."
+
+msgid "Это ваш припев!"
+msgstr "That's your chorus!"
+
+msgid "Суп остынет"
+msgstr "Your soup's getting cold"
+
+msgid "Мой. Его сейчас поёт город. Фальшивит страшно. Я счастлив."
+msgstr "It's mine. The city's singing it right now. Horribly off-key. I'm so happy."
+
+msgid "Пусть! Этот суп я готов есть холодным. Нет, вру. Не дайте ему остыть."
+msgstr "Let it! I'm ready to eat this soup cold. No, that's a lie. Don't let it get cold."
+
+msgid "Знаете, сколько человек позвонило в эфир? Одиннадцать. Я сначала подумал, вы сговорились."
+msgstr "You know how many people called in? Eleven. At first I thought you'd all planned it."
+
+msgid "В субботу играем в настоящем клубе. У сцены стоит стул. На нём записка: «Не занимать, это повар»."
+msgstr "On Saturday we play a real club. There's a chair by the stage with a note on it: “Reserved for the cook”."
+
+msgid "За суп сегодня плачу как артист. Подержите, это вам."
+msgstr "Tonight I'm paying for the soup like an artist. Here, hold this."
+
+msgid "Купюру он разменял. Одиннадцать монет и пуговица, на память."
+msgstr "He broke the bill into change. Eleven coins and a button, to remember him by."
+
+msgid "Город засыпает и мычит припев"
+msgstr "The city falls asleep humming the chorus"
+
+msgid "Пятница, 00:40. Дождь переждал и начался снова."
+msgstr "Friday, 00:40. The rain took a break and started again."
+
+msgid "Одну пасту сегодня. Не удивляйтесь. Я и сам удивился."
+msgstr "One pasta tonight. Don't be surprised. I surprised myself."
+
+msgid "Я позвонил дочери. Кларе. Мы молчали минуты три."
+msgstr "I called my daughter. Clara. We said nothing for about three minutes."
+
+msgid "И что она сказала?"
+msgstr "And what did she say?"
+
+msgid "Три минуты — это много"
+msgstr "Three minutes is a lot"
+
+msgid "«Папа, ты ел?» Представляете? Пять лет. И первое, что она спросила: ел ли я."
+msgstr "“Dad, did you eat?” Can you imagine? Five years. And the first thing she asks is whether I ate."
+
+msgid "Анна могла молчать дольше. Но у неё это означало, что я неправ."
+msgstr "Anna could stay quiet longer. But with her it meant I was wrong."
+
+msgid "Сказал ей, что ем по пятницам. Она спросила где. Я впервые кому-то дал этот адрес."
+msgstr "I told her I eat on Fridays. She asked where. It's the first time I've given anyone this address."
+
+msgid "Сколько с меня? За одну. Непривычно звучит."
+msgstr "What do I owe you? For one. Sounds strange."
+
+msgid "Томас нёс зонт сложенным и не заметил"
+msgstr "Thomas carried his umbrella closed and didn't notice"
+
+msgid "Пятница, 00:40. Сухо. Впервые за месяц."
+msgstr "Friday, 00:40. Dry. For the first time in a month."
+
+msgid "Клара звонила сама. Просила рецепт этой пасты. Я сказал: там главное не рецепт."
+msgstr "Clara called me herself. She wanted the recipe for this pasta. I said the recipe isn't the point."
+
+msgid "Она солит всё подряд. Даже арбуз. Вся в мать."
+msgstr "She puts salt on everything. Even watermelon. Just like her mother."
+
+msgid "Привезите её"
+msgstr "Bring her here"
+
+msgid "Арбуз с солью — это вкусно"
+msgstr "Watermelon with salt is good"
+
+msgid "Боюсь. Вдруг нам снова не о чем будет говорить. А потом думаю: за едой ведь можно и не говорить."
+msgstr "I'm afraid. What if we have nothing to say again. And then I think: you don't have to talk while you eat."
+
+msgid "Вот и она так сказала. Тем же голосом. Я чуть трубку не уронил."
+msgstr "That's what she said. In the same voice. I nearly dropped the phone."
+
+msgid "Анна просила нас помириться. Я тогда ответил: «Успеем». Плохое слово. Долго лежит."
+msgstr "Anna asked us to make up. I told her: “There's time”. A bad thing to say. It keeps for years."
+
+msgid "В следующую пятницу снова две. Но, кажется, по другому поводу."
+msgstr "Next Friday it's two again. But I think for a different reason."
+
+msgid "Клара купила билет на пятницу"
+msgstr "Clara bought a ticket for Friday"
+
+msgid "Пятница, 00:40. Неон видно от самого вокзала."
+msgstr "Friday, 00:40. You can see the neon all the way from the station."
+
+msgid "Две пасты. Обе с солью."
+msgstr "Two pastas. Both with salt."
+
+msgid "Нет, рядом пока никто не сидит. Она паркуется. Анна тоже всегда искала место полчаса."
+msgstr "No, nobody's sitting next to me yet. She's parking. Anna always took half an hour to find a spot too."
+
+msgid "Сейчас будет"
+msgstr "Coming right up"
+
+msgid "Волнуетесь?"
+msgstr "Nervous?"
+
+msgid "Спасибо. Знаете, я сегодня надел тот самый галстук. А под пальто не видно."
+msgstr "Thank you. You know, I put on that very tie tonight. And you can't see it under the coat."
+
+msgid "Как в первый раз. Тогда я пролил на себя воду. Уберите, пожалуйста, стакан."
+msgstr "Like the first time. Back then I spilled water all over myself. Please, take the glass away."
+
+msgid "Вот она. За стеклом. Стоит и смотрит на вывеску. Точно как мать."
+msgstr "There she is. Outside. Standing there looking at the sign. Just like her mother."
+
+msgid "Дверь звякнула. Стул рядом отодвинулся."
+msgstr "The doorbell jingled. The chair next to him slid back."
+
+msgid "«Привет, пап». И сразу, ещё не сняв пальто: «А соль есть?»"
+msgstr "“Hi, Dad.” And right away, before taking off her coat: “Is there any salt?”"
+
+msgid "Час спустя"
+msgstr "An hour later"
+
+msgid "Сколько с меня? Нет. Она уже заплатила. Сказала, что теперь её очередь."
+msgstr "What do I owe you? Nothing. She paid already. She said it's her turn now."
+
+msgid "По пятницам нас будет двое. Вы не против?"
+msgstr "There'll be two of us on Fridays. Do you mind?"
+
+msgid "Две пустые тарелки. И солонка заметно полегчала."
+msgstr "Two empty plates. And the salt shaker is noticeably lighter."
+
+msgid "По мокрой улице идут двое под одним зонтом"
+msgstr "Two people walk down the wet street under one umbrella"
+
+msgid "Среда, 04:30. Скорая уехала без сирены."
+msgstr "Wednesday, 04:30. The ambulance left without a siren."
+
+msgid "Я осталась в отделении. Насовсем. Сказала «да» и сразу пошла мыть руки, чтобы не передумать."
+msgstr "I'm staying on the ward. For good. I said “yes” and went straight to wash my hands so I wouldn't change my mind."
+
+msgid "Теперь я старшая смены. Мне выдали ручку, которая пишет."
+msgstr "I'm in charge of the shift now. They gave me a pen that actually writes."
+
+msgid "Поздравляю, доктор"
+msgstr "Congratulations, doctor"
+
+msgid "Не страшно?"
+msgstr "Isn't it scary?"
+
+msgid "Осторожно, я на это слово оборачиваюсь даже во сне."
+msgstr "Careful, I turn around at that word even in my sleep."
+
+msgid "Страшно. Но теперь ко мне подходят те, кому ещё страшнее. Это странно помогает."
+msgstr "It is. But now the people who come to me are even more scared. Strangely, that helps."
+
+msgid "Стажёр сегодня уснул прямо на карте пациента. Я укрыла его халатом. Откуда-то я это знаю."
+msgstr "An intern fell asleep right on a patient's chart today. I covered him with a lab coat. I know that one from somewhere."
+
+msgid "Сорок минут прошли. Но я уже не считаю. Почти."
+msgstr "My forty minutes are up. But I don't count anymore. Almost."
+
+msgid "В приёмном покое кто-то поставил чайник для всех"
+msgstr "Someone put the kettle on for everyone in the ER"
+
+msgid "Воскресенье, 22:15. Время, когда нормальные люди ужинают."
+msgstr "Sunday, 22:15. The hour when normal people have dinner."
+
+msgid "Я пришла вечером. Как человек. С сумкой, а не с фонендоскопом."
+msgstr "I came in the evening. Like a person. With a purse, not a stethoscope."
+
+msgid "В приёмном теперь висит ваш адрес. Рядом с «в случае пожара»."
+msgstr "Your address is on the ER wall now. Right next to “in case of fire”."
+
+msgid "Я польщён"
+msgstr "I'm flattered"
+
+msgid "А если правда пожар?"
+msgstr "What if there is a fire?"
+
+msgid "Не за что. Там приписка: «Ночью кормят. Про лук предупреждать не надо»."
+msgstr "You're welcome. It has a note: “They feed you at night. No need to warn them about onion”."
+
+msgid "Тогда сначала пожар, потом яичница. Порядок важен."
+msgstr "Then fire first, eggs second. The order matters."
+
+msgid "Мой стажёр ходил к вам вчера. Вернулся другим человеком. Сытым."
+msgstr "My intern came to see you yesterday. He came back a different man. A fed one."
+
+msgid "Пойду домой. У меня, оказывается, есть диван. Мы только познакомились."
+msgstr "I'm going home. It turns out I own a couch. We only just met."
+
+msgid "Эмма уснула на диване и проснулась сама"
+msgstr "Emma fell asleep on the couch and woke up on her own"
+
+msgid "Понедельник, 03:20. Ровно как в первый раз."
+msgstr "Monday, 03:20. Exactly like the first time."
+
+msgid "Специально пришла в то же время. Проверить."
+msgstr "I came at the same time on purpose. To check."
+
+msgid "Тогда я заснула вот тут. С вилкой. Полгода прошло."
+msgstr "That night I fell asleep right here. Holding a fork. It's been half a year."
+
+msgid "Вы тогда храпели"
+msgstr "You snored that night"
+
+msgid "Половину оставили"
+msgstr "You left half"
+
+msgid "Неправда! Я проверяла у коллег. …Они просят не продолжать эту тему."
+msgstr "I did not! I checked with my colleagues. …They've asked me to drop the subject."
+
+msgid "Помню. Я тогда ела и не чувствовала ни вкуса, ни ног."
+msgstr "I remember. I was eating and couldn't feel the taste or my legs."
+
+msgid "Сегодня подписали проект: ночная комната для тех, кто на смене. Диван, плед, чайник. Я назвала её «Сорок минут»."
+msgstr "They signed off on my project today: a night room for people on shift. A couch, a blanket, a kettle. I named it “Forty Minutes”."
+
+msgid "Там висит правило. Одно. «Не будить без причины»."
+msgstr "There's a rule on the wall. Just one. “Do not wake without a reason”."
+
+msgid "Доем до конца и уйду. Сама. Не по звонку."
+msgstr "I'll finish everything and then go. On my own. Not because of a call."
+
+msgid "На стойке пластырь для повара и записка: «Берегите руки. Они нам нужны»."
+msgstr "A bandage for the cook on the counter, and a note: “Look after those hands. We need them”."
+
+msgid "Телефон Эммы молчит. Просто потому, что ночь"
+msgstr "Emma's phone is silent. Simply because it's night"
+
+msgid "Вторник, 04:10. Голос вернулся."
+msgstr "Tuesday, 04:10. The voice is back."
+
+msgid "Слышите? Это я! Своим ртом! Три дня молчала, теперь вы меня не остановите."
+msgstr "Hear that? It's me! With my own mouth! Three days of silence, and now you can't stop me."
+
+msgid "Помните запись? Сорок секунд вашей кухни. Я поставила её вместо себя."
+msgstr "Remember the recording? Forty seconds of your kitchen. I aired it instead of me."
+
+msgid "Совсем без слов?"
+msgstr "No words at all?"
+
+msgid "И что начальство?"
+msgstr "What did your boss say?"
+
+msgid "Совсем. Дождь, вилка, плита. Слушателей было больше, чем когда я говорю. Обидно и прекрасно."
+msgstr "None. Rain, a fork, the stove. More people listened than when I talk. Insulting and wonderful."
+
+msgid "Спросило, кто этот талантливый ведущий. Я сказала: плита. Четыре конфорки."
+msgstr "Asked who that talented new host is. I said: the stove. Four burners."
+
+msgid "Одна женщина написала: «Впервые за год уснула». Это лучшая рецензия для ночного радио. И худшая для дневного."
+msgstr "One woman wrote: “First time I've slept in a year”. That's the best review for night radio. And the worst for daytime."
+
+msgid "Можно я ещё приду записать лук? Он у вас очень выразительный."
+msgstr "Can I come back and record the onion? Yours is very expressive."
+
+msgid "В эфире сорок секунд жарится лук"
+msgstr "For forty seconds, an onion fries on the air"
+
+msgid "Четверг, 03:50. На всех волнах помехи, кроме одной."
+msgstr "Thursday, 03:50. Static on every station but one."
+
+msgid "Мне прислали песню. С телефона, с эхом, будто из подъезда. «Открыто, открыто»."
+msgstr "Someone sent me a song. From a phone, with echo, like a stairwell. “We're open, we're open.”"
+
+msgid "Я слушала её восемь раз. И один раз под столом, там акустика."
+msgstr "I've listened to it eight times. And once under the desk, for the acoustics."
+
+msgid "Поставьте в эфир"
+msgstr "Put it on the air"
+
+msgid "Я знаю этот подъезд"
+msgstr "I know that stairwell"
+
+msgid "Поставлю. Только надо придумать, что сказать перед ней. Я ведь ведущая, я обязана всё испортить."
+msgstr "I will. I just have to think of what to say before it. I'm the host, ruining it is my job."
+
+msgid "Знаете автора?! Нет, молчите. Пусть он сам позвонит. Радио должно быть немножко чудом."
+msgstr "You know who wrote it?! No, don't tell me. Let him call in himself. Radio should be a little bit of a miracle."
+
+msgid "В списке заявок теперь три пункта: песня про любовь, песня про дождь и «та кухня»."
+msgstr "Three things on my request list now: a song about love, a song about rain, and “that kitchen”."
+
+msgid "Пойду готовить эфир. Он, в отличие от пасты, пригорает всегда."
+msgstr "I'm off to cook up the show. Unlike pasta, that one always burns."
+
+msgid "Нора репетирует одну фразу по дороге на работу"
+msgstr "Nora practices one line all the way to work"
+
+msgid "Суббота, 00:00. Красная лампа горит прямо на стойке."
+msgstr "Saturday, 00:00. The red light is on right here on the counter."
+
+msgid "Тс-с. Мы в прямом эфире. Да, прямо сейчас. Да, отсюда."
+msgstr "Shh. We're live. Yes, right now. Yes, from here."
+
+msgid "«Доброй ночи, город. Это „Кухня на волне“. Сегодня я наконец-то сижу у окна»."
+msgstr "“Good evening, city. This is Kitchen on the Air. Tonight I finally have a window seat.”"
+
+msgid "Доброй ночи, город"
+msgstr "Good evening, city"
+
+msgid "(молча резать лук)"
+msgstr "(keep cutting onions)"
+
+msgid "Слышали? Это повар. Он говорит редко, зато режет громко."
+msgstr "Hear that? That's the cook. Doesn't say much, but cuts loud."
+
+msgid "А это, дорогие слушатели, лук. Наш постоянный ведущий."
+msgstr "And that, dear listeners, is an onion. Our regular co-host."
+
+msgid "«Нам звонят. Таксист, врач, студентка и какой-то музыкант, который плачет. Говорят, все вас знают»."
+msgstr "“We have callers. A taxi driver, a doctor, a student and some musician who's crying. They all say they know you.”"
+
+msgid "«На этом всё. Если вы не спите — вы не одни. Тут открыто»."
+msgstr "“That's all for tonight. If you're awake, you're not alone. This place is open.”"
+
+msgid "…Выключила. Слышите, как тихо? И совсем не страшно."
+msgstr "…It's off. Hear how quiet it is? And it's not scary at all."
+
+msgid "На тарелке снова слово. В этот раз она не просила добавки: просто оставила «ещё»."
+msgstr "A word on the plate again. This time she isn't asking for seconds: she just left it there, “more”."
+
+msgid "Город выключает радио и ложится спать"
+msgstr "The city turns off the radio and goes to bed"
+
+msgid "Воскресенье, 02:40. На заднем сиденье кто-то есть."
+msgstr "Sunday, 02:40. There's someone in the back seat."
+
+msgid "Опять он. Каждое воскресенье. Садится и говорит: «Куда-нибудь». И мы едем сюда."
+msgstr "Him again. Every Sunday. Gets in and says: “Anywhere”. And we come here."
+
+msgid "Спрашивал про вас. Как держите нож. Я говорю: за ручку."
+msgstr "He asked about you. How you hold a knife. I said: by the handle."
+
+msgid "Он повар?"
+msgstr "Is he a chef?"
+
+msgid "Передайте ему борща"
+msgstr "Take him some borscht"
+
+msgid "Был. Говорит, однажды попробовал своё блюдо и ничего не почувствовал. Снял фартук и вышел. Прямо посреди ужина."
+msgstr "He was. He says one day he tasted his own dish and felt nothing. Took off his apron and walked out. In the middle of dinner."
+
+msgid "Возьму. Он скажет, что не голоден. А банку вернёт пустую."
+msgstr "I will. He'll say he isn't hungry. And he'll give the jar back empty."
+
+msgid "Он через стекло смотрел, как вы режете. И пальцами в кармане повторял. Я видел."
+msgstr "He watched you cut through the glass. And his fingers moved along in his pocket. I saw."
+
+msgid "Поехали. Счётчик я ему давно не включаю. Не говорите начальству. Начальство — это я."
+msgstr "Off we go. I stopped running the meter for him long ago. Don't tell my boss. I'm my boss."
+
+msgid "Банка вернулась пустой. И вымытой"
+msgstr "The jar came back empty. And washed"
+
+msgid "Понедельник, 03:05. Билет лежит на приборной панели."
+msgstr "Monday, 03:05. There's a ticket on the dashboard."
+
+msgid "Сестра прислала билет. Завтра, в шесть утра. Восемь часов без руля."
+msgstr "My sister sent a ticket. Tomorrow, six a.m. Eight hours without a wheel."
+
+msgid "Одиннадцать лет вожу людей в аэропорт. А внутрь дальше кофейного автомата не заходил."
+msgstr "Eleven years I've been driving people to the airport. I've never gone in past the coffee machine."
+
+msgid "Летите!"
+msgstr "Go!"
+
+msgid "Чего боитесь?"
+msgstr "What are you afraid of?"
+
+msgid "Вот и пассажир мой так сказал. И ещё: «Кто-то же должен вернуться и рассказать»."
+msgstr "That's what my passenger said. And also: “Someone has to come back and tell the story”."
+
+msgid "Что понравится. Тогда зачем я одиннадцать лет ехал в другую сторону?"
+msgstr "That I'll like it. Then why did I spend eleven years driving the other way?"
+
+msgid "Он предложил отвезти меня сам. В моём же такси. Говорит, права есть. Повара, говорит, водят аккуратно."
+msgstr "He offered to drive me himself. In my own taxi. Says he has a license. Chefs, he says, are careful drivers."
+
+msgid "Если что, ключи у него. Если совсем что, борщ у вас."
+msgstr "If anything happens, he has the keys. If something really happens, you have the borscht."
+
+msgid "Самолёт в шесть утра прошёл прямо над крышей"
+msgstr "The six a.m. plane flew right over the roof"
+
+msgid "Воскресенье, 02:40. Прямо из аэропорта."
+msgstr "Sunday, 02:40. Straight from the airport."
+
+msgid "Вернулся! Чемодан в машине, голова ещё над облаками."
+msgstr "I'm back! Suitcase in the car, head still above the clouds."
+
+msgid "Знаете, что сестра приготовила? Борщ. Я сидел и вежливо молчал. Она сразу всё поняла."
+msgstr "Guess what my sister cooked? Borscht. I sat there and politely said nothing. She understood right away."
+
+msgid "И как там?"
+msgstr "So how is it there?"
+
+msgid "Наш лучше?"
+msgstr "Is ours better?"
+
+msgid "Там утро, когда тут ночь. Я ей сказал: у нас всегда так было, просто теперь есть расписание."
+msgstr "It's morning there when it's night here. I told her: we were always like that, now there's just a timetable."
+
+msgid "Не заставляйте меня врать про родную кровь. …Лучше."
+msgstr "Don't make me lie about family. …Better."
+
+msgid "А пассажир-то! Встретил меня с табличкой. «Оскар. Голодный». И нож у него в свёртке. Старый, японский. Говорит: пока просто подержать."
+msgstr "And my passenger! He met me with a sign. “Oscar. Hungry.” And he had his knife, wrapped up. An old one, Japanese. He says: just holding it for now."
+
+msgid "В следующий раз зайдём вдвоём. Он обещал. Он вообще-то редко обещает."
+msgstr "Next time we'll both come in. He promised. And he doesn't promise much."
+
+msgid "Сколько с меня? И за него. Он теперь ест."
+msgstr "What do I owe you? For him too. He eats now."
+
+msgid "На стойке брелок с самолётиком. «Мне больше не нужен. Я уже летал»."
+msgstr "A key ring with a little plane on the counter. “I don't need it anymore. I've flown.”"
+
+msgid "Такси уезжает, на заднем сиденье никого. Он пересел вперёд"
+msgstr "The taxi drives off, nobody in the back seat. He moved up front"
+
+msgid "Вторник, 02:20. Велосипед приехал на крыше такси."
+msgstr "Tuesday, 02:20. A bike arrived on a taxi roof."
+
+msgid "Прокол! На самой горе! Иду пешком, тащу велик, и тут такси. С выключенным счётчиком."
+msgstr "Flat tire! At the very top of the hill! I'm walking, dragging my bike, and there's a taxi. With its meter off."
+
+msgid "Оскар. Он всю дорогу рассказывал про ваш борщ. Я чуть не выпрыгнула."
+msgstr "Oscar. He talked about your borscht the whole way. I almost jumped out."
+
+msgid "Колесо починим"
+msgstr "Let's fix that wheel"
+
+msgid "Он всем рассказывает"
+msgstr "He tells everyone"
+
+msgid "Уже! Он достал набор. У него в багажнике всё есть. Даже запасной зонт для незнакомых людей."
+msgstr "Done already! He had a kit. He's got everything in that trunk. Even a spare umbrella for strangers."
+
+msgid "Он мне подарил зонт. Говорит, для незнакомых. Я говорю, мы же познакомились. Он говорит: тогда второй."
+msgstr "He gave me an umbrella. Says it's for strangers. I said, but we've met. He said: then take two."
+
+msgid "Сто сорок заказов за месяц. А запомнила я один. Где мне открыли и спросили: «Вы сами-то ели?» Это были вы."
+msgstr "A hundred and forty orders this month. And I remember one. Someone opened the door and asked: “Have you eaten, though?” That was you."
+
+msgid "Побежала! То есть поехала! Колесо, спасибо!"
+msgstr "Gotta run! I mean ride! Thanks for the wheel!"
+
+msgid "Два зонта едут с горы на одном велосипеде"
+msgstr "Two umbrellas roll down the hill on one bike"
+
+msgid "Четверг, 01:50. На двери пахнет свежей наклейкой."
+msgstr "Thursday, 01:50. The door smells of a fresh sticker."
+
+msgid "Я уволилась. Не пугайтесь. Я открываю своё."
+msgstr "I quit. Don't panic. I'm starting my own thing."
+
+msgid "Ночная доставка. Только тем, кто не спит не по своей воле. Смены, экзамены, эфиры."
+msgstr "A night delivery. Only for people who aren't up by choice. Shifts, exams, live shows."
+
+msgid "Это же мои гости"
+msgstr "But those are my guests"
+
+msgid "А гора?"
+msgstr "What about the hill?"
+
+msgid "Именно! Я возила им чужую еду, а они все ели тут. Надо просто соединить."
+msgstr "Exactly! I brought them other people's food, and they were all eating here. I just had to connect the dots."
+
+msgid "Гора остаётся. Без горы это была бы не доставка, а прогулка."
+msgstr "The hill stays. Without the hill it's not a delivery, it's a stroll."
+
+msgid "Логотип рисовала Софи. По линейке. Баурсак на колёсах, и все спицы ровные."
+msgstr "Sophie drew the logo. With a ruler. A baursak on wheels, and every spoke is straight."
+
+msgid "Осталось придумать, что возить. Нет, я придумала. Но вы сначала поешьте сами, потом скажу."
+msgstr "Now I just need to figure out what to deliver. No, I already have. But you eat first, then I'll tell you."
+
+msgid "Айя клеит наклейки и поёт чужой припев"
+msgstr "Aya puts up stickers and sings someone else's chorus"
+
+msgid "Суббота, 01:15. Первый рабочий день."
+msgstr "Saturday, 01:15. First day on the job."
+
+msgid "Первый заказ! Пять адресов! Больница, общежитие, радио, такси и этаж над вами."
+msgstr "First order! Five addresses! The hospital, the dorm, the radio, the taxi and the floor above you."
+
+msgid "Все попросили одно и то же: «что-нибудь оттуда». Оттуда — это отсюда."
+msgstr "They all asked for the same thing: “something from there”. There is here."
+
+msgid "Грузим шлем"
+msgstr "Load the helmet"
+
+msgid "Сначала поешьте"
+msgstr "Eat something first"
+
+msgid "Шлем не для еды! …Ладно, один раз. Последний раз. Он вкусно пахнет."
+msgstr "The helmet isn't for food! …Okay, once. One last time. It smells good."
+
+msgid "Вот поэтому вы первый адрес в списке. Вы всегда это говорите."
+msgstr "And that's why you're the first address on the list. You always say that."
+
+msgid "Знаете, как называется? «Открыто». Лео разрешил. Нора объявит. Эмма прописала."
+msgstr "You know what it's called? “We're Open”. Leo said yes. Nora will announce it. Emma prescribed it."
+
+msgid "Пять адресов, и везде уже ждут. Представляете? Меня раньше только торопили."
+msgstr "Five addresses, and people are waiting at every one. Can you imagine? They used to just rush me."
+
+msgid "Скоро вернусь! За вторым рейсом! И за вами: вы ведь сами-то ели?"
+msgstr "Back soon! For the second run! And for you: have you eaten, though?"
+
+msgid "На стойке карточка: «Довезу что угодно*». Звёздочка зачёркнута. Видимо, теперь и пианино."
+msgstr "A card on the counter: “I deliver anything*”. The asterisk is crossed out. Pianos too now, it seems."
+
+msgid "По ночному городу едет один фонарик и везёт ужин пятерым"
+msgstr "One little light rides through the night city, bringing dinner to five"
+
+msgid "Всё, пойду наверх. Семнадцать ступенек. Я измеряла."
+msgstr "Okay, I'm going up. Seventeen steps. I measured."
+
+msgid "Софи ещё спустится"
+msgstr "Sophie will be down again"
+
+msgid "Пора. Надо успеть, пока тепло не ушло."
+msgstr "Time to go. Have to make it before the heat escapes."
+
+msgid "Мэй ещё забежит"
+msgstr "Mei will be back"
+
+msgid "Держите мелочь. Ровно. Я считал на слух."
+msgstr "Here's the change. Exact. I counted by ear."
+
+msgid "Лео ещё споёт"
+msgstr "Leo has more songs to sing"
+
+msgid "Сколько с меня? И до пятницы."
+msgstr "What do I owe you? And see you Friday."
+
+msgid "Томас придёт в пятницу"
+msgstr "Thomas will come on Friday"
+
+msgid "Пойду. Сама. Не по вызову."
+msgstr "I'm off. On my own. Not on call."
+
+msgid "Эмма ещё заглянет"
+msgstr "Emma will stop by again"
+
+msgid "Всё, меня ждёт микрофон. Он без меня молчит."
+msgstr "That's it, the microphone is waiting. It's so quiet without me."
+
+msgid "Нора ещё расскажет о вас в эфире"
+msgstr "Nora will talk about you on the air"
+
+msgid "Поехал. Кто-то где-то точно опаздывает."
+msgstr "I'm off. Somebody somewhere is definitely late."
+
+msgid "Оскар ещё завернёт"
+msgstr "Oscar will swing by again"
+
+msgid "Помчалась! Вниз с горы, это быстро!"
+msgstr "Off I go! It's downhill, that's fast!"
+
+msgid "Айя ещё примчится"
+msgstr "Aya will come racing back"
+
+msgid "Полночь. Неон гудит."
+msgstr "Midnight. The neon hums."
+
+msgid "Час ночи. Дождь перестал и передумал."
+msgstr "One in the morning. The rain stopped, then changed its mind."
+
+msgid "Половина второго. На улице никого."
+msgstr "Half past one. Nobody on the street."
+
+msgid "Два часа ночи. Чайник ещё тёплый."
+msgstr "Two in the morning. The kettle is still warm."
+
+msgid "Тогда внутри было сыровато, а сегодня в самый раз."
+msgstr "Last time it was a bit raw inside, tonight it's just right."
+
+msgid "Тогда было передержано, а сегодня в самый раз."
+msgstr "Last time it was overdone, tonight it's just right."
+
+msgid "Кусочки ровнее."
+msgstr "The pieces are more even."
+
+msgid "Сегодня хрустит сырое."
+msgstr "Tonight something raw is crunching."
+
+msgid "Сегодня передержано."
+msgstr "Tonight it's overdone."
+
+msgid "Тогда кусочки были ровнее."
+msgstr "Last time the pieces were more even."
+
+# --- story.gd ---
+
+msgid "Пятница, 00:40. Дождь."
+msgstr "Friday, 00:40. Rain."
+
+msgid "Пятница, 01:25"
+msgstr "Friday, 01:25"
+
+msgid "две порции"
+msgstr "two servings"
+
+msgid "Не закрыто ещё? Я увидел ваш неон."
+msgstr "Not closed yet? I saw your neon."
+
+msgid "Меню, говорят, нет. Вот и хорошо: я всё равно всегда беру одно и то же."
+msgstr "They say there's no menu. Good. I always order the same thing anyway."
+
+msgid "Две пасты. С помидорами."
+msgstr "Two pastas. With tomatoes."
+
+msgid "Ждёте кого-то?"
+msgstr "Expecting someone?"
+
+msgid "Две так две"
+msgstr "Two it is"
+
+msgid "…Две, пожалуйста. Обе сразу."
+msgstr "…Two, please. Both at once."
+
+msgid "Спасибо, что не спрашиваете."
+msgstr "Thank you for not asking."
+
+msgid "А эту сюда. Рядом."
+msgstr "And this one here. Next to me."
+
+msgid "Вы спросили, жду ли я кого-то. Привычка, скорее."
+msgstr "You asked if I was expecting someone. It's more of a habit."
+
+msgid "Обычно спрашивают, зачем две. Вы не спросили. Я заметил."
+msgstr "People usually ask why two. You didn't. I noticed."
+
+msgid "Сколько с меня? За обе, конечно."
+msgstr "What do I owe you? For both, of course."
+
+msgid "Я по пятницам. Если будет гореть неон — зайду."
+msgstr "I come on Fridays. If the neon is on, I'll stop by."
+
+msgid "Остыла. Вилка чистая, к ней никто не притронулся."
+msgstr "Gone cold. The fork is clean, nobody touched it."
+
+msgid "А заплатил он за обе."
+msgstr "And he paid for both."
+
+msgid "Томас вернётся в следующую пятницу"
+msgstr "Thomas will be back next Friday"
+
+msgid "Понедельник, 03:20. Напротив горят окна больницы."
+msgstr "Monday, 03:20. The hospital windows are lit across the street."
+
+msgid "самое простое"
+msgstr "something simple"
+
+msgid "Открыто! На всей улице — вы да наш приёмный покой."
+msgstr "You're open! On this whole street it's just you and our ER."
+
+msgid "В столовой сегодня был луковый пирог. А лук я не ем. Так что ужинала я кофе."
+msgstr "The cafeteria had onion pie today. I don't eat onion. So I had coffee for dinner."
+
+msgid "Можно яичницу? Самую простую."
+msgstr "Could I get fried eggs? The simplest kind."
+
+msgid "Тяжёлая смена?"
+msgstr "Rough shift?"
+
+msgid "Двадцать шесть часов. Дальше я перестала считать."
+msgstr "Twenty-six hours. After that I stopped counting."
+
+msgid "Самое понятное, что мне сказали за сутки."
+msgstr "That's the clearest thing anyone's said to me all day."
+
+msgid "Я только на секунду закрою глаза…"
+msgstr "I'll just close my eyes for a second…"
+
+msgid "Уснула. Вилку не выпустила."
+msgstr "She's asleep. Still holding the fork."
+
+msgid "Разбудить"
+msgstr "Wake her"
+
+msgid "Пусть поспит"
+msgstr "Let her sleep"
+
+msgid "Я не сплю! Я медленно моргаю."
+msgstr "I'm not asleep! I'm blinking slowly."
+
+msgid "Спасибо. Если бы проспала вызов, моргал бы заведующий."
+msgstr "Thanks. If I'd missed that call, my boss would be the one blinking."
+
+msgid "Который час?! …Сорок минут. И вы меня не разбудили."
+msgstr "What time is it?! …Forty minutes. And you didn't wake me."
+
+msgid "За эти сутки меня впервые никто не дёргал. Я запомню."
+msgstr "First time all day that nobody needed me. I'll remember that."
+
+msgid "Половину не осилила. Это не вы. Это я уже не помню, как едят."
+msgstr "I only managed half. It's not you. I've just forgotten how people eat."
+
+msgid "Мне пора обратно. Сколько с меня?"
+msgstr "I have to get back. What do I owe you?"
+
+msgid "А бейдж забыла. Вместо фото на нём яичница."
+msgstr "And she forgot her badge. Where the photo should be, there's a fried egg."
+
+msgid "Оставить на полке"
+msgstr "Keep it on the shelf"
+
+msgid "Эмма вернётся за бейджем"
+msgstr "Emma will be back for her badge"
+
+msgid "Вторник, 00:50. Во всём доме погас свет."
+msgstr "Tuesday, 00:50. The whole building has gone dark."
+
+msgid "при свечах"
+msgstr "by candlelight"
+
+msgid "У нас в доме выбило пробки. А у вас неон горит. Как?"
+msgstr "A fuse blew in our building. And your neon is on. How?"
+
+msgid "Можно посижу, пока чинят? Чертить в темноте я пробовала. Получился лабиринт."
+msgstr "Can I sit here while they fix it? I tried drafting in the dark. I got a maze."
+
+msgid "И салат. Он темноты не боится."
+msgstr "And a salad. Salads aren't afraid of the dark."
+
+msgid "Что вы чертите?"
+msgstr "What are you drawing?"
+
+msgid "Садитесь, конечно"
+msgstr "Of course, have a seat"
+
+msgid "Кухню. Чужую. Остров, две духовки, винный шкаф. А хозяин каждый вечер заказывает пиццу."
+msgstr "A kitchen. Someone else's. Island, two ovens, wine cooler. And the owner orders pizza every night."
+
+msgid "Спасибо. Линейку я на всякий случай взяла с собой."
+msgstr "Thanks. I brought my ruler, just in case."
+
+msgid "Стойте, не убирайте тарелку."
+msgstr "Wait, don't take the plate."
+
+msgid "Смотрите. Вот стойка. Вот плита. А это вы."
+msgstr "Look. Here's the counter. Here's the stove. And this is you."
+
+msgid "А где же вы?"
+msgstr "And where are you?"
+
+msgid "А где дверь?"
+msgstr "Where's the door?"
+
+msgid "Меня тут нет, я же этажом выше… Ну хорошо. Вот."
+msgstr "I'm not in it, I'm one floor up… Oh, fine. There."
+
+msgid "Двери нет. Я заметила: у вас она никогда не закрывается."
+msgstr "There's no door. I noticed that yours is never closed."
+
+msgid "О, свет дали. Слышите? Холодильник наверху запел."
+msgstr "Oh, the power's back. Hear that? My fridge upstairs is singing."
+
+msgid "Сколько с меня? Только не «за счёт заведения». Я тогда постесняюсь прийти снова."
+msgstr "What do I owe you? And don't say “on the house”. Then I'd be too shy to come back."
+
+msgid "На тарелке план кухни. Из салата, в масштабе."
+msgstr "A floor plan of the kitchen on a plate. In salad, to scale."
+
+msgid "На тарелке план кухни. Кто-то сидит у стойки."
+msgstr "A floor plan of the kitchen on a plate. Someone is sitting at the counter."
+
+msgid "Линейку забыла. Или оставила, чтобы было за чем вернуться."
+msgstr "She forgot her ruler. Or left it, to have a reason to come back."
+
+msgid "Софи живёт этажом выше"
+msgstr "Sophie lives one floor up"
+
+msgid "Среда, 02:10. Экзамен завтра. То есть уже сегодня."
+msgstr "Wednesday, 02:10. The exam is tomorrow. I mean, today."
+
+msgid "для мозга"
+msgstr "brain food"
+
+msgid "Библиотека закрылась, общежитие храпит. Можно я у вас поучусь?"
+msgstr "The library's closed and the dorm is snoring. Can I study here?"
+
+msgid "В девять термодинамика. Это про то, почему всё остывает."
+msgstr "Thermodynamics at nine. It's about why everything goes cold."
+
+msgid "И яичницу с помидорами. Для мозга."
+msgstr "And eggs with tomatoes. For the brain."
+
+msgid "Объясните мне"
+msgstr "Explain it to me"
+
+msgid "Я буду резать тихо"
+msgstr "I'll cut quietly"
+
+msgid "Тепло всегда идёт туда, где холодно. Всё. Вы уже знаете на тройку."
+msgstr "Heat always goes where it's cold. That's it. You'd already pass with a C."
+
+msgid "Лучше громко. В тишине я засыпаю."
+msgstr "Loud is better. Silence puts me to sleep."
+
+msgid "Ой. Мама. У неё уже утро."
+msgstr "Uh-oh. Mom. It's already morning there."
+
+msgid "Ответьте, я подожду"
+msgstr "Answer it, I'll wait"
+
+msgid "Потом перезвоните"
+msgstr "Call her back later"
+
+msgid "Мам, я ем! Да, горячее! Да, в шарфе!"
+msgstr "Mom, I'm eating! Yes, hot food! Yes, with a scarf on!"
+
+msgid "Она всё равно наберёт ещё раз. Закон сохранения мамы."
+msgstr "She'll just call again. The law of conservation of Mom."
+
+msgid "Она увидела тарелку. Говорит: «Кто так мелко режет помидоры?»"
+msgstr "She saw the plate. She says: “Who cuts tomatoes that small?”"
+
+msgid "Она увидела тарелку. Говорит, помидоры почти как надо. Почти!"
+msgstr "She saw the plate. She says the tomatoes are almost right. Almost!"
+
+msgid "Половина третьего. Пойду, осталось шесть билетов."
+msgstr "Half past two. I'll go, six topics left."
+
+msgid "Пожелайте мне энтропии. Нет! Удачи. Видите, что со мной делает физика."
+msgstr "Wish me entropy. No! Luck. See what physics does to me?"
+
+msgid "Пусто. Только один помидор остался, самый крупный."
+msgstr "Empty. Just one tomato left, the biggest."
+
+msgid "И карточка рядом. Теперь понятно, какие у них дома помидоры."
+msgstr "And a card next to it. So that's how big their tomatoes are back home."
+
+msgid "Запомнить размер"
+msgstr "Remember the size"
+
+msgid "Экзамен через шесть часов"
+msgstr "Six hours until the exam"
+
+msgid "Четверг, 01:30. Последний поезд ушёл."
+msgstr "Thursday, 01:30. The last train has left."
+
+msgid "самый дешёвый"
+msgstr "the cheapest"
+
+msgid "Поезд уехал, гитара осталась. Могло быть наоборот, так что я в плюсе."
+msgstr "The train left, the guitar stayed. Could've been the other way around, so I'm ahead."
+
+msgid "Суп, пожалуйста. Самый дешёвый. Я сегодня при деньгах, но они мелкие."
+msgstr "Soup, please. The cheapest one. I do have money tonight, it's just very small."
+
+msgid "Много собрали?"
+msgstr "Make much tonight?"
+
+msgid "Гитару можно к стене"
+msgstr "The guitar can go by the wall"
+
+msgid "Одиннадцать монет, пуговицу и чей-то телефон на салфетке. Звонить боюсь."
+msgstr "Eleven coins, a button and someone's number on a napkin. I'm scared to call."
+
+msgid "Она лучше на мне. Старше меня, а нервничает, если её оставить."
+msgstr "She's better off on me. She's older than I am, but she gets nervous alone."
+
+msgid "Погодите, поймал. Не ешьте пока. То есть я не ем."
+msgstr "Hold on, got it. Don't eat yet. I mean, I won't eat."
+
+msgid "Сыграйте, и мы в расчёте"
+msgstr "Play it, and we're even"
+
+msgid "Платите монетами"
+msgstr "Pay in coins"
+
+msgid "Это новая. Слов нет, один припев: «открыто, открыто»."
+msgstr "It's new. No words yet, just the chorus: “we're open, we're open”."
+
+msgid "Честно. Но припев я вам всё равно оставлю: «открыто, открыто»."
+msgstr "Fair enough. But I'm leaving you the chorus anyway: “we're open, we're open”."
+
+msgid "Он играет тихо, чтобы не разбудить дом. Сверху никто не стучит."
+msgstr "He plays softly so as not to wake the building. Nobody upstairs bangs on the floor."
+
+msgid "Первый поезд в пять. Дойду пешком и допишу второй куплет."
+msgstr "First train's at five. I'll walk and finish the second verse."
+
+msgid "Посуду я, можно сказать, помыл. Хлебом."
+msgstr "You could say I did the dishes. With bread."
+
+msgid "Тарелка чистая. Вытер хлебом до блеска."
+msgstr "A clean plate. Wiped to a shine with bread."
+
+msgid "За суп он уже сыграл. А монеты всё равно оставил. Все одиннадцать. И пуговицу."
+msgstr "He already played for the soup. He left the coins anyway. All eleven. And the button."
+
+msgid "Одиннадцать монет ровными рядами. И пуговица, на сдачу."
+msgstr "Eleven coins in neat rows. And a button, for change."
+
+msgid "Спрятать пуговицу"
+msgstr "Hide the button"
+
+msgid "Лео идёт домой и поёт про себя"
+msgstr "Leo walks home, singing under his breath"
+
+msgid "Суббота, 04:05. Ночной эфир закончился."
+msgstr "Saturday, 04:05. The night show is over."
+
+msgid "Нора пишет"
+msgstr "Nora writes"
+
+msgid "молча"
+msgstr "silently"
+
+msgid "Она открывает рот, и ничего. Показывает на горло и достаёт блокнот."
+msgstr "She opens her mouth and nothing comes out. She points at her throat and takes out a notepad."
+
+msgid "«Голос остался в эфире. Четыре часа говорила без перерыва.»"
+msgstr "“My voice is still on the air. Four hours of talking, no breaks.”"
+
+msgid "«Пасту! Пожалуйста! Знаки я выделяю голосом.»"
+msgstr "“Pasta! Please! I usually do the exclamation marks out loud.”"
+
+msgid "Говорить за двоих"
+msgstr "Talk for two"
+
+msgid "Помолчать вместе"
+msgstr "Be quiet together"
+
+msgid "«Говорите. Я весь день чьё-то радио, а вы побудьте моим.»"
+msgstr "“Talk to me. I've been someone's radio all day, now you be mine.”"
+
+msgid "«В эфире тишина считается браком. А тут хорошо.»"
+msgstr "“On air, silence is a malfunction. Here it's nice.”"
+
+msgid "Она включает диктофон и кладёт его к тарелке. Дождь, вилка, плита."
+msgstr "She turns on a recorder and sets it by the plate. Rain, a fork, the stove."
+
+msgid "Приятного аппетита!"
+msgstr "Enjoy your meal!"
+
+msgid "Не мешать записи"
+msgstr "Let it record"
+
+msgid "«Попало в запись. Вырезать не буду.»"
+msgstr "“That's on tape now. I'm not cutting it.”"
+
+msgid "«Сорок секунд вашей кухни. Лучшее, что я записала за месяц.»"
+msgstr "“Forty seconds of your kitchen. Best thing I've recorded all month.”"
+
+msgid "«Врач напротив велела молчать три дня. И уснула, пока писала рецепт.»"
+msgstr "“The doctor across the street told me not to talk for three days. Then fell asleep writing the prescription.”"
+
+msgid "«Сколько с меня? Покажите на пальцах.»"
+msgstr "“What do I owe you? Show me on your fingers.”"
+
+msgid "Она что-то выводит вилкой. Вверх ногами, чтобы вам было удобно."
+msgstr "She's writing something with her fork. Upside down, so that you can read it."
+
+msgid "За весь вечер ни слова. А тарелка сказала: «ещё»."
+msgstr "Not a word all night. But the plate said: “more”."
+
+msgid "Не мыть до утра"
+msgstr "Don't wash it till morning"
+
+msgid "Нора молчит до вторника"
+msgstr "Nora keeps quiet until Tuesday"
+
+msgid "Воскресенье, 02:40. Счётчик выключен."
+msgstr "Sunday, 02:40. The meter is off."
+
+msgid "не спеша"
+msgstr "no rush"
+
+msgid "Борщ, и поскорее. Хотя нет. Счётчик я выключил, давайте не спеша."
+msgstr "Borscht, and make it quick. Actually, no. I turned off the meter, let's take our time."
+
+msgid "У меня в машине пассажир. Сам велел ехать сюда. И сам не выходит."
+msgstr "I've got a passenger in the car. He told me to drive here himself. And now he won't get out."
+
+msgid "Кто он?"
+msgstr "Who is he?"
+
+msgid "Позовите его"
+msgstr "Call him in"
+
+msgid "Не признаётся. Но по дороге трижды сказал, где в этом городе плохо режут."
+msgstr "He won't say. But on the way he told me three times where in this city they cut badly."
+
+msgid "Звал. Говорит, посидит. Гордый, на заднем сиденье."
+msgstr "I tried. He says he'll wait. A proud man, in a back seat."
+
+msgid "За стеклом кто-то остановился. Смотрит на тарелку."
+msgstr "Someone has stopped outside the window. He's looking at the plate."
+
+msgid "Кивнуть ему"
+msgstr "Nod to him"
+
+msgid "Сделать вид, что не вижу"
+msgstr "Pretend not to see"
+
+msgid "Кивнул в ответ! За всю дорогу ни разу не кивнул."
+msgstr "He nodded back! Whole ride here he didn't nod once."
+
+msgid "И правильно. Повара не любят, когда их замечают. А он точно повар."
+msgstr "Good call. Chefs don't like being noticed. And he's definitely a chef."
+
+msgid "Постоял. Провёл пальцем по стеклу и ушёл к машине."
+msgstr "He stood there a while. Ran a finger over the glass and went back to the car."
+
+msgid "Пора. Он уже пристегнулся и делает вид, что не выходил."
+msgstr "Time to go. He's buckled up already, pretending he never got out."
+
+msgid "За двоих не берите. Он только смотрел."
+msgstr "Don't charge me for two. He was only looking."
+
+msgid "На мокром стекле нарисована ложка."
+msgstr "There's a spoon drawn on the wet glass."
+
+msgid "Не вытирать стекло"
+msgstr "Leave the glass alone"
+
+msgid "Оскар везёт его домой длинной дорогой"
+msgstr "Oscar drives him home the long way"
+
+msgid "Суббота, 01:15. Последний адрес на сегодня."
+msgstr "Saturday, 01:15. Last address of the night."
+
+msgid "погорячее"
+msgstr "piping hot"
+
+msgid "Последняя доставка на сегодня сюда. Я заказала сама себе."
+msgstr "Tonight's last delivery is right here. I ordered it for myself."
+
+msgid "Баурсаки! Я обещала съесть двадцать один. Считаем вслух."
+msgstr "Baursaks! I promised to eat twenty-one. We're counting out loud."
+
+msgid "Спорим, не съедите?"
+msgstr "Bet you can't"
+
+msgid "Осторожно, горячие"
+msgstr "Careful, they're hot"
+
+msgid "Спорим! Проиграю — довезу вам что угодно. Кроме пианино. Пианино уже было."
+msgstr "You're on! If I lose, I'll deliver you anything. Except a piano. I've done a piano."
+
+msgid "Я в дождь на гору заезжаю, меня баурсаком не… Ай. Горячие."
+msgstr "I ride up that hill in the rain, a baursak won't… Ow. Hot."
+
+msgid "Заказ. Суши. На гору, конечно."
+msgstr "An order. Sushi. Up the hill, obviously."
+
+msgid "Возьмите, успеете"
+msgstr "Take it, you'll make it"
+
+msgid "Доедайте спокойно"
+msgstr "Finish your food"
+
+msgid "Отклонить! Видели? Сама себе начальник. Ну, на сегодня."
+msgstr "Decline! See that? I'm my own boss. Well, for today."
+
+msgid "Обычно мне говорят «где мой заказ». «Доедайте» — впервые."
+msgstr "People usually say “where's my order”. “Finish your food” is a first."
+
+msgid "А шлем чистый. Почти. Зато тёплый будет."
+msgstr "My helmet's clean. Mostly. But now it'll be warm."
+
+msgid "Сколько с меня? И колесо у входа не трогайте, это мой велосипед."
+msgstr "What do I owe you? And leave the wheel by the door alone, that's my bike."
+
+msgid "И карточка. Довезёт что угодно, кроме пианино."
+msgstr "And a card. She'll deliver anything, except pianos."
+
+msgid "Съесть последний"
+msgstr "Eat the last one"
+
+msgid "Айя катится с горы и не крутит педали"
+msgstr "Aya rolls down the hill without pedaling"
+
+msgid "Понедельник, 01:05. Напротив горит только половина окон."
+msgstr "Monday, 01:05. Only half the windows are lit across the street."
+
+msgid "как в тот раз"
+msgstr "like last time"
+
+msgid "Я за бейджем. Охранник три дня зовёт меня «доктор Кофе»."
+msgstr "I'm here for my badge. The guard's been calling me “Doctor Coffee” for three days."
+
+msgid "Спала семь часов. Подряд! Чувствую себя подозрительно."
+msgstr "I slept seven hours. In a row! It feels suspicious."
+
+msgid "И яичницу. Как в тот раз."
+msgstr "And fried eggs. Like last time."
+
+msgid "Вот ваш бейдж"
+msgstr "Here's your badge"
+
+msgid "Фото на нём отличное"
+msgstr "Great photo on it"
+
+msgid "Спасибо. Я теперь снова официально существую."
+msgstr "Thank you. I officially exist again."
+
+msgid "Яичницу не снимаю. На том фото, что под ней, я моргнула."
+msgstr "The egg stays. In the photo underneath I blinked."
+
+msgid "Приёмный покой… Перепутали. Я сегодня не дежурю. Представляете? Не дежурю!"
+msgstr "Emergency room… Wrong number. I'm not on duty. Can you believe it? Not on duty!"
+
+msgid "Это надо отметить"
+msgstr "That calls for a toast"
+
+msgid "Тогда доедайте"
+msgstr "Then finish your eggs"
+
+msgid "Чем? А, яичницей. Согласна, она и так праздничная."
+msgstr "With what? Oh, eggs. Agreed, they already look festive."
+
+msgid "Слушаюсь, доктор."
+msgstr "Yes, doctor."
+
+msgid "Пусто! Смотрите, пусто! Запишите время."
+msgstr "Empty! Look, empty! Note the time."
+
+msgid "Мне предложили остаться в отделении насовсем. Думаю. Что бы вы сказали?"
+msgstr "They offered me a permanent spot on the ward. I'm thinking about it. What would you say?"
+
+msgid "Нет, не говорите. А то я послушаюсь."
+msgstr "No, don't tell me. I'd do it."
+
+msgid "Почти пусто! Лук не считается. Запишите время."
+msgstr "Almost empty! Onion doesn't count. Note the time."
+
+msgid "Пустая тарелка. В прошлый раз не хватило сил и на половину."
+msgstr "An empty plate. Last time she couldn't manage half."
+
+msgid "Всё съела. Только лук отодвинула на край."
+msgstr "She ate it all. Just pushed the onion to the rim."
+
+msgid "А это вам. Врачи замечают пальцы."
+msgstr "And this is for you. Doctors notice fingers."
+
+msgid "Поставить у доски"
+msgstr "Put it by the board"
+
+msgid "Эмма идёт домой пешком. Просто так"
+msgstr "Emma walks home on foot. Just because"
+
+msgid "Пятница, 00:40. Дождь. Как и в тот раз."
+msgstr "Friday, 00:40. Rain. Just like that time."
+
+msgid "Добрый вечер. Загадал: если неон горит, зайду."
+msgstr "Good evening. I told myself: if the neon's on, I'll go in."
+
+msgid "Вы тогда спросили, жду ли я кого-то. Всю неделю придумывал ответ."
+msgstr "You asked me if I was expecting someone. I spent all week working on an answer."
+
+msgid "Вы тогда ни о чём не спросили. А я всю неделю отвечал."
+msgstr "You didn't ask me anything. And I spent all week answering."
+
+msgid "Две пасты. Как обычно."
+msgstr "Two pastas. As usual."
+
+msgid "Как её звали?"
+msgstr "What was her name?"
+
+msgid "Анна. Сорок один год мы ужинали по пятницам. И всегда ей было мало соли."
+msgstr "Anna. We had dinner on Fridays for forty-one years. And she always wanted more salt."
+
+msgid "Анна бы вас одобрила. Лишних вопросов она тоже не любила."
+msgstr "Anna would have approved of you. She didn't like needless questions either."
+
+msgid "Эту сюда. Рядом."
+msgstr "This one here. Next to me."
+
+msgid "Остывает. А она не выносила, когда еда остывает. Сядьте. Съешьте."
+msgstr "It's getting cold. She couldn't stand food getting cold. Sit down. Eat."
+
+msgid "Сесть рядом"
+msgstr "Sit next to him"
+
+msgid "Я на работе"
+msgstr "I'm working"
+
+msgid "Две пустые тарелки спустя"
+msgstr "Two empty plates later"
+
+msgid "Она бы сказала, что мало соли. …А ведь и правда мало."
+msgstr "She'd say it needs salt. …And you know, it does."
+
+msgid "Она тоже так говорила. А потом садилась."
+msgstr "She used to say that too. And then she'd sit down."
+
+msgid "Она бы сказала, что мало соли. …Нет. Сегодня бы не сказала."
+msgstr "She'd say it needs salt. …No. Not tonight she wouldn't."
+
+msgid "Дочь живёт в двух часах отсюда. Это я так, к слову."
+msgstr "My daughter lives two hours from here. I'm just mentioning it."
+
+msgid "Две пустые тарелки. Впервые."
+msgstr "Two empty plates. For the first time."
+
+msgid "Вторая опять полная. Но садиться он вас позовёт и в следующий раз."
+msgstr "The second one is full again. But he'll ask you to sit down next time, too."
+
+msgid "По дороге Томас набрал номер. И сбросил"
+msgstr "On the way home Thomas dialed a number. And hung up"
+
+msgid "Эмма, врач"
+msgstr "Emma, doctor"
+
+msgid "Мэй, студентка"
+msgstr "Mei, student"
+
+msgid "Софи, соседка"
+msgstr "Sophie, neighbor"
+
+msgid "Лео, музыкант"
+msgstr "Leo, musician"
+
+msgid "Нора с радио"
+msgstr "Nora from the radio"
+
+msgid "Эмма, снова"
+msgstr "Emma, again"
+
+msgid "Оскар, таксист"
+msgstr "Oscar, taxi driver"
+
+msgid "Томас, снова"
+msgstr "Thomas, again"
+
+msgid "Айя, курьер"
+msgstr "Aya, courier"
+
+msgid "Салат без салата. Очень современно."
+msgstr "A salad with no salad. Very contemporary."
+
+msgid "Я измерила три кусочка. Все по %d мм. Вы точно не архитектор?"
+msgstr "I measured three pieces. All %d mm. Are you sure you're not an architect?"
+
+msgid "Этот %d мм. А этот %d. У нас такое называют «живая линия»."
+msgstr "This one is %d mm. And this one is %d. In my field we call that “an organic line”."
+
+msgid "Белок схватился не весь. Ему нужно шестьдесят два градуса. Ничего, я подожду."
+msgstr "The white hasn't quite set. It needs a hundred and forty-four degrees. It's fine, I'll wait."
+
+msgid "Корочка! Это реакция Майяра. Седьмой билет, кстати."
+msgstr "A crust! That's the Maillard reaction. Topic seven, by the way."
+
+msgid "Вкусно. Правда. И всё равно что-то не то. Не могу понять что."
+msgstr "It's good. Really. And still something's off. I can't figure out what."
+
+msgid "Морковь хрустит ровно на сильную долю. Оставьте, это ритм."
+msgstr "The carrot crunches right on the downbeat. Leave it, that's rhythm."
+
+msgid "Кусок на целый такт. Жую с паузами."
+msgstr "A piece that lasts a whole bar. I'm chewing with rests."
+
+msgid "Всё мягкое. Это уже не суп, это баллада."
+msgstr "Everything's soft. This isn't soup anymore, it's a ballad."
+
+msgid "Вот. Рифма дня: «тарелка — перестрелка». Нет. Забудьте."
+msgstr "Yes. Rhyme of the day: “plate — checkmate”. No. Forget it."
+
+msgid "«Хрустит! В наушниках это было бы прекрасно.»"
+msgstr "“Crunchy! That would sound amazing in headphones.”"
+
+msgid "«Мягко. Горло говорит спасибо. Больше оно ничего не говорит.»"
+msgstr "“Soft. My throat says thank you. It says nothing else.”"
+
+msgid "«Слов нет. В обоих смыслах.»"
+msgstr "“No words. In both senses.”"
+
+msgid "Свёкла твёрдая. Он, кажется, и через стекло услышал."
+msgstr "The beet is hard. I think he heard it through the glass."
+
+msgid "Ровно порезано. Он просил: если ровно — так и сказать. Говорю."
+msgstr "Evenly cut. He told me: if it's even, say so. So I'm saying so."
+
+msgid "Вот. За этим и ехал. Через весь город и два моста."
+msgstr "Yes. That's what I came for. Across the whole city and two bridges."
+
+msgid "Внутри ещё тесто. Ничего, по дороге дойдёт."
+msgstr "Still dough inside. That's fine, it'll finish on the road."
+
+msgid "С угольком! Как у костра. Мне нравится."
+msgstr "A little charred! Like a campfire. I like it."
+
+msgid "Слышали хруст? Это я ещё с закрытым ртом."
+msgstr "Hear that crunch? And my mouth was closed."
+
+msgid "%s. Больше и не было! Спор не считается."
+msgstr "%s. There weren't any more! The bet is off."
+
+msgid "%s. До двадцати одного чуть-чуть не дошла. Остальные поедут со мной."
+msgstr "%s. Just a bit short of twenty-one. The rest ride with me."
+
+msgid "Ноль"
+msgstr "Zero"
+
+msgid "Один"
+msgstr "One"
+
+msgid "Два"
+msgstr "Two"
+
+msgid "Три"
+msgstr "Three"
+
+msgid "Четыре"
+msgstr "Four"
+
+msgid "Пять"
+msgstr "Five"
+
+msgid "Шесть"
+msgstr "Six"
+
+msgid "Семь"
+msgstr "Seven"
+
+msgid "Лук… Ничего. Я его в сторонку, он не обидится."
+msgstr "Onion… It's fine. I'll move it aside, it won't mind."
+
+msgid "Белок ещё живой. Пульс есть. Ем."
+msgstr "The egg white is still alive. There's a pulse. I'm eating it."
+
+msgid "Корочка! В столовой за такую дерутся."
+msgstr "A crust! In our cafeteria people fight over those."
+
+msgid "Помидор бодрый. Бодрее меня."
+msgstr "Lively tomato. Livelier than me."
+
+msgid "Без лука. Я же сказала это между делом… А вы запомнили."
+msgstr "No onion. I only mentioned it in passing… And you remembered."
+
+msgid "Хрустит. Ничего, зубы пока свои."
+msgstr "Crunchy. That's all right, I still have my own teeth."
+
+msgid "Вот это кусок. Тут без ножа не обойтись."
+msgstr "Now that's a piece. This calls for a knife."
+
+msgid "Мягко. В моём возрасте это почти забота."
+msgstr "Soft. At my age that's almost tenderness."
+
+msgid "Кусочки все разные. Как люди за этой стойкой."
+msgstr "Every piece is different. Like the people at this counter."
+
+msgid "Ровно режете. Значит, не спешите. Редкость в этом городе."
+msgstr "You cut evenly. That means you don't rush. Rare in this city."
+
+msgid "Вот это уже похоже на ужин."
+msgstr "Now this feels like dinner."
+
+msgid "Осталась ровно половина. Сил хватило только на неё."
+msgstr "Exactly half is left. Half is all she had the strength for."
+
+msgid "Половина осталась. И лук отдельно, на краю: %s."
+msgstr "Half is left. And the onion apart, on the rim: %s."
+
+msgid "Съел почти всё. На краю %s"
+msgstr "Nearly all gone. Left on the rim: %s"
+
+msgid ": сырой."
+msgstr ", raw."
+
+msgid ": сырые."
+msgstr ", raw."
+
+msgid ": слишком крупный."
+msgstr ", too big."
+
+msgid ": слишком крупные."
+msgstr ", too big."
+
+msgid ": сырые и слишком крупные."
+msgstr ", raw and too big."
+
+msgid "%d кусочек"
+msgstr "%d piece"
+
+msgid "%d кусочка"
+msgstr "%d pieces"
+
+msgid "%d кусочков"
+msgstr "%d pieces"
+
+# --- stove.gd ---
+
+msgid "Ещё яйцо? Или жди, пока схватится"
+msgstr "One more egg? Or wait for it to set"
+
+msgid "Схватится — рви лопаткой: веди пальцем"
+msgstr "Once it sets, tear it up: drag your finger"
+
+msgid "Лапша варится быстро. Не упусти!"
+msgstr "Noodles cook fast. Don't miss it!"
+
+msgid "Ждём пузырьков. Потом смахни вверх"
+msgstr "Wait for bubbles. Then swipe up"
+
+msgid "Рано: ещё жидкий. Дай ему схватиться"
+msgstr "Too early, still runny. Let it set"
+
+msgid "Ещё чуть-чуть, и смахни на тарелку"
+msgstr "Just a little more, then swipe it onto the plate"
+
+msgid "Лей следующий"
+msgstr "Pour the next one"
+
+msgid "Все готовы. Зови к столу!"
+msgstr "All done. Call them to the table!"
+
+# --- talk.gd ---
+
+msgid "дальше"
+msgstr "next"
+
+# --- taste.gd ---
+
+msgid "варится"
+msgstr "cooks"
+
+msgid "жарится"
+msgstr "fries"
+
+msgid "%s %s дольше всех — режь потоньше"
+msgstr "%s %s slowest: cut it thinner"
+
+msgid "%s %s быстро — можно крупнее"
+msgstr "%s %s fast: bigger is fine"
+
+msgid "Очень лёгкое блюдо. Почти воздух!"
+msgstr "A very light dish. Practically air!"
+
+msgid "Как у мамы! Можно добавки?"
+msgstr "Just like Mom's! Can I have seconds?"
+
+msgid "Ого, тут целый овощ! Мне нужен нож и вилка."
+msgstr "Whoa, that's a whole vegetable! I need a knife and fork."
+
+msgid "Бодро хрустит! Ещё бы чуть-чуть подержать на огне."
+msgstr "Nice and crunchy! It could use a bit more time on the heat."
+
+msgid "Такое нежное, что жевать не надо!"
+msgstr "So tender I don't even need to chew!"
+
+msgid "Каждая ложка — сюрприз: то кроха, то великан!"
+msgstr "Every spoonful is a surprise: a crumb, then a giant!"
+
+msgid "Вкусно! А плиту мы потом отмоем вместе."
+msgstr "Delicious! We'll scrub that stove together later."
+
+msgid "Вкусно и по-домашнему. Мне нравится!"
+msgstr "Tasty and homey. I like it!"
+
+# --- wear.gd ---
+
+msgid "вот\nтакими!"
+msgstr "this\nbig!"
+
+msgid "АЙЯ\nдовезу что угодно*"
+msgstr "AYA\nI deliver anything*"
+
+msgid "*кроме пианино"
+msgstr "*except pianos"
+
+msgid "тепло → туда,\nгде холодно"
+msgstr "heat → goes\nwhere it's cold"
+
+msgid "яичница = 62 °C!"
+msgstr "egg white = 62 °C!"
+
+msgid "Мама"
+msgstr "Mom"
+
+msgid "видеозвонок"
+msgstr "video call"
+
+msgid "пасту!"
+msgstr "pasta!"
+
+msgid "(пожалуйста)"
+msgstr "(please)"
+
+msgid "Новый\nзаказ"
+msgstr "New\norder"
+
+msgid "суши · на гору"
+msgstr "sushi · up the hill"
+
+msgid "Для повара"
+msgstr "For the cook"
+
+msgid "режьте осторожно"
+msgstr "cut carefully"
+
+# --- put together ---
+
+msgid "«%s»"
+msgstr "“%s”"
+
+msgid "%s №%d"
+msgstr "%s #%d"
+
+msgid "%s:\n«%s»"
+msgstr "%s:\n“%s”"
+
+msgid "Язык (Language): русский"
+msgstr "Language: English"

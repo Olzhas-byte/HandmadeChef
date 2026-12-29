@@ -20,12 +20,19 @@ button{min-height:48px;padding:0 24px;border-radius:24px;border:3px solid #ffc53
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
-<div class="sheet" id="wait"><h1>Полуночная кухня</h1><p id="words">Разогреваем плиту…</p><div class="bar"><i id="bar"></i></div></div>
-<div class="sheet" id="turn" hidden><h1>Поверни телефон</h1><p>Игра сделана для горизонтального экрана. Если экран не поворачивается, выключи блокировку поворота или открой ссылку в Safari.</p><button id="anyway">Играть так</button></div>
+<div class="sheet" id="wait"><h1 data-en="Midnight Kitchen">Полуночная кухня</h1><p id="words" data-en="Heating up the stove…">Разогреваем плиту…</p><div class="bar"><i id="bar"></i></div></div>
+<div class="sheet" id="turn" hidden><h1 data-en="Turn your phone">Поверни телефон</h1><p data-en="The game is made for a horizontal screen. If yours does not turn, switch off the rotation lock or open the link in Safari.">Игра сделана для горизонтального экрана. Если экран не поворачивается, выключи блокировку поворота или открой ссылку в Safari.</p><button id="anyway" data-en="Play like this">Играть так</button></div>
 <script src="game.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
+  // The same rule as in game/words.gd.
+  const english = !["ru", "be", "kk", "ky", "uz", "tg"].includes(navigator.language.slice(0, 2));
+  if (english) {
+    document.documentElement.lang = "en";
+    document.title = "Midnight Kitchen";
+    for (const one of document.querySelectorAll("[data-en]")) one.textContent = one.dataset.en;
+  }
   let anyway = false;
   const look = () => { $("turn").hidden = anyway || innerWidth >= innerHeight; };
   addEventListener("resize", look);
@@ -36,7 +43,7 @@ button{min-height:48px;padding:0 24px;border-radius:24px;border:3px solid #ffc53
   const total = size["game.wasm"] + size["game.pck"];
   engine.startGame({ onProgress: now => { $("bar").style.width = Math.min(100, now / total * 100) + "%"; } })
     .then(() => { $("wait").hidden = true; })
-    .catch(error => { $("words").textContent = "Не получилось запустить игру: " + (error && error.message || error); });
+    .catch(error => { $("words").textContent = (english ? "The game did not start: " : "Не получилось запустить игру: ") + (error && error.message || error); });
 }
 </script>
 </body>

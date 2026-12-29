@@ -4,6 +4,7 @@ extends Control
 enum { BOX, PIN, STARS, FIRE, SCALE, HAT, BOOK, CROWN, LAURELS, BAR, MOON, COIN, LOCK, TICK, HEART, CROSS, SAME }
 
 const Taste := preload("res://game/taste.gd")
+const Words := preload("res://game/words.gd")
 
 const TONES := {"carrot": Color("ff8a24"), "beet": Color("c2214f"), "potato": Color("f0cd72"), "onion": Color("eef0d2"), "tomato": Color("ee3322"), "cucumber": Color("7fc04a"), "cabbage": Color("c4dd8a"), "dough": Color("eec684"), "egg": Color("fff6d8"),
 	"scallion": Color("a6d45a"), "strawberry": Color("ee3350"), "banana": Color("f5de8c"), "naruto": Color("f7a8c0"), "boiled": Color("fff1dc"), "omelet": Color("ffd24a"), "pancake": Color("eebb66"), "noodles": Color("f3d98a")}
@@ -216,6 +217,7 @@ func _readiness() -> void:
 		draw_circle(at, r + 1.5, Color(0, 0, 0, 0.45), true, -1.0, true)
 		draw_circle(at, r, TONES[dots[i][1]], true, -1.0, true)
 	for word in [["сырое", span.call(Taste.RAW / 2)], ["готово", span.call((Taste.RAW + Taste.SOFT) / 2)], [over, span.call((Taste.SOFT + 2.4) / 2)]]:
+		word[0] = Words.of(word[0])
 		var width := font.get_string_size(word[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var spot := Vector2(clampf(word[1] - width / 2, 0, size.x - width), 92)
 		draw_string_outline(font, spot, word[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(0.1, 0.05, 0.02, 0.8))

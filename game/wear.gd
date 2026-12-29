@@ -6,6 +6,7 @@ const Shapes := preload("res://game/shapes.gd")
 const Steel := preload("res://game/shaders/steel.gdshader")
 const Cloth := preload("res://game/shaders/cloth.gdshader")
 const Looks := preload("res://game/looks.gd")
+const Words := preload("res://game/words.gd")
 
 
 static func cloth(tone: Color, knit := false) -> ShaderMaterial:
@@ -521,10 +522,20 @@ static func spoon() -> Node3D:
 	return node
 
 
-## «ещё», written on a plate with spaghetti. Three children, one for every letter.
+## «ещё» or "more", written on a plate with spaghetti. One child for every letter.
 static func more() -> Node3D:
 	var all := Node3D.new()
 	var paint := Shapes.paint(Color("e2b86f"), 0.32)
+	if Words.tongue != "ru":
+		var m: Array[Vector3] = [Vector3(-0.30, 0, -0.20), Vector3(-0.29, 0, 0.24), Vector3(-0.28, 0, -0.02), Vector3(-0.15, 0, -0.20), Vector3(-0.02, 0, -0.04), Vector3(-0.01, 0, 0.23), Vector3(0.0, 0, -0.02), Vector3(0.14, 0, -0.20), Vector3(0.27, 0, -0.02), Vector3(0.29, 0, 0.24)]
+		var o: Array[Vector3] = [Vector3(0.04, 0, -0.21), Vector3(-0.14, 0, -0.14), Vector3(-0.20, 0, 0.03), Vector3(-0.12, 0, 0.20), Vector3(0.04, 0, 0.23), Vector3(0.18, 0, 0.12), Vector3(0.19, 0, -0.07), Vector3(0.09, 0, -0.20), Vector3(-0.02, 0, -0.21)]
+		var r: Array[Vector3] = [Vector3(-0.12, 0, -0.20), Vector3(-0.10, 0, 0.24), Vector3(-0.09, 0, 0.02), Vector3(0.0, 0, -0.15), Vector3(0.13, 0, -0.20)]
+		var last: Array[Vector3] = [Vector3(-0.17, 0, 0.03), Vector3(0.0, 0, 0.0), Vector3(0.17, 0, -0.04), Vector3(0.10, 0, -0.19), Vector3(-0.06, 0, -0.19), Vector3(-0.18, 0, -0.04), Vector3(-0.15, 0, 0.14), Vector3(0.02, 0, 0.23), Vector3(0.20, 0, 0.15)]
+		for one: Array in [[m, -0.62], [o, 0.0], [r, 0.40], [last, 0.80]]:
+			var piece := Node3D.new()
+			piece.add_child(Shapes.rope(one[0], 0.034, paint, -1.0, 8, 10))
+			on(piece, Vector3(one[1] - 0.08, 0, 0), all)
+		return all
 	var e: Array[Vector3] = [Vector3(-0.24, 0, 0.02), Vector3(0.0, 0, -0.02), Vector3(0.20, 0, -0.08), Vector3(0.12, 0, -0.25), Vector3(-0.08, 0, -0.26), Vector3(-0.22, 0, -0.08), Vector3(-0.18, 0, 0.16), Vector3(0.02, 0, 0.24), Vector3(0.24, 0, 0.12)]
 	var w: Array[Vector3] = [Vector3(-0.30, 0, -0.26), Vector3(-0.31, 0, 0.10), Vector3(-0.20, 0, 0.23), Vector3(-0.05, 0, 0.14), Vector3(-0.02, 0, -0.24), Vector3(-0.01, 0, 0.12), Vector3(0.10, 0, 0.23), Vector3(0.24, 0, 0.14), Vector3(0.27, 0, -0.26), Vector3(0.28, 0, 0.16), Vector3(0.36, 0, 0.26), Vector3(0.33, 0, 0.42)]
 	for i in 3:

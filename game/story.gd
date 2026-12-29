@@ -3,6 +3,7 @@ extends RefCounted
 
 const MEMORY := "user://story.json"
 const Taste := preload("res://game/taste.gd")
+const Words := preload("res://game/words.gd")
 
 const THOMAS := {
 	"title": "Томас", "when": "Пятница, 00:40. Дождь.", "later": "Пятница, 01:25", "guest": "Томас", "dish": "pasta", "slip": "две порции",
@@ -191,8 +192,8 @@ static func tastes(id: String, opinion: Dictionary, reasons: Array, eggs: Array,
 				return "Салат без салата. Очень современно."
 			var middle := millimetres(sizes[sizes.size() / 2])
 			if opinion.even > 0.78:
-				return "Я измерила три кусочка. Все по %d мм. Вы точно не архитектор?" % middle
-			return "Этот %d мм. А этот %d. У нас такое называют «живая линия»." % [millimetres(sizes[0]), millimetres(sizes[-1])]
+				return Words.put("Я измерила три кусочка. Все по %d мм. Вы точно не архитектор?", middle)
+			return Words.put("Этот %d мм. А этот %d. У нас такое называют «живая линия».", [millimetres(sizes[0]), millimetres(sizes[-1])])
 		"mei":
 			if eggs.any(func(done: float) -> bool: return done < Taste.RAW):
 				return "Белок схватился не весь. Ему нужно шестьдесят два градуса. Ничего, я подожду."
@@ -235,8 +236,8 @@ static func millimetres(thick: float) -> int:
 ## How the count of the evening came out: so many eaten, so many in the helmet.
 static func counted(eaten: int, packed: int) -> String:
 	if packed == 0:
-		return "%s. Больше и не было! Спор не считается." % _number(eaten)
-	return "%s. До двадцати одного чуть-чуть не дошла. Остальные поедут со мной." % _number(eaten)
+		return Words.put("%s. Больше и не было! Спор не считается.", _number(eaten))
+	return Words.put("%s. До двадцати одного чуть-чуть не дошла. Остальные поедут со мной.", _number(eaten))
 
 
 static func _number(many: int) -> String:
@@ -285,7 +286,7 @@ static func half_left(reasons: Array) -> String:
 	var onion := reasons.count("hated")
 	if onion == 0:
 		return "Осталась ровно половина. Сил хватило только на неё."
-	return "Половина осталась. И лук отдельно, на краю: %s." % _pieces(onion)
+	return Words.put("Половина осталась. И лук отдельно, на краю: %s.", _pieces(onion))
 
 
 ## What the cook sees on the first plate afterwards.
@@ -294,20 +295,16 @@ static func leftovers(reasons: Array) -> String:
 	var big := reasons.count("big")
 	if raw + big == 0:
 		return "Пусто. До последнего кусочка."
-	var words := "Съел почти всё. На краю %s" % _pieces(raw + big)
+	var words := Words.put("Съел почти всё. На краю %s", _pieces(raw + big))
 	if big == 0:
-		return words + (": сырой." if raw == 1 else ": сырые.")
+		return words + Words.of(": сырой." if raw == 1 else ": сырые.")
 	if raw == 0:
-		return words + (": слишком крупный." if big == 1 else ": слишком крупные.")
-	return words + ": сырые и слишком крупные."
+		return words + Words.of(": слишком крупный." if big == 1 else ": слишком крупные.")
+	return words + Words.of(": сырые и слишком крупные.")
 
 
 static func _pieces(count: int) -> String:
-	if count % 10 == 1 and count % 100 != 11:
-		return "%d кусочек" % count
-	if count % 10 in [2, 3, 4] and not count % 100 in [12, 13, 14]:
-		return "%d кусочка" % count
-	return "%d кусочков" % count
+	return Words.count(count, "%d кусочек", "%d кусочка", "%d кусочков")
 
 
 ## Whose night has been played already.

@@ -11,6 +11,8 @@ const CUTS := {
 
 
 func _initialize() -> void:
+	# In Russian unless another language is asked for, whatever this computer speaks.
+	load("res://game/words.gd").speak(OS.get_environment("SPEAK") if OS.has_environment("SPEAK") else "ru")
 	load("res://game/progress.gd").pretend = 10
 	var kitchen: Node = load("res://game/kitchen.tscn").instantiate()
 	RenderingServer.render_loop_enabled = false

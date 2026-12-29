@@ -11,6 +11,7 @@ const Regulars := preload("res://game/regulars.gd")
 const Progress := preload("res://game/progress.gd")
 const Book := preload("res://game/book.gd")
 const Sound := preload("res://game/sound.gd")
+const Words := preload("res://game/words.gd")
 
 ## Who cuts what, in the order of the recipe. `first`: the way the player cut it the very first time.
 const COOKS := [
@@ -101,7 +102,7 @@ static func opening() -> Array:
 	var many := Book.dishes().size()
 	var lines := [["", "На двери записка: «Закрыто на один вечер». Почерк не ваш."],
 		["Софи", "Стоп. По плану дальше вы сидите."],
-		["Мэй", "Я посчитала. %s, и ни разу за столом. Это аномалия." % suppers(many) if many > 1 else "Я посчитала. Вы ни разу не сидели за столом. Это аномалия."]]
+		["Мэй", Words.put("Я посчитала. %s, и ни разу за столом. Это аномалия.", suppers(many)) if many > 1 else "Я посчитала. Вы ни разу не сидели за столом. Это аномалия."]]
 	if Story.memory().get("sat", false):
 		lines.append(["Томас", "Один раз сидели. Со мной. Я всем рассказал."])
 	return lines
@@ -210,7 +211,7 @@ func _open_again(cooking: Node3D, talk: Node, counter: Node3D) -> void:
 		Book.add(night._photo, 3, "Праздничный ужин")
 		Story.remember({"feast": true})
 	await talk.dark(1.4)
-	await talk.chapter("Полуночная кухня", "%s. %s. Свет горит." % [suppers(many), "Восемь гостей и один новый"], 3.4)
+	await talk.chapter("Полуночная кухня", Words.put("%s. %s. Свет горит.", [suppers(many), "Восемь гостей и один новый"]), 3.4)
 	counter.lay_feast(false)
 	night._move(false)
 	counter.clear()
@@ -219,8 +220,4 @@ func _open_again(cooking: Node3D, talk: Node, counter: Node3D) -> void:
 
 
 static func suppers(many: int) -> String:
-	if many % 10 == 1 and many % 100 != 11:
-		return "%d ужин" % many
-	if many % 10 in [2, 3, 4] and not many % 100 in [12, 13, 14]:
-		return "%d ужина" % many
-	return "%d ужинов" % many
+	return Words.count(many, "%d ужин", "%d ужина", "%d ужинов")

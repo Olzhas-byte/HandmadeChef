@@ -8,6 +8,7 @@ const Recipes := preload("res://game/recipes.gd")
 const Story := preload("res://game/story.gd")
 const Marks := preload("res://game/marks.gd")
 const Sound := preload("res://game/sound.gd")
+const Words := preload("res://game/words.gd")
 
 const TAN := Color("d8b98c")
 const PALE := Color("b9aa98")
@@ -65,7 +66,7 @@ static func _card(ui: CanvasLayer, grid: Container, guest: String, size: Vector2
 	var last: Dictionary = Regulars.record(guest).last
 	var words := ""
 	if last.get("words", "") != "":
-		words = "«%s»" % last.words
+		words = Words.put("«%s»", last.words)
 	elif not closed:
 		words = "Ещё ничего у вас не пробовал." if guest in ["leo", "thomas", "oscar"] else "Ещё ничего у вас не пробовала."
 	var said: Label = ui._text_on(card, words, 22, ui.CREAM, Rect2(24, 182, size.x - 48, 66))
@@ -102,21 +103,21 @@ static func page(ui: CanvasLayer, guest: String) -> void:
 	ui._text_on(panel, one.who, 25, TAN, Rect2(36, 326, 330, 66), true)
 	var hearts := Progress.told_of(guest)
 	_hearts(ui, panel, guest, Vector2(201 - hearts[1] * 25, 396), 40.0)
-	ui._text_on(panel, "Всегда берёт: " + Recipes.find(one.dish).name.to_lower(), 25, ui.CREAM, Rect2(26, 452, 350, 36), true)
+	ui._text_on(panel, Words.of("Всегда берёт: ") + Words.low(Recipes.find(one.dish).name), 25, ui.CREAM, Rect2(26, 452, 350, 36), true)
 	if one.has("hates"):
 		ui._text_on(panel, "Лук не ест!", 25, Color("ff8a70"), Rect2(26, 488, 350, 36), true)
 
 	ui._text_on(panel, "В прошлый раз", 25, ui.GOLD, Rect2(420, 30, 900, 34))
 	var last: Dictionary = known.last
-	ui._text_on(panel, "«%s»" % last.words if last.get("words", "") else "Ещё ни разу не пробовали.", 29, ui.CREAM, Rect2(420, 64, 920, 84))
+	ui._text_on(panel, Words.put("«%s»", last.words) if last.get("words", "") else "Ещё ни разу не пробовали.", 29, ui.CREAM, Rect2(420, 64, 920, 84))
 	ui._text_on(panel, "Любимый вкус", 25, ui.GOLD, Rect2(420, 158, 900, 34))
 	var hint := "Пока ни одной подсказки. Послушай, что скажет за стойкой."
 	if known.found:
-		hint = "Найден: %s." % Regulars.spice(Regulars.secret(guest)).name.to_lower()
+		hint = Words.of("Найден: %s.") % Words.low(Regulars.spice(Regulars.secret(guest)).name)
 	elif known.tried.has(Regulars.secret(guest)):
-		hint = "Кажется, это %s. Угости ещё раз вечером." % Regulars.spice(Regulars.secret(guest)).name.to_lower()
+		hint = Words.of("Кажется, это %s. Угости ещё раз вечером.") % Words.low(Regulars.spice(Regulars.secret(guest)).name)
 	elif known.clues > 0:
-		hint = "«%s»" % one.clues[known.clues - 1]
+		hint = Words.put("«%s»", one.clues[known.clues - 1])
 	ui._text_on(panel, hint, 29, ui.CREAM, Rect2(420, 192, 920, 84))
 	ui._text_on(panel, "Что пробовали", 25, ui.GOLD, Rect2(420, 288, 900, 34))
 	var x := 420.0
@@ -132,7 +133,7 @@ static func page(ui: CanvasLayer, guest: String) -> void:
 	var waits: bool = coming.kind in ["night", "chapter"]
 	var why: String = "Сегодня есть что рассказать."
 	if coming.kind == "casual":
-		why = {"": "История рассказана. Осталась дружба.", "найди любимый вкус": "Чтобы узнать, чем всё кончится, найди любимый вкус."}.get(coming.why, "Продолжение истории: %s. А поесть зайти можно всегда." % coming.why)
+		why = {"": "История рассказана. Осталась дружба.", "найди любимый вкус": "Чтобы узнать, чем всё кончится, найди любимый вкус."}.get(coming.why, Words.put("Продолжение истории: %s. А поесть зайти можно всегда.", coming.why))
 	ui._text_on(panel, why, 26, ui.GOLD if waits else TAN, Rect2(420, 452, 920, 72))
 	ui._button_on(panel, "Ждать гостя", Rect2(1000, 556, 344, 112), true, func() -> void:
 		ui._close_sheet()
